@@ -4,6 +4,7 @@ import { can } from '@/lib/perms'
 import { toEditable } from '@/lib/record-fields'
 import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
+import SampleTag from '@/app/_components/SampleTag'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,7 +64,7 @@ export default async function Leads() {
                   inCol.map(r => (
                     <div className="kc" key={r.id}>
                       <div className="kc-top">
-                        <p className="t">{r.title}</p>
+                        <p className="t">{r.title} <SampleTag r={r} /></p>
                         {canEdit ? <RowActions tab="leads" record={toEditable(r)} compact /> : null}
                       </div>
                       <p className="s">Potential: {rm(potential(r))}</p>
