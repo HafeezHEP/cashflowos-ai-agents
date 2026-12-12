@@ -9,6 +9,7 @@ import { can } from '@/lib/perms'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import HeroWorld from '@/app/_components/world/HeroWorld'
+import { isQuote } from '@/lib/invoices'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +41,12 @@ export default async function Dashboard() {
   const cashOut = sum('cash_out')
   const net = cashIn - cashOut
   // "Who owes me" = money-in that hasn't landed yet (waiting / overdue / unpaid).
-  const owed = sum('cash_in', ['waiting', 'overdue', 'unpaid', 'pending'])
+  // Plus invoices sent from the Invoices & Quotes tab that aren't paid yet (quotes don't count).
+  const owed =
+    sum('cash_in', ['waiting', 'overdue', 'unpaid', 'pending']) +
+    rows
+      .filter(r => r.category === 'invoice' && !isQuote(r) && ['sent', 'overdue'].includes((r.status || '').toLowerCase()))
+      .reduce((s, r) => s + Number(r.amount || 0), 0)
 
   // ── Charts: Cash In for the last 6 months, Cash Out by category ──
   const [ty, tm] = todayISO().split('-').map(Number)

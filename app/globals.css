@@ -522,3 +522,22 @@ a.hero3d-chip.yes:hover { background: rgba(165,0,22,.92); }
   .hero3d-chip small { font-size: 10px; }
   .hero3d-hint { display: none; }
 }
+
+/* ============ SAMPLE TAG + GUIDE ============ */
+.pill.sample { background: transparent; color: var(--ink-soft); border: 1px dashed var(--line-2, #c9c2b6); font-weight: 500; font-size: 11px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+.guide { max-width: 860px; }
+.guide h2 { font-size: 18px; margin: 26px 0 8px; }
+.guide p, .guide li { line-height: 1.6; color: var(--ink); }
+.guide ol, .guide ul { padding-left: 20px; margin: 6px 0; }
+.guide .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.guide .flow span { background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.guide .flow i { color: var(--ink-soft); font-style: normal; }
+.guide-menu { margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.guide-menu > div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.guide-menu > div:first-child { border-top: none; }
+.guide-menu dt { font-weight: 700; }
+.guide-menu dd { margin: 0; line-height: 1.55; }
+@media (max-width: 760px) { .guide-menu > div { grid-template-columns: 1fr; gap: 2px; } }
+.guide code { background: var(--paper-2); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+.nowrap { white-space: nowrap; }
+.tbl td.act .row-actions .row-actions { display: inline-flex; }
