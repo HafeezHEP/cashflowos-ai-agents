@@ -13,6 +13,13 @@ import { revalidatePath } from 'next/cache'
 import { claim, executeClaimed, summarizeResult } from '@/lib/actions'
 import { editMessageReplyMarkup, sendMessage } from '@/lib/telegram'
 import { logRun } from '@/lib/runs'
+import { getCurrentUser } from '@/lib/auth'
+
+// Only Admins may decide money actions in the app.
+async function isAdmin() {
+  const u = await getCurrentUser()
+  return !!u && u.isAdmin && !u.mustChangePassword
+}
 
 // In-app decisions are made by the owner. Stamp their chat id if we know it.
 const approverId = () => (process.env.OWNER_CHAT_ID ? Number(process.env.OWNER_CHAT_ID) : null)
@@ -20,6 +27,7 @@ const approverId = () => (process.env.OWNER_CHAT_ID ? Number(process.env.OWNER_C
 const plain = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')
 
 export async function approveAction(id: number): Promise<{ ok: boolean; message: string }> {
+  if (!(await isAdmin())) return { ok: false, message: 'Only an Admin can approve.' }
   const claimed = await claim(id, approverId(), 'executing')
   if (!claimed) {
     revalidatePath('/approvals')
@@ -45,6 +53,7 @@ export async function approveAction(id: number): Promise<{ ok: boolean; message:
 }
 
 export async function rejectAction(id: number): Promise<{ ok: boolean; message: string }> {
+  if (!(await isAdmin())) return { ok: false, message: 'Only an Admin can reject.' }
   const claimed = await claim(id, approverId(), 'rejected')
   if (!claimed) {
     revalidatePath('/approvals')
