@@ -1,4 +1,8 @@
 import { getRecords, m, rm, type Rec } from '@/lib/records'
+import { requireTab } from '@/lib/auth'
+import { can } from '@/lib/perms'
+import { toEditable } from '@/lib/record-fields'
+import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +19,8 @@ function owes(r: Rec): number {
 }
 
 export default async function Customers() {
+  const user = await requireTab('customers')
+  const canEdit = can(user, 'customers', 'edit')
   const rows = await getRecords()
   const customers = rows.filter(r => r.category === 'customer')
 
@@ -23,7 +29,10 @@ export default async function Customers() {
 
   return (
     <>
-      <h1 className="ph">Customers 🤝</h1>
+      <div className="ph-row">
+        <h1 className="ph">Customers</h1>
+        {canEdit ? <AddButton tab="customers" /> : null}
+      </div>
       <p className="cap">Who's bought — what they owe, last touch, next action.</p>
 
       {customers.length === 0 ? (
@@ -36,6 +45,7 @@ export default async function Customers() {
               <th>Owes</th>
               <th>Last touch</th>
               <th>Next action</th>
+              {canEdit ? <th aria-label="Actions" /> : null}
             </tr>
           </thead>
           <tbody>
@@ -53,6 +63,9 @@ export default async function Customers() {
                   </td>
                   <td data-label="Last touch">{m(r, 'last_touch')}</td>
                   <td data-label="Next action">{m(r, 'next')}</td>
+                  {canEdit ? (
+                    <td data-label="" className="act"><RowActions tab="customers" record={toEditable(r)} /></td>
+                  ) : null}
                 </tr>
               )
             })}
