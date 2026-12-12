@@ -80,7 +80,7 @@ export default async function Invoices() {
                   {canEdit ? (
                     <td data-label="" className="act">
                       <span className="row-actions">
-                        {quote && ['draft', 'sent'].includes(r.status) ? <ToInvoiceButton id={r.id} number={String(r.meta?.number ?? 'this quote')} /> : null}
+                        {quote && !r.meta?.invoice_number && ['draft', 'sent', 'accepted'].includes(r.status) ? <ToInvoiceButton id={r.id} number={String(r.meta?.number ?? 'this quote')} /> : null}
                         {!quote && canPay && !['paid', 'cancelled'].includes(r.status) ? (
                           <PaidButton id={r.id} number={String(r.meta?.number ?? 'this invoice')} amount={rm(r.amount)} />
                         ) : null}

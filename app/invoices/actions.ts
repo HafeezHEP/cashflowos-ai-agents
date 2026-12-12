@@ -41,9 +41,9 @@ export async function quoteToInvoice(id: number): Promise<Result> {
     .from('records')
     .update({ status: 'accepted', meta: { ...q.meta, invoice_number: number } })
     .eq('id', id)
-    .neq('status', 'accepted')
+    .is('meta->>invoice_number', null)
     .select('id')
-  if (!claimed?.length) return { ok: false, message: 'This quote was already accepted.' }
+  if (!claimed?.length) return { ok: false, message: 'This quote already has an invoice.' }
 
   const { error } = await supabase.from('records').insert({
     category: 'invoice',
