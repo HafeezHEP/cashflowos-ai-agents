@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Rec } from './records'
 import { rm, todayISO, getFunnel } from './records'
+import { isQuote, isOverdueInvoice } from './invoices'
 
 // 🔒 Don't edit — this keeps your robot safe.
 // The Jarvis bot's HANDS. Instead of dumping your whole table into the prompt,
@@ -139,18 +140,65 @@ export const BOT_TOOLS = [
     name: 'search_records',
     description:
       'Find records whose title, notes, or details match a search word. Optionally filter to one ' +
-      'category (cash_in, cash_out, lead, customer, content, task, doc).',
+      'category (cash_in, cash_out, lead, customer, content, task, doc, product, staff, invoice).',
     input_schema: {
       type: 'object' as const,
       properties: {
         query: { type: 'string', description: 'The word or name to look for.' },
         category: {
           type: 'string',
-          enum: ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc'],
+          enum: ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice'],
           description: 'Optional — restrict the search to one category.',
         },
       },
       required: ['query'],
+    },
+  },
+  {
+    name: 'inventory_status',
+    description:
+      'Products and services you sell: price, stock left, re-order level, and which are LOW on stock. ' +
+      'Optional name filter. Use for "stock left for X?", "what\'s low on stock?", "price of Y?", "what services do we sell?".',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        name: { type: 'string', description: 'Optional product/service name (or part of it) to look up.' },
+        low_only: { type: 'boolean', description: 'true = only items at or under their re-order level.' },
+      },
+    },
+  },
+  {
+    name: 'list_invoices',
+    description:
+      'Quotes and invoices (the Invoices & Quotes tab): numbers, customer, total, due date, status. Filter by ' +
+      'what=unpaid | overdue | quotes | paid | all, and optionally a customer. Use for "unpaid invoices?", ' +
+      '"open quotes?", "what did we invoice Lai Holdings?".',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        what: { type: 'string', enum: ['unpaid', 'overdue', 'quotes', 'paid', 'all'], description: 'Default unpaid.' },
+        customer: { type: 'string', description: 'Optional customer/company name to filter.' },
+      },
+    },
+  },
+  {
+    name: 'staff_overview',
+    description:
+      'The team (Staff / HR tab): names, roles, department, status (active, on leave, probation, resigned), leave ' +
+      'days left, and total monthly payroll. Use for "who is on leave?", "how many staff?", "payroll this month?", "who handles X?".',
+    input_schema: {
+      type: 'object' as const,
+      properties: { name: { type: 'string', description: 'Optional person name to look up.' } },
+    },
+  },
+  {
+    name: 'documents_expiring',
+    description:
+      'Business documents (licences, contracts, insurance) with expiry/renewal dates — expired ones and ones ' +
+      'expiring within N days. Use for "which licences expire soon?", "anything to renew?", "when does the insurance expire?".',
+    input_schema: {
+      type: 'object' as const,
+      properties: { days: { type: 'number', description: 'Look-ahead window in days. Default 60.' } },
     },
   },
   {
@@ -431,6 +479,71 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
           'Compose a SHORT, warm follow-up message (2-3 sentences) for the OWNER to copy and send. ' +
           'Do not include placeholders they must fill. NEVER say it has been sent — end your reply making clear ' +
           'it is a draft for them to send themselves.',
+      })
+    }
+
+    if (name === 'inventory_status') {
+      const q = String(input?.name || '').toLowerCase().trim()
+      const items = rows.filter(r => r.category === 'product' && (!q || r.title.toLowerCase().includes(q)))
+      const svc = (r: Rec) => String(r.meta?.kind || '').toLowerCase() === 'service'
+      const tracked = (r: Rec) => !svc(r) && r.meta?.stock !== undefined && r.meta?.stock !== null && r.meta?.stock !== ''
+      const low = (r: Rec) => tracked(r) && Number(r.meta.stock) <= Number(r.meta?.reorder ?? 0)
+      const out = items
+        .filter(r => (input?.low_only ? low(r) : true))
+        .map(r => ({
+          item: r.title, type: r.meta?.kind || null, code: r.meta?.sku || null, price: rm(r.amount),
+          stock: tracked(r) ? Number(r.meta.stock) : null, reorder_at: tracked(r) ? Number(r.meta?.reorder ?? 0) : null,
+          low_stock: low(r), status: r.status,
+        }))
+      return JSON.stringify({ count: out.length, low_stock_count: items.filter(low).length, items: out.slice(0, 30) })
+    }
+
+    if (name === 'list_invoices') {
+      const today = todayISO()
+      const what = ['overdue', 'quotes', 'paid', 'all'].includes(input?.what) ? input.what : 'unpaid'
+      const cq = String(input?.customer || '').toLowerCase().trim()
+      let list = rows.filter(r => r.category === 'invoice' && (!cq || r.title.toLowerCase().includes(cq)))
+      if (what === 'quotes') list = list.filter(r => isQuote(r) && ['draft', 'sent'].includes(r.status))
+      else if (what === 'overdue') list = list.filter(r => isOverdueInvoice(r, today))
+      else if (what === 'paid') list = list.filter(r => !isQuote(r) && r.status === 'paid')
+      else if (what === 'unpaid') list = list.filter(r => !isQuote(r) && !['paid', 'cancelled', 'draft'].includes(r.status))
+      list.sort((a, b) => String(b.meta?.number || '').localeCompare(String(a.meta?.number || '')))
+      return JSON.stringify({
+        what, count: list.length, total: rm(sum(list)),
+        items: list.slice(0, 25).map(r => ({
+          number: r.meta?.number || null, kind: isQuote(r) ? 'quote' : 'invoice', customer: r.title,
+          covers: r.meta?.items || null, total: rm(r.amount), due_date: r.due_date,
+          status: isOverdueInvoice(r, today) ? 'overdue' : r.status,
+        })),
+      })
+    }
+
+    if (name === 'staff_overview') {
+      const q = String(input?.name || '').toLowerCase().trim()
+      const team = rows.filter(r => r.category === 'staff')
+      const current = team.filter(r => r.status !== 'resigned')
+      const pickList = q ? team.filter(r => r.title.toLowerCase().includes(q)) : current
+      return JSON.stringify({
+        team_size: current.length,
+        on_leave: current.filter(r => r.status === 'on leave').map(r => r.title),
+        monthly_payroll: rm(sum(current)),
+        people: pickList.map(r => ({
+          name: r.title, role: r.meta?.role || null, department: r.meta?.department || null, status: r.status,
+          since: r.due_date, leave_days_left: r.meta?.leave_left ?? null, phone: r.meta?.phone || null, notes: r.notes,
+        })),
+      })
+    }
+
+    if (name === 'documents_expiring') {
+      const today = todayISO()
+      const days = Number.isFinite(Number(input?.days)) && Number(input.days) > 0 ? Number(input.days) : 60
+      const docs = rows.filter(r => r.category === 'doc' && r.due_date)
+      const left = (r: Rec) => Math.round((Date.parse(r.due_date!) - Date.parse(today)) / 86_400_000)
+      const fmt = (r: Rec) => ({ document: r.title, type: r.meta?.type || null, ref: r.meta?.ref || null, expires: r.due_date, days_left: left(r), status: r.status, kept_by: r.meta?.holder || null })
+      return JSON.stringify({
+        window_days: days,
+        expired: docs.filter(r => left(r) < 0).map(fmt),
+        expiring_soon: docs.filter(r => left(r) >= 0 && left(r) <= days).sort((a, b) => left(a) - left(b)).map(fmt),
       })
     }
 

@@ -17,7 +17,7 @@ export type Rec = {
 
 // The 7 categories that make up a complete generic business. Each tab owns one
 // (or two, for the money tabs) so the numbers never bleed across tabs.
-export const CATEGORIES = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc'] as const
+export const CATEGORIES = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 // The lead funnel stages, in order. A lead's `status` moves down this ladder.
@@ -44,6 +44,10 @@ export const m = (r: Rec, k: string) => {
   const v = r.meta?.[k]
   return v === undefined || v === null || v === '' ? '—' : v
 }
+
+// Sample (demo) rows carry meta.sample = true. They are mixed in with real rows and
+// show a small "Sample" tag; an Admin can remove them all at once from the Admin tab.
+export const isSample = (r: Pick<Rec, 'meta'>) => r.meta?.sample === true
 
 // Format a number as Malaysian Ringgit for display.
 export const rm = (n: number) => 'RM ' + Number(n || 0).toLocaleString('en-MY')

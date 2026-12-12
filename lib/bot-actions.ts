@@ -1,7 +1,8 @@
 import 'server-only'
 import { randomUUID } from 'crypto'
 import type { Rec } from './records'
-import { rm } from './records'
+import { rm, todayISO } from './records'
+import { nextNumber } from './invoices'
 import { runAutopilot, proposeAndNotify } from './actions'
 
 // 🔒 Don't edit — this keeps your robot safe.
@@ -116,6 +117,38 @@ export const BOT_ACTION_TOOLS = [
         },
       },
       required: ['lead', 'stage'],
+    },
+  },
+  {
+    name: 'make_quote',
+    description:
+      'Prepare a QUOTE for a customer (goes to the Invoices & Quotes tab as a draft). It changes the sales ' +
+      'records, so it asks first (🟡 Approve). Use inventory_status first if you need a price. ' +
+      'Use for "make a quote for Lai Holdings, 2 workshops RM7000", "quote Sunrise Cafe 30 hampers".',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        customer: { type: 'string', description: 'Customer or company name.' },
+        items: { type: 'string', description: 'What the quote covers, e.g. "Hampers ×30".' },
+        amount: { type: 'number', description: 'Quote total in RM.' },
+        valid_days: { type: 'number', description: 'Optional days the quote stays valid. Default 30.' },
+      },
+      required: ['customer', 'items', 'amount'],
+    },
+  },
+  {
+    name: 'update_stock',
+    description:
+      'Set the stock count of one product in Inventory (e.g. after a stock take, sale or delivery). Stock is ' +
+      'business truth, so it asks first (🟡 Approve). Give the NEW total, not the change — work it out from ' +
+      'inventory_status if the owner says "sold 5" or "received 20". Use for "set gift box stock to 40".',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        product: { type: 'string', description: 'Product name (or part of it).' },
+        stock: { type: 'number', description: 'The new stock count (0 or more).' },
+      },
+      required: ['product', 'stock'],
     },
   },
 ]
@@ -276,6 +309,60 @@ export async function runBotAction(name: string, input: any, ctx: BotActionCtx):
       return JSON.stringify(
         row
           ? { status: 'proposed', zone: 'yellow', sent_buttons: true, record_id: lead.id, tell_user: `Proposed moving "${lead.meta?.customer || lead.title}" to ${stage} — buttons sent. Tell them to tap ✅.` }
+          : { status: 'noop', message: 'Already proposed.' },
+      )
+    }
+
+    // ---- 🟡 make_quote — sales records → ask first. ----
+    if (name === 'make_quote') {
+      const customer = String(input?.customer || '').trim()
+      const items = String(input?.items || '').trim()
+      const amount = Number(input?.amount)
+      if (!customer || !items) return JSON.stringify({ status: 'error', message: 'I need the customer and what the quote covers.' })
+      if (!Number.isFinite(amount) || amount <= 0) return JSON.stringify({ status: 'error', message: 'I need a positive quote total.' })
+      const today = todayISO()
+      const validDays = Number.isFinite(Number(input?.valid_days)) && Number(input.valid_days) > 0 ? Math.min(Number(input.valid_days), 365) : 30
+      const number = nextNumber(rows.filter(r => r.category === 'invoice'), 'QT', today.slice(0, 4))
+      const row = await proposeAndNotify({
+        agentKey: 'make-quote',
+        idempotencyKey: randomUUID(),
+        payload: {
+          op: 'insert', category: 'invoice', title: customer, amount, status: 'draft',
+          due_date: new Date(Date.parse(today) + validDays * 86_400_000).toISOString().slice(0, 10),
+          meta: { number, doc_type: 'Quote', items },
+          note: `Quote ${number} for ${customer}: ${items}, ${rm(amount)} (via Jarvis)`,
+        },
+        chatId,
+        text: `🧾 Create quote <b>${number}</b> for <b>${customer}</b> — ${items}, <b>${rm(amount)}</b>? (Approve to add it as a draft.)`,
+      })
+      return JSON.stringify(
+        row
+          ? { status: 'proposed', zone: 'yellow', sent_buttons: true, number, tell_user: `Proposed quote ${number} (${rm(amount)}) — buttons sent. Tell them to tap ✅. It is a draft; nothing is sent to the customer.` }
+          : { status: 'noop', message: 'Already proposed.' },
+      )
+    }
+
+    // ---- 🟡 update_stock — inventory truth → ask first. ----
+    if (name === 'update_stock') {
+      const stock = Number(input?.stock)
+      if (!Number.isInteger(stock) || stock < 0) return JSON.stringify({ status: 'error', message: 'Stock must be a whole number, 0 or more.' })
+      const q = String(input?.product || '').toLowerCase().trim()
+      const matches = rows.filter(r => r.category === 'product' && String(r.meta?.kind || '').toLowerCase() !== 'service' && q && r.title.toLowerCase().includes(q))
+      if (matches.length === 0) return JSON.stringify({ status: 'not_found', message: `No product matching "${input?.product}".` })
+      if (matches.length > 1) {
+        return JSON.stringify({ status: 'ambiguous', message: 'Which product?', candidates: matches.slice(0, 5).map(r => ({ id: r.id, item: r.title, stock: r.meta?.stock ?? null })) })
+      }
+      const p = matches[0]
+      const row = await proposeAndNotify({
+        agentKey: 'update-stock',
+        idempotencyKey: randomUUID(),
+        payload: { op: 'update', record_id: p.id, meta: { ...(p.meta || {}), stock }, note: `Set stock of ${p.title} from ${p.meta?.stock ?? '—'} to ${stock}` },
+        chatId,
+        text: `📦 Set stock of <b>${p.title}</b> from ${p.meta?.stock ?? '—'} to <b>${stock}</b>? (Approve to update Inventory.)`,
+      })
+      return JSON.stringify(
+        row
+          ? { status: 'proposed', zone: 'yellow', sent_buttons: true, record_id: p.id, tell_user: `Proposed setting "${p.title}" stock to ${stock} — buttons sent. Tell them to tap ✅.` }
           : { status: 'noop', message: 'Already proposed.' },
       )
     }

@@ -81,6 +81,59 @@ export const RECORD_FORMS: Record<string, TabForm> = {
       { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
   },
+  inventory: {
+    category: 'product', noun: 'item', defaultStatus: 'active',
+    fields: [
+      { key: 'title', label: 'Product or service', type: 'text', required: true },
+      { key: 'meta.kind', label: 'Type', type: 'text', suggestions: ['Product', 'Service'] },
+      { key: 'meta.sku', label: 'Code (SKU)', type: 'text' },
+      { key: 'amount', label: 'Selling price (RM)', type: 'number', required: true },
+      { key: 'meta.cost', label: 'Cost (RM)', type: 'number' },
+      { key: 'meta.stock', label: 'In stock (blank for services)', type: 'number' },
+      { key: 'meta.reorder', label: 'Re-order when stock reaches', type: 'number' },
+      { key: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  },
+  staff: {
+    category: 'staff', noun: 'staff member', defaultStatus: 'active',
+    fields: [
+      { key: 'title', label: 'Full name', type: 'text', required: true },
+      { key: 'meta.role', label: 'Role', type: 'text', suggestions: ['Manager', 'Sales Executive', 'Marketing Executive', 'Operations Executive', 'Account Assistant', 'Technician', 'Intern'] },
+      { key: 'meta.department', label: 'Department', type: 'text', suggestions: ['Marketing', 'Operations', 'Finance', 'Management'] },
+      { key: 'meta.phone', label: 'Phone', type: 'text' },
+      { key: 'due_date', label: 'Start date', type: 'date' },
+      { key: 'amount', label: 'Monthly salary (RM)', type: 'number' },
+      { key: 'meta.leave_left', label: 'Leave days left', type: 'number' },
+      { key: 'status', label: 'Status', type: 'select', options: ['active', 'on leave', 'probation', 'resigned'] },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  },
+  invoices: {
+    category: 'invoice', noun: 'quote or invoice', defaultStatus: 'draft',
+    fields: [
+      { key: 'meta.number', label: 'Number', type: 'text', required: true },
+      { key: 'meta.doc_type', label: 'Quote or invoice', type: 'text', required: true, suggestions: ['Quote', 'Invoice'] },
+      { key: 'title', label: 'For (customer)', type: 'text', required: true },
+      { key: 'meta.items', label: 'What it covers', type: 'text' },
+      { key: 'amount', label: 'Total (RM)', type: 'number', required: true },
+      { key: 'status', label: 'Status', type: 'select', options: ['draft', 'sent', 'accepted', 'paid', 'overdue', 'cancelled'] },
+      { key: 'due_date', label: 'Due / valid until', type: 'date' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  },
+  documents: {
+    category: 'doc', noun: 'document', defaultStatus: 'active',
+    fields: [
+      { key: 'title', label: 'Document', type: 'text', required: true },
+      { key: 'meta.type', label: 'Type', type: 'text', suggestions: ['Licence', 'Registration', 'Contract', 'Insurance', 'Tax', 'Policy', 'Certificate'] },
+      { key: 'meta.ref', label: 'Reference no.', type: 'text' },
+      { key: 'meta.holder', label: 'Kept by', type: 'text' },
+      { key: 'due_date', label: 'Expiry / renewal date', type: 'date' },
+      { key: 'status', label: 'Status', type: 'select', options: ['active', 'filed', 'renewing', 'expired'] },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  },
 }
 
 /** The bits of a record the form needs (safe to send to the browser). */

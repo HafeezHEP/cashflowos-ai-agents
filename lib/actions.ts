@@ -150,8 +150,11 @@ export function summarizeResult(result: any): string {
   }
   // V2 — the Jarvis action tools (writeRecord).
   if (result.kind === 'record_created') {
-    const noun = result.category === 'task' ? 'task' : result.category === 'lead' ? 'lead' : result.category === 'cash_in' ? 'income' : 'record'
+    const noun = result.category === 'task' ? 'task' : result.category === 'lead' ? 'lead' : result.category === 'cash_in' ? 'income' : result.category === 'invoice' ? 'quote' : 'record'
     return `✅ Added ${noun}: ${result.title}${result.record_id ? ` (#${result.record_id})` : ''}`
+  }
+  if (result.kind === 'record_updated' && result.category === 'product') {
+    return `✅ Updated stock for ${result.title}${result.record_id ? ` (#${result.record_id})` : ''}`
   }
   if (result.kind === 'record_updated') {
     return `✅ Updated ${result.title} → ${result.status}${result.record_id ? ` (#${result.record_id})` : ''}`
