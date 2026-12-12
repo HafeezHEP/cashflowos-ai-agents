@@ -2,6 +2,10 @@
 // filters to category==='content', and shows your marketing calendar. Copy this
 // file's shape (see docs/add-a-tab-prompt.md) when you add your own tab.
 import { getRecords, m } from '@/lib/records'
+import { requireTab } from '@/lib/auth'
+import { can } from '@/lib/perms'
+import { toEditable } from '@/lib/record-fields'
+import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import Stat from '@/app/_components/Stat'
 
@@ -11,6 +15,8 @@ export const dynamic = 'force-dynamic'
 // all live here — the kind is in `meta.format`, the channel in `meta.platform`.
 // A content item moves draft → scheduled → posted (its `status`).
 export default async function Content() {
+  const user = await requireTab('content')
+  const canEdit = can(user, 'content', 'edit')
   const all = await getRecords()
   const rows = all
     .filter(r => r.category === 'content')
@@ -21,7 +27,10 @@ export default async function Content() {
 
   return (
     <>
-      <h1 className="ph">Content 📣</h1>
+      <div className="ph-row">
+        <h1 className="ph">Content</h1>
+        {canEdit ? <AddButton tab="content" /> : null}
+      </div>
       <p className="cap">Your marketing calendar — posts, reels, carousels & ads.</p>
 
       <div className="grid">
@@ -42,6 +51,7 @@ export default async function Content() {
               <th>Status</th>
               <th>Date</th>
               <th>Views</th>
+              {canEdit ? <th aria-label="Actions" /> : null}
             </tr>
           </thead>
           <tbody>
@@ -59,6 +69,9 @@ export default async function Content() {
                   <td data-label="Views">
                     {r.meta?.views != null ? Number(r.meta.views).toLocaleString('en-MY') : '—'}
                   </td>
+                  {canEdit ? (
+                    <td data-label="" className="act"><RowActions tab="content" record={toEditable(r)} /></td>
+                  ) : null}
                 </tr>
               )
             })}
