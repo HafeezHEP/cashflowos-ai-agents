@@ -470,3 +470,55 @@ tr.off td { opacity: .55; }
 .ms-grid a.active { background: var(--clay); border-color: var(--clay); color: #fff; }
 .row-actions { flex-wrap: nowrap; }
 .tbl .pill { white-space: nowrap; }
+
+/* ===== DASHBOARD 3D HERO (Highlands world) ===== */
+.hero3d {
+  position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 22px;
+  height: clamp(260px, 34vw, 380px);
+  background: linear-gradient(180deg, #8fb6dc 0%, #dce8ef 55%, #f3ead9 72%, #7fa24a 73%, #5f8f3a 100%);
+  box-shadow: 0 10px 30px rgba(20, 24, 30, .18);
+  isolation: isolate;
+}
+.hero3d-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  opacity: 0; transition: opacity .9s ease; cursor: grab; touch-action: pan-y;
+}
+.hero3d-canvas.on { opacity: 1; }
+.hero3d-canvas:active { cursor: grabbing; }
+.hero3d-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(16,20,26,.62) 0%, rgba(16,20,26,.28) 42%, rgba(16,20,26,0) 70%),
+              linear-gradient(0deg, rgba(16,20,26,.45) 0%, rgba(16,20,26,0) 45%);
+}
+.hero3d-overlay {
+  position: absolute; left: 0; bottom: 0; padding: 26px 28px; max-width: 640px;
+  color: #fff; pointer-events: none;
+}
+.hero3d-overlay a { pointer-events: auto; }
+.hero3d-date { margin: 0 0 4px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: #E3C46B; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.hero3d-title { margin: 0 0 16px; font-size: clamp(22px, 3vw, 32px); font-weight: 750; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+.hero3d-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero3d-chip {
+  display: inline-flex; flex-direction: column; gap: 2px; min-width: 120px;
+  padding: 9px 14px; border-radius: 12px; color: #fff; text-decoration: none;
+  font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.hero3d-chip small { font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: rgba(255,255,255,.8); }
+.hero3d-chip.yes { background: rgba(165,0,22,.78); border-color: rgba(255,255,255,.35); }
+a.hero3d-chip:hover { background: rgba(255,255,255,.24); }
+a.hero3d-chip.yes:hover { background: rgba(165,0,22,.92); }
+.hero3d-hint {
+  position: absolute; right: 14px; top: 12px; font-size: 11px; font-weight: 600; color: #fff;
+  padding: 4px 10px; border-radius: 999px; background: rgba(16,20,26,.35); pointer-events: none;
+  opacity: .85;
+}
+@media (max-width: 760px) {
+  .hero3d { height: 300px; border-radius: 14px; margin-left: -4px; margin-right: -4px; }
+  .hero3d-overlay { padding: 18px; }
+  .hero3d-shade { background: linear-gradient(0deg, rgba(16,20,26,.7) 0%, rgba(16,20,26,.25) 55%, rgba(16,20,26,0) 80%); }
+  .hero3d-chip { min-width: 0; flex: 1 1 30%; font-size: 15px; padding: 8px 10px; }
+  .hero3d-chip small { font-size: 10px; }
+  .hero3d-hint { display: none; }
+}

@@ -7,6 +7,8 @@ import Stat from '@/app/_components/Stat'
 import { requireUser, homeFor } from '@/lib/auth'
 import { can } from '@/lib/perms'
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import HeroWorld from '@/app/_components/world/HeroWorld'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,10 +61,28 @@ export default async function Dashboard() {
   }
   const slices = [...byCat].map(([label, value]) => ({ label, value }))
 
+  // ── Greeting in Malaysia time ───────────────────────────────────
+  const now = new Date()
+  const hour = Number(now.toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kuala_Lumpur' }))
+  const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const dateLabel = now.toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' })
+  const canApprove = can(user, 'approvals', 'view')
+
   return (
     <>
-      <h1 className="ph">Dashboard</h1>
-      <p className="cap">The river, the money, and what needs your YES.</p>
+      <HeroWorld>
+        <p className="hero3d-date">{dateLabel}</p>
+        <h1 className="hero3d-title">{hello}, {user.displayName || user.username}</h1>
+        <div className="hero3d-chips">
+          <span className="hero3d-chip"><small>Cash In</small>{rm(cashIn)}</span>
+          <span className="hero3d-chip"><small>Cash Out</small>{rm(cashOut)}</span>
+          {canApprove ? (
+            <Link href="/approvals" className={`hero3d-chip${waiting > 0 ? ' yes' : ''}`}><small>Needs your YES</small>{waiting}</Link>
+          ) : (
+            <span className={`hero3d-chip${waiting > 0 ? ' yes' : ''}`}><small>Needs your YES</small>{waiting}</span>
+          )}
+        </div>
+      </HeroWorld>
 
       {/* Row 1 — the funnel (whole-business river) */}
       <FunnelBar funnel={funnel} />
