@@ -97,3 +97,14 @@ export async function setDisabled(id: number, disabled: boolean): Promise<Result
     return { ok: true, message: disabled ? 'Account switched off — they were signed out.' : 'Account switched back on.' }
   }) as Promise<Result>
 }
+
+// Remove every sample (demo) row in one go — rows tagged meta.sample = true.
+// Real rows are never touched. Admins only.
+export async function deleteSampleData(): Promise<Result> {
+  return guard(async () => {
+    const { data, error } = await supabase.from('records').delete().eq('meta->>sample', 'true').select('id')
+    if (error) return { ok: false, message: 'Could not remove the sample data. Try again.' }
+    revalidatePath('/', 'layout')
+    return { ok: true, message: `Removed ${data?.length ?? 0} sample rows. Your real data is untouched.` }
+  })
+}
