@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { assertTab, Forbidden } from '@/lib/auth'
 import { RECORD_FORMS } from '@/lib/record-fields'
 import { TAB_DEFS } from '@/lib/perms'
+import { computePay } from '@/lib/payroll'
 
 type Result = { ok: boolean; message: string }
 
@@ -67,6 +68,17 @@ export async function saveRecord(tab: string, id: number | null, values: Record<
     } else {
       patch[f.key] = v
     }
+  }
+  // Worked-out fields: a PO's total = qty × unit cost; a payslip's statutory
+  // deductions and net pay come from lib/payroll.ts (net pay is the row amount).
+  if (tab === 'purchase-orders') {
+    patch.amount = Math.round(Number(meta.qty || 0) * Number(meta.unit_cost || 0) * 100) / 100
+  }
+  if (tab === 'payroll') {
+    if (!/^\d{4}-\d{2}$/.test(String(meta.month || ''))) return { ok: false, message: 'Month must look like 2026-12.' }
+    const pay = computePay(meta.basic, meta.allowance, meta.other_deductions)
+    Object.assign(meta, pay)
+    patch.amount = pay.net
   }
   patch.meta = meta
 
