@@ -2,6 +2,10 @@
 // It reads the ONE `records` table, filtered to category='cash_in'. Copy this file's
 // shape when you add your own money tab.
 import { getRecords, rm, m, todayISO } from '@/lib/records'
+import { requireTab } from '@/lib/auth'
+import { can } from '@/lib/perms'
+import { toEditable } from '@/lib/record-fields'
+import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import Stat from '@/app/_components/Stat'
 
@@ -12,6 +16,8 @@ export const dynamic = 'force-dynamic'
 const WAITING = ['waiting', 'unpaid', 'overdue', 'pending']
 
 export default async function CashIn() {
+  const user = await requireTab('cash-in')
+  const canEdit = can(user, 'cash-in', 'edit')
   const all = await getRecords()
   const rows = all.filter(r => r.category === 'cash_in')
 
@@ -29,7 +35,10 @@ export default async function CashIn() {
 
   return (
     <>
-      <h1 className="ph">Cash In 💰</h1>
+      <div className="ph-row">
+        <h1 className="ph">Cash In</h1>
+        {canEdit ? <AddButton tab="cash-in" /> : null}
+      </div>
       <p className="cap">Money coming in — paid vs waiting.</p>
 
       <div className="grid">
@@ -51,6 +60,7 @@ export default async function CashIn() {
               <th>Status</th>
               <th>Due</th>
               <th>Amount</th>
+              {canEdit ? <th aria-label="Actions" /> : null}
             </tr>
           </thead>
           <tbody>
@@ -68,6 +78,9 @@ export default async function CashIn() {
                   </td>
                   <td data-label="Due">{r.due_date || '—'}</td>
                   <td data-label="Amount">{rm(r.amount)}</td>
+                  {canEdit ? (
+                    <td data-label="" className="act"><RowActions tab="cash-in" record={toEditable(r)} /></td>
+                  ) : null}
                 </tr>
               )
             })}
