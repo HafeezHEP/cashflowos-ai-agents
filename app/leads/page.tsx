@@ -1,4 +1,8 @@
 import { getRecords, m, rm, type Rec } from '@/lib/records'
+import { requireTab } from '@/lib/auth'
+import { can } from '@/lib/perms'
+import { toEditable } from '@/lib/record-fields'
+import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 
 export const dynamic = 'force-dynamic'
@@ -29,12 +33,17 @@ function nextFollowUp(r: Rec): string {
 }
 
 export default async function Leads() {
+  const user = await requireTab('leads')
+  const canEdit = can(user, 'leads', 'edit')
   const rows = await getRecords()
   const leads = rows.filter(r => r.category === 'lead')
 
   return (
     <>
-      <h1 className="ph">Leads 🎯</h1>
+      <div className="ph-row">
+        <h1 className="ph">Leads</h1>
+        {canEdit ? <AddButton tab="leads" /> : null}
+      </div>
       <p className="cap">Your funnel: new → appointment → closed → nurture.</p>
 
       {leads.length === 0 ? (
@@ -53,7 +62,10 @@ export default async function Leads() {
                 ) : (
                   inCol.map(r => (
                     <div className="kc" key={r.id}>
-                      <p className="t">{r.title}</p>
+                      <div className="kc-top">
+                        <p className="t">{r.title}</p>
+                        {canEdit ? <RowActions tab="leads" record={toEditable(r)} compact /> : null}
+                      </div>
                       <p className="s">Potential: {rm(potential(r))}</p>
                       <p className="s">Next: {nextFollowUp(r)}</p>
                     </div>
