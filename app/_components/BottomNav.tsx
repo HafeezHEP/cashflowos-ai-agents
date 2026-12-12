@@ -11,8 +11,13 @@ import type { TabDef } from '@/lib/perms'
 export default function BottomNav({ tabs }: { tabs: TabDef[] }) {
   const path = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
-  const primary = tabs.slice(0, 4)
-  const more = tabs.slice(4)
+  // The four most-used tabs go on the bar (if this person may open them); the rest go in More.
+  const PREFERRED = ['dashboard', 'cash-in', 'leads', 'tasks']
+  const primary = [
+    ...PREFERRED.map(k => tabs.find(t => t.key === k)).filter((t): t is TabDef => !!t),
+    ...tabs.filter(t => !PREFERRED.includes(t.key)),
+  ].slice(0, 4)
+  const more = tabs.filter(t => !primary.includes(t))
   const moreActive = more.some(t => t.href === path) || path === '/account'
   return (
     <>
