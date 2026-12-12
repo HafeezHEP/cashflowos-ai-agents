@@ -1,5 +1,8 @@
+import { requireTab } from '@/lib/auth'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 import Empty from '@/app/_components/Empty'
+import { can } from '@/lib/perms'
+import RemoveFile from './RemoveFile'
 
 // 🔒 Don't edit — this keeps your robot safe.
 // The Vault reads private files and hands the browser SHORT-LIVED signed URLs,
@@ -76,11 +79,13 @@ async function getVaultCards(): Promise<{ cards: VaultCard[]; error: string | nu
 }
 
 export default async function Vault() {
+  const user = await requireTab('vault')
+  const canEdit = can(user, 'vault', 'edit')
   const { cards, error } = await getVaultCards()
 
   return (
     <>
-      <h1 className="ph">Vault 📸</h1>
+      <h1 className="ph">Vault</h1>
       <p className="cap">Every receipt &amp; document your robot filed — shown via short-lived signed links.</p>
 
       {/* A read error (usually schema not run yet) — calm, plain English. */}
@@ -117,7 +122,10 @@ export default async function Vault() {
                 </div>
               )}
               <div className="vmeta">
-                <p className="vm-mime">{c.mime ?? 'file'}</p>
+                <div className="kc-top">
+                  <p className="vm-mime">{c.mime ?? 'file'}</p>
+                  {canEdit ? <RemoveFile id={c.id} /> : null}
+                </div>
                 <p className="vm-sub">
                   {prettySize(c.size_bytes)}
                   {c.record_id ? ' · linked to a record' : ''}
