@@ -108,3 +108,31 @@ export async function deleteSampleData(): Promise<Result> {
     return { ok: true, message: `Removed ${data?.length ?? 0} sample rows. Your real data is untouched.` }
   })
 }
+
+// ---------- Customer portal logins ----------
+// A portal login is an app_users row with perms = { _portal: "<customer record id>" }.
+// It is never an Admin and can open nothing except /portal (lib/perms.ts + lib/auth.ts).
+export async function createPortalUser(input: { customerId?: number; username?: string; displayName?: string; password?: string }): Promise<Result> {
+  return guard(async () => {
+    const customerId = Number(input.customerId)
+    const { data: cust } = await supabase.from('records').select('id, title, meta').eq('id', customerId).eq('category', 'customer').maybeSingle()
+    if (!cust) return { ok: false, message: 'Pick a customer.' }
+    const username = normUsername(input.username)
+    if (!validUsername(username)) return { ok: false, message: 'Username: 3–32 letters, numbers, dots, dashes or underscores, no spaces.' }
+    const password = String(input.password ?? '')
+    if (password.length < MIN_PASSWORD) return { ok: false, message: `Temporary password must be at least ${MIN_PASSWORD} characters.` }
+    const { data: exists } = await supabase.from('app_users').select('id').eq('username', username).maybeSingle()
+    if (exists) return { ok: false, message: `The username "${username}" is already taken.` }
+    const { error } = await supabase.from('app_users').insert({
+      username,
+      display_name: String(input.displayName ?? '').trim().slice(0, 60) || cust.title,
+      password_hash: hashPassword(password),
+      is_admin: false,
+      perms: { _portal: String(cust.id) },
+      must_change_password: true,
+    })
+    if (error) return { ok: false, message: 'Could not create the login. Try again.' }
+    revalidatePath('/admin')
+    return { ok: true, message: `Portal login "${username}" created for ${cust.meta?.company || cust.title}. Give them the username and temporary password; they choose their own at first sign-in.` }
+  }) as Promise<Result>
+}

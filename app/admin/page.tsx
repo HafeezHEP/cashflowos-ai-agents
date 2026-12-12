@@ -2,6 +2,8 @@ import { requireAdmin, listUsers } from '@/lib/auth'
 import { TAB_DEFS } from '@/lib/perms'
 import AdminUsers from './AdminUsers'
 import SampleData from './SampleData'
+import PortalLogins, { type PortalCustomer, type PortalUser } from './PortalLogins'
+import { portalIdOf } from '@/lib/auth'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +12,18 @@ export const dynamic = 'force-dynamic'
 export default async function Admin() {
   const me = await requireAdmin()
   const users = await listUsers()
+  // Customer portal: the customers you can give a login to, and the logins that exist.
+  const [{ data: custRows }, { data: allUsers }] = await Promise.all([
+    supabase.from('records').select('id, title, meta').eq('category', 'customer').order('title'),
+    supabase.from('app_users').select('id, username, display_name, perms, disabled, last_login_at'),
+  ])
+  const customers: PortalCustomer[] = (custRows ?? []).map(c => ({ id: c.id, name: c.title, company: String(c.meta?.company || c.title) }))
+  const portalUsers: PortalUser[] = (allUsers ?? [])
+    .filter(u => portalIdOf(u.perms))
+    .map(u => ({
+      id: u.id, username: u.username, displayName: u.display_name || u.username, disabled: u.disabled, lastLoginAt: u.last_login_at,
+      customer: customers.find(c => c.id === portalIdOf(u.perms))?.company ?? 'Customer removed',
+    }))
   const { count: sampleCount } = supabaseConfigured
     ? await supabase.from('records').select('id', { count: 'exact', head: true }).eq('meta->>sample', 'true')
     : { count: 0 }
@@ -26,6 +40,7 @@ export default async function Admin() {
         <div className="stat"><p className="l">Admins</p><p className="v">{admins}</p></div>
       </div>
       <AdminUsers users={users} tabs={TAB_DEFS} meId={me.id} />
+      <PortalLogins customers={customers} users={portalUsers} />
       <SampleData count={sampleCount ?? 0} />
     </>
   )
