@@ -4,6 +4,7 @@ import { can } from '@/lib/perms'
 import { toEditable } from '@/lib/record-fields'
 import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
+import SampleTag from '@/app/_components/SampleTag'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +54,7 @@ export default async function Customers() {
               const owed = owes(r)
               return (
                 <tr key={r.id}>
-                  <td data-label="Customer">{r.title}</td>
+                  <td data-label="Customer">{r.title} <SampleTag r={r} /></td>
                   <td data-label="Owes">
                     {owed > 0 ? (
                       <span className="pill overdue">{rm(owed)}</span>
