@@ -3,12 +3,18 @@
 // table, filtered to category='cash_out'. Rows with meta.auto_filed = the Vault
 // agent filed them on autopilot (🟢) — we badge those so you can spot them.
 import { getRecords, rm, m, todayISO } from '@/lib/records'
+import { requireTab } from '@/lib/auth'
+import { can } from '@/lib/perms'
+import { toEditable } from '@/lib/record-fields'
+import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CashOut() {
+  const user = await requireTab('cash-out')
+  const canEdit = can(user, 'cash-out', 'edit')
   const all = await getRecords()
   const rows = all.filter(r => r.category === 'cash_out')
 
@@ -26,7 +32,10 @@ export default async function CashOut() {
 
   return (
     <>
-      <h1 className="ph">Cash Out 🧾</h1>
+      <div className="ph-row">
+        <h1 className="ph">Cash Out</h1>
+        {canEdit ? <AddButton tab="cash-out" /> : null}
+      </div>
       <p className="cap">Money going out — including receipts your robot files for you.</p>
 
       <div className="grid">
@@ -48,6 +57,7 @@ export default async function CashOut() {
               <th>Status</th>
               <th>Date</th>
               <th>Amount</th>
+              {canEdit ? <th aria-label="Actions" /> : null}
             </tr>
           </thead>
           <tbody>
@@ -65,6 +75,9 @@ export default async function CashOut() {
                 </td>
                 <td data-label="Date">{r.due_date || '—'}</td>
                 <td data-label="Amount">{rm(r.amount)}</td>
+                  {canEdit ? (
+                    <td data-label="" className="act"><RowActions tab="cash-out" record={toEditable(r)} /></td>
+                  ) : null}
               </tr>
             ))}
           </tbody>
