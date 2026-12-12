@@ -34,6 +34,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     )
   }
 
+  // Customer portal logins get a plain page: brand, their name, sign out — no business menus.
+  if (user.portalCustomerId) {
+    return (
+      <html lang="en">
+        <body>
+          <div className="content">
+            <header className="topbar" style={{ display: 'flex' }}>
+              <div className="tb-brand" style={{ display: 'flex' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/hep-mark.png" alt="" aria-hidden="true" />
+                <span>High End Point</span>
+              </div>
+              <UserMenu name={user.displayName} isAdmin={false} />
+            </header>
+            <main className="main">{children}</main>
+          </div>
+        </body>
+      </html>
+    )
+  }
+
   const tabs = visibleTabs(user)
   const pending = can(user, 'approvals', 'view') ? await getPendingCount() : 0
   return (
