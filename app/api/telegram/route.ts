@@ -340,7 +340,16 @@ async function answerWithTools(chatId: number, text: string, apiKey: string): Pr
   const rows = await getRecords()
   const recent = await loadTurns(chatId)
 
+  // Tell the model what day it is (Malaysia time), or it guesses dates like
+  // "Friday" from its training data and can land in the wrong year.
+  const now = new Date()
+  const tz = 'Asia/Kuala_Lumpur'
+  const today = now.toLocaleDateString('en-CA', { timeZone: tz }) // YYYY-MM-DD
+  const weekday = now.toLocaleDateString('en-US', { timeZone: tz, weekday: 'long' })
+
   const system =
+    `TODAY is ${weekday}, ${today} (Malaysia time). Resolve relative dates ("Friday", "tomorrow", ` +
+    `"next week") from TODAY — always the next upcoming one, never a past date — and write them as YYYY-MM-DD.\n` +
     // 👉 WHO IT WORKS FOR — from jarvis/config.ts (edit that file, not this one).
     // This is CONTEXT ONLY. The rules below are absolute and come after it on
     // purpose, so nothing in the business profile can widen what Jarvis may do.
