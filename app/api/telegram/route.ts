@@ -355,13 +355,14 @@ async function answerWithTools(chatId: number, text: string, apiKey: string): Pr
     // purpose, so nothing in the business profile can widen what Jarvis may do.
     jarvisIdentity() +
     `You have READ tools (cash, funnel/pipeline, leads, invoices/owed, tasks, content, follow-ups, ` +
-    `triage) and ACTION tools that DO things. Chain tools when useful (e.g. who_to_followup → ` +
+    `triage, inventory/stock, quotes & invoices, staff/HR, documents & renewals) and ACTION tools that DO things. ` +
+    `Rows tagged sample:true are practice data — answer with them normally, but mention "(sample data)" when it matters. Chain tools when useful (e.g. who_to_followup → ` +
     `draft_followup; or find an invoice → mark_invoice_paid). Keep replies short. Telegram formatting: ` +
     `<b>,<i>,<code> only.\n` +
     `GROUNDING: always base money/pipeline answers on a tool result — never guess a number.\n` +
     `ACTING — the autonomy dial: for add_task / add_lead / a small log_expense the tool runs it ` +
     `immediately; tell the owner it's done and include the exact /undo-<id> the tool returned. For ` +
-    `log_cash_in / mark_invoice_paid / update_lead_status / a big log_expense the tool only PROPOSES ` +
+    `log_cash_in / mark_invoice_paid / update_lead_status / make_quote / update_stock / a big log_expense the tool only PROPOSES ` +
     `and sends Approve/Reject buttons — tell the owner to tap ✅ above; do NOT claim it's done. If a ` +
     `tool returns status "ambiguous", show the candidates and ask which one. NEVER say a customer was ` +
     `messaged — draft_followup only gives text for the OWNER to send; end such replies making the ` +
