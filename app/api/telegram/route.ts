@@ -355,7 +355,7 @@ async function answerWithTools(chatId: number, text: string, apiKey: string): Pr
     // purpose, so nothing in the business profile can widen what Jarvis may do.
     jarvisIdentity() +
     `You have READ tools (cash, funnel/pipeline, leads, invoices/owed, tasks, content, follow-ups, ` +
-    `triage, inventory/stock, quotes & invoices, staff/HR, documents & renewals) and ACTION tools that DO things. ` +
+    `triage, inventory/stock, quotes & invoices, staff/HR, documents & renewals, purchase orders, payroll) and ACTION tools that DO things. ` +
     `Rows tagged sample:true are practice data — answer with them normally, but mention "(sample data)" when it matters. Chain tools when useful (e.g. who_to_followup → ` +
     `draft_followup; or find an invoice → mark_invoice_paid). Keep replies short. Telegram formatting: ` +
     `<b>,<i>,<code> only.\n` +
