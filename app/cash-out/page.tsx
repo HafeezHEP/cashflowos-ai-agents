@@ -8,6 +8,7 @@ import { can } from '@/lib/perms'
 import { toEditable } from '@/lib/record-fields'
 import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
+import SampleTag from '@/app/_components/SampleTag'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -64,7 +65,7 @@ export default async function CashOut() {
             {sorted.map(r => (
               <tr key={r.id}>
                 <td data-label="What">
-                  {r.title}
+                  {r.title} <SampleTag r={r} />
                   {r.meta?.auto_filed ? (
                     <span className="pill filed" style={{ marginLeft: 8 }}>🤖 auto-filed</span>
                   ) : null}
