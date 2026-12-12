@@ -8,7 +8,7 @@ export type Level = 'none' | 'view' | 'edit'
 export type IconName =
   | 'home' | 'cashin' | 'cashout' | 'leads' | 'customers' | 'content' | 'tasks'
   | 'approvals' | 'robot' | 'vault' | 'admin' | 'user' | 'logout' | 'plus' | 'edit' | 'trash' | 'search'
-  | 'invoice' | 'box' | 'staff' | 'doc' | 'guide'
+  | 'invoice' | 'box' | 'staff' | 'doc' | 'guide' | 'cart' | 'wallet'
 
 export type TabDef = {
   key: string
@@ -30,11 +30,13 @@ export const TAB_DEFS: TabDef[] = [
   { key: 'tasks', href: '/tasks', label: 'Tasks', group: 'Operations', icon: 'tasks', editable: true },
   { key: 'inventory', href: '/inventory', label: 'Inventory', group: 'Operations', icon: 'box', editable: true },
   { key: 'staff', href: '/staff', label: 'Staff / HR', group: 'Operations', icon: 'staff', editable: true },
+  { key: 'purchase-orders', href: '/purchase-orders', label: 'Purchase Orders', group: 'Operations', icon: 'cart', editable: true },
   { key: 'documents', href: '/documents', label: 'Documents', group: 'Operations', icon: 'doc', editable: true },
   // Finance — money in, money out, billing and sign-offs.
   { key: 'cash-in', href: '/cash-in', label: 'Cash In', group: 'Finance', icon: 'cashin', editable: true },
   { key: 'cash-out', href: '/cash-out', label: 'Cash Out', group: 'Finance', icon: 'cashout', editable: true },
   { key: 'invoices', href: '/invoices', label: 'Invoices & Quotes', group: 'Finance', icon: 'invoice', editable: true },
+  { key: 'payroll', href: '/payroll', label: 'Payroll', group: 'Finance', icon: 'wallet', editable: true },
   { key: 'approvals', href: '/approvals', label: 'Approvals', group: 'Finance', icon: 'approvals', editable: false },
   // Robot — the AI helpers.
   { key: 'employees', href: '/employees', label: 'AI Employees', group: 'Robot', icon: 'robot', editable: false },
@@ -56,12 +58,15 @@ export type SessionUser = {
   isAdmin: boolean
   perms: Record<string, Level>
   mustChangePassword: boolean
+  /** Set only for CUSTOMER portal logins: the Customers-tab record they belong to. They see /portal and nothing else. */
+  portalCustomerId?: number | null
 }
 
 const RANK: Record<Level, number> = { none: 0, view: 1, edit: 2 }
 
-export function levelFor(user: Pick<SessionUser, 'isAdmin' | 'perms'> | null, tab: string): Level {
+export function levelFor(user: Pick<SessionUser, 'isAdmin' | 'perms' | 'portalCustomerId'> | null, tab: string): Level {
   if (!user) return 'none'
+  if (user.portalCustomerId) return 'none' // customers never open business tabs
   if (user.isAdmin) return 'edit'
   if (tab === 'admin') return 'none'
   if (tab === 'guide') return 'view'
@@ -69,13 +74,13 @@ export function levelFor(user: Pick<SessionUser, 'isAdmin' | 'perms'> | null, ta
   return l === 'view' || l === 'edit' ? l : 'none'
 }
 
-export function can(user: Pick<SessionUser, 'isAdmin' | 'perms'> | null, tab: string, need: Level): boolean {
+export function can(user: Pick<SessionUser, 'isAdmin' | 'perms' | 'portalCustomerId'> | null, tab: string, need: Level): boolean {
   return RANK[levelFor(user, tab)] >= RANK[need]
 }
 
 /** Tabs this user may open, in menu order (Admin last, admins only). */
 export function visibleTabs(user: SessionUser | null): TabDef[] {
-  if (!user) return []
+  if (!user || user.portalCustomerId) return []
   const tabs = TAB_DEFS.filter(t => can(user, t.key, 'view'))
   return user.isAdmin ? [...tabs, GUIDE_TAB, ADMIN_TAB] : [...tabs, GUIDE_TAB]
 }

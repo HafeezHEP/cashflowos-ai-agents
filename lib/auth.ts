@@ -71,7 +71,14 @@ const toSessionUser = (r: UserRow): SessionUser => ({
   isAdmin: r.is_admin,
   perms: r.perms ?? {},
   mustChangePassword: r.must_change_password,
+  portalCustomerId: portalIdOf(r.perms),
 })
+
+/** Customer portal logins carry perms._portal = "<customer record id>". */
+export function portalIdOf(perms: Record<string, unknown> | null | undefined): number | null {
+  const v = Number((perms as any)?._portal)
+  return Number.isInteger(v) && v > 0 ? v : null
+}
 
 // ---------- login ----------
 export type LoginResult =
@@ -200,6 +207,7 @@ export async function requireAdmin(): Promise<SessionUser> {
 
 /** Where to send someone who opens a page they can't see. */
 export function homeFor(user: SessionUser): string {
+  if (user.portalCustomerId) return '/portal'
   const first = visibleTabs(user)[0]
   return first ? first.href : '/no-access'
 }
@@ -243,7 +251,7 @@ export async function listUsers(): Promise<AdminUserRow[]> {
     .from('app_users')
     .select('id, username, display_name, is_admin, perms, disabled, must_change_password, last_login_at, created_at')
     .order('created_at', { ascending: true })
-  return (data ?? []).map((r: any) => ({
+  return (data ?? []).filter((r: any) => !portalIdOf(r.perms)).map((r: any) => ({
     id: r.id,
     username: r.username,
     displayName: r.display_name || r.username,

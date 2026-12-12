@@ -134,6 +134,31 @@ export const RECORD_FORMS: Record<string, TabForm> = {
       { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
   },
+  'purchase-orders': {
+    category: 'po', noun: 'purchase order', defaultStatus: 'ordered',
+    fields: [
+      { key: 'meta.number', label: 'PO number', type: 'text', required: true },
+      { key: 'title', label: 'Supplier', type: 'text', required: true },
+      { key: 'meta.product', label: 'Item (as named in Inventory)', type: 'text', required: true },
+      { key: 'meta.qty', label: 'Quantity', type: 'number', required: true },
+      { key: 'meta.unit_cost', label: 'Cost per unit (RM)', type: 'number', required: true },
+      { key: 'due_date', label: 'Expected delivery', type: 'date' },
+      { key: 'status', label: 'Status', type: 'select', options: ['draft', 'ordered', 'received', 'paid', 'done', 'cancelled'] },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  },
+  payroll: {
+    category: 'payroll', noun: 'payslip', defaultStatus: 'draft',
+    fields: [
+      { key: 'title', label: 'Staff name', type: 'text', required: true },
+      { key: 'meta.month', label: 'Month (YYYY-MM)', type: 'text', required: true },
+      { key: 'meta.basic', label: 'Basic salary (RM)', type: 'number', required: true },
+      { key: 'meta.allowance', label: 'Allowances / overtime (RM)', type: 'number' },
+      { key: 'meta.other_deductions', label: 'Other deductions, e.g. PCB tax, advance (RM)', type: 'number' },
+      { key: 'status', label: 'Status', type: 'select', options: ['draft', 'approved', 'paid'] },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  },
 }
 
 /** The bits of a record the form needs (safe to send to the browser). */

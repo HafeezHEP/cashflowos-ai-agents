@@ -147,7 +147,7 @@ export const BOT_TOOLS = [
         query: { type: 'string', description: 'The word or name to look for.' },
         category: {
           type: 'string',
-          enum: ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice'],
+          enum: ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice', 'po', 'payroll'],
           description: 'Optional — restrict the search to one category.',
         },
       },
@@ -199,6 +199,31 @@ export const BOT_TOOLS = [
     input_schema: {
       type: 'object' as const,
       properties: { days: { type: 'number', description: 'Look-ahead window in days. Default 60.' } },
+    },
+  },
+  {
+    name: 'list_purchase_orders',
+    description:
+      'Purchase orders to suppliers: number, supplier, item × qty, total, expected delivery, and whether it is received ' +
+      'and/or paid. what=open (not finished) | late | to_pay | all. Use for "what are we waiting for from suppliers?", ' +
+      '"any late deliveries?", "which POs do we still need to pay?".',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        what: { type: 'string', enum: ['open', 'late', 'to_pay', 'all'], description: 'Default open.' },
+        supplier: { type: 'string', description: 'Optional supplier name filter.' },
+      },
+    },
+  },
+  {
+    name: 'payroll_summary',
+    description:
+      'Payroll for a month (YYYY-MM, default the latest month with payslips): payslip count, gross, net pay, ' +
+      'EPF/SOCSO/EIS and total cost to company, plus each person\'s net pay and status. Use for "how much is payroll ' +
+      'this month?", "has November payroll been paid?", "what is Aiman\'s net pay?".',
+    input_schema: {
+      type: 'object' as const,
+      properties: { month: { type: 'string', description: 'Optional YYYY-MM.' } },
     },
   },
   {
@@ -544,6 +569,39 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
         window_days: days,
         expired: docs.filter(r => left(r) < 0).map(fmt),
         expiring_soon: docs.filter(r => left(r) >= 0 && left(r) <= days).sort((a, b) => left(a) - left(b)).map(fmt),
+      })
+    }
+
+    if (name === 'list_purchase_orders') {
+      const today = todayISO()
+      const what = ['late', 'to_pay', 'all'].includes(input?.what) ? input.what : 'open'
+      const sq = String(input?.supplier || '').toLowerCase().trim()
+      let list = rows.filter(r => r.category === 'po' && (!sq || r.title.toLowerCase().includes(sq)))
+      const live = (r: Rec) => !['draft', 'cancelled'].includes(r.status)
+      if (what === 'open') list = list.filter(r => live(r) && r.status !== 'done')
+      if (what === 'late') list = list.filter(r => live(r) && !r.meta?.received_on && !!r.due_date && r.due_date < today)
+      if (what === 'to_pay') list = list.filter(r => live(r) && !r.meta?.paid_on)
+      return JSON.stringify({
+        what, count: list.length, total: rm(sum(list)),
+        orders: list.slice(0, 25).map(r => ({
+          number: r.meta?.number || null, supplier: r.title, item: r.meta?.product || null, qty: r.meta?.qty ?? null,
+          total: rm(r.amount), expected: r.due_date, received: r.meta?.received_on || false, paid: r.meta?.paid_on || false, status: r.status,
+        })),
+      })
+    }
+
+    if (name === 'payroll_summary') {
+      const slipsAll = rows.filter(r => r.category === 'payroll')
+      const months = [...new Set(slipsAll.map(r => String(r.meta?.month || '')))].filter(Boolean).sort()
+      const month = /^\d{4}-\d{2}$/.test(String(input?.month || '')) ? String(input.month) : months[months.length - 1]
+      const slips = slipsAll.filter(r => r.meta?.month === month)
+      const tot = (k: string) => rm(slips.reduce((a, r) => a + Number(r.meta?.[k] || 0), 0))
+      return JSON.stringify({
+        month: month || null, months_with_payslips: months, payslips: slips.length,
+        gross: tot('gross'), net_pay: tot('net'), cost_to_company: tot('employer_cost'),
+        all_paid: slips.length > 0 && slips.every(r => r.status === 'paid'),
+        people: slips.map(r => ({ name: r.title, net: rm(r.amount), gross: rm(Number(r.meta?.gross || 0)), status: r.status })),
+        note: 'EPF/SOCSO/EIS are estimates from standard rates.',
       })
     }
 

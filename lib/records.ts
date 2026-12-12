@@ -17,7 +17,7 @@ export type Rec = {
 
 // The 7 categories that make up a complete generic business. Each tab owns one
 // (or two, for the money tabs) so the numbers never bleed across tabs.
-export const CATEGORIES = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice'] as const
+export const CATEGORIES = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice', 'po', 'payroll'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 // The lead funnel stages, in order. A lead's `status` moves down this ladder.
@@ -50,7 +50,12 @@ export const m = (r: Rec, k: string) => {
 export const isSample = (r: Pick<Rec, 'meta'>) => r.meta?.sample === true
 
 // Format a number as Malaysian Ringgit for display.
-export const rm = (n: number) => 'RM ' + Number(n || 0).toLocaleString('en-MY')
+export const rm = (n: number) => {
+  const v = Number(n || 0)
+  // Whole ringgit stays clean (RM 5,000); anything with sen always shows two places (RM 4,591.60).
+  const sen = Math.round(v * 100) % 100 !== 0
+  return 'RM ' + v.toLocaleString('en-MY', { minimumFractionDigits: sen ? 2 : 0, maximumFractionDigits: 2 })
+}
 
 // Today as YYYY-MM-DD (for due-date comparisons + seeds).
 export const todayISO = () => new Date().toISOString().slice(0, 10)
