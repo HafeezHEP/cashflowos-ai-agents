@@ -4,9 +4,18 @@ import { sendMessage } from '@/lib/telegram'
 import { getRecords, getFunnel, rm, todayISO, type Rec } from '@/lib/records'
 import { propose, proposeAndNotify, runAutopilot } from '@/lib/actions'
 import { SCHEDULED, type ProposalDraft } from '@/agents/registry'
+import { briefSections, esc, todayMYT } from '@/lib/brief'
+import { createHash, timingSafeEqual } from 'crypto'
+
+// Constant-time compare (hash first so lengths never leak).
+const same = (a: string, b: string) =>
+  timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
 // 🔒 Don't edit — this keeps your robot safe.
-// THE ONE daily cron (Vercel Hobby allows 2; we ship 1, reserve the other).
+// THE ONE daily job. It is started at exactly 08:00 Malaysia time (00:00 UTC) by
+// Supabase's scheduler (pg_cron job "hep-morning-brief"), which calls this URL with
+// the trigger token kept in the private app_secrets table. The Vercel cron entry was
+// removed so the brief is never sent twice; CRON_SECRET still works for manual runs.
 // It runs three things in order, once a day:
 //   ① the merged morning brief — the SAME two rows as the Dashboard: the funnel
 //      (your whole-business river) + the money row + the 🙋 "needs your YES" count,
@@ -41,7 +50,13 @@ const PAID = new Set(['paid', 'done', 'closed', 'reversed'])
 export async function GET(req: Request) {
   // ---- FAIL-CLOSED Bearer. Unset secret ⇒ 401 (never open). ----
   const secret = process.env.CRON_SECRET?.trim()
-  const authed = !!secret && req.headers.get('authorization') === `Bearer ${secret}`
+  const auth = req.headers.get('authorization') || ''
+  let authed = !!secret && secret.length >= 16 && same(auth, `Bearer ${secret}`)
+  if (!authed && supabaseConfigured && auth.startsWith('Bearer ') && auth.length > 40) {
+    // The 8 AM trigger from Supabase pg_cron: its token lives only inside the database.
+    const { data } = await supabase.from('app_secrets').select('value').eq('name', 'brief_trigger').maybeSingle()
+    authed = !!data?.value && data.value.length >= 32 && same(auth, `Bearer ${data.value}`)
+  }
   if (!authed) return new Response('forbidden', { status: 401 })
 
   const today = todayISO()
@@ -65,19 +80,25 @@ export async function GET(req: Request) {
     proposed = (data ?? []) as any[]
   }
 
-  const brief = buildBrief(f, { cashIn, cashOut, owed }, proposed)
+  const brief = buildBrief(f, { cashIn, cashOut, owed }, proposed, briefSections(rows, todayMYT(), proposed.length))
 
   // ② Optional Jarvis-Oyen narrative — a warm chief-of-staff paragraph. Only when a
   //    key is set; its absence NEVER blocks the mandated brief above.
   let narrative: string | null = null
   if (process.env.ANTHROPIC_API_KEY?.trim()) narrative = await chiefOfStaff(rows, today)
 
-  const message = `${brief}${narrative ? `\n\n🐱 <b>Jarvis Oyen</b>\n${narrative}` : ''}`
+  // Telegram caps a message at 4096 characters: the narrative is dropped first if it won't fit.
+  const cap = (t: string) => (t.length <= 4000 ? t : t.slice(0, t.lastIndexOf('\n', 3990)) + '\n…')
+  const withStory = narrative ? `${brief}\n\n🐱 <b>Jarvis Oyen</b>\n${narrative}` : brief
+  const message = withStory.length <= 4000 ? withStory : cap(brief)
 
   // Send the brief.
   const to = recipients()
-  const sends = await Promise.allSettled(to.map((id) => sendMessage(id, message)))
-  const sent = sends.filter((r) => r.status === 'fulfilled').length
+  // If Telegram rejects it (e.g. odd HTML from the narrative), resend the plain brief.
+  const sends = await Promise.all(
+    to.map(async (id) => (await sendMessage(id, message)) || (message !== brief && (await sendMessage(id, cap(brief))))),
+  )
+  const sent = sends.filter(Boolean).length
 
   // ③ SWEEP the scheduled agents — CREATE proposals only (they pass through ASK).
   const owner = process.env.OWNER_CHAT_ID?.trim()
@@ -138,6 +159,7 @@ function buildBrief(
   f: ReturnType<typeof getFunnel>,
   money: { cashIn: number; cashOut: number; owed: number },
   proposed: { agent_key: string; payload: any }[],
+  sections: string,
 ): string {
   const p = (i: number) => (f.pct[i] != null ? `${f.pct[i]}%` : '—')
   const funnelLine =
@@ -152,7 +174,7 @@ function buildBrief(
     `In <b>${rm(money.cashIn)}</b> · Out <b>${rm(money.cashOut)}</b> · ` +
     `Net <b>${rm(net)}</b> · Owed to you <b>${rm(money.owed)}</b>`
 
-  let ask = `🙋 <b>${proposed.length}</b> waiting on your YES.`
+  let ask = ''
   if (proposed.length) {
     const list = proposed
       .slice(0, 5)
@@ -160,22 +182,24 @@ function buildBrief(
         const pl = a.payload || {}
         const bit =
           typeof pl.amount === 'number'
-            ? `${rm(pl.amount)}${pl.merchant ? ` · ${pl.merchant}` : ''}`
+            ? `${rm(pl.amount)}${pl.merchant ? ` · ${esc(pl.merchant, 40)}` : ''}`
             : pl.text
-              ? String(pl.text).slice(0, 48)
-              : a.agent_key
-        return `• ${a.agent_key}: ${bit}`
+              ? esc(pl.text, 48)
+              : esc(a.agent_key)
+        return `• ${esc(a.agent_key)}: ${bit}`
       })
       .join('\n')
-    ask += `\n${list}`
+    ask = list
     if (proposed.length > 5) ask += `\n…and ${proposed.length - 5} more`
   }
 
+  void moneyLine // all-time totals replaced by this month's figures in the Money section
+  const date = new Date().toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' })
   return (
-    `☀️ <b>High End Point — morning brief</b>\n\n` +
-    `<b>The river</b>\n${funnelLine}\n\n` +
-    `<b>The money</b>\n${moneyLine}\n\n` +
-    `<b>Needs you</b>\n${ask}`
+    `☀️ <b>Good morning — High End Point</b>\n<i>${date}</i>\n\n` +
+    `${sections}\n\n` +
+    `📈 <b>Sales river</b>\n${funnelLine}` +
+    (ask ? `\n\n🙋 <b>Waiting on your YES</b>\n${ask}` : '')
   )
 }
 
