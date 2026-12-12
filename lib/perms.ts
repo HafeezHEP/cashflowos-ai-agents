@@ -1,0 +1,80 @@
+// The tab list + permission vocabulary. Plain TypeScript (no secrets, no DB) so
+// both server code and client components can import it.
+//
+// A user's `perms` is a map of tab key → 'none' | 'view' | 'edit'. Admins skip the
+// map entirely: they can view and edit everything, plus the Admin tab.
+
+export type Level = 'none' | 'view' | 'edit'
+export type IconName =
+  | 'home' | 'cashin' | 'cashout' | 'leads' | 'customers' | 'content' | 'tasks'
+  | 'approvals' | 'robot' | 'vault' | 'admin' | 'user' | 'logout' | 'plus' | 'edit' | 'trash' | 'search'
+
+export type TabDef = {
+  key: string
+  href: string
+  label: string
+  group: string
+  icon: IconName
+  /** false = the tab has nothing to edit, so only "no access / view" is offered. */
+  editable: boolean
+}
+
+export const TAB_DEFS: TabDef[] = [
+  { key: 'dashboard', href: '/', label: 'Dashboard', group: 'Overview', icon: 'home', editable: false },
+  { key: 'cash-in', href: '/cash-in', label: 'Cash In', group: 'Money', icon: 'cashin', editable: true },
+  { key: 'cash-out', href: '/cash-out', label: 'Cash Out', group: 'Money', icon: 'cashout', editable: true },
+  { key: 'leads', href: '/leads', label: 'Leads', group: 'Pipeline', icon: 'leads', editable: true },
+  { key: 'customers', href: '/customers', label: 'Customers', group: 'Pipeline', icon: 'customers', editable: true },
+  { key: 'content', href: '/content', label: 'Content', group: 'Work', icon: 'content', editable: true },
+  { key: 'tasks', href: '/tasks', label: 'Tasks', group: 'Work', icon: 'tasks', editable: true },
+  { key: 'approvals', href: '/approvals', label: 'Approvals', group: 'Robot', icon: 'approvals', editable: false },
+  { key: 'employees', href: '/employees', label: 'AI Employees', group: 'Robot', icon: 'robot', editable: false },
+  { key: 'vault', href: '/vault', label: 'Vault', group: 'Robot', icon: 'vault', editable: true },
+]
+
+export const ADMIN_TAB: TabDef = { key: 'admin', href: '/admin', label: 'Admin', group: 'Settings', icon: 'admin', editable: true }
+
+export const TAB_KEYS = TAB_DEFS.map(t => t.key)
+
+/** What the browser is allowed to know about the signed-in user (no hashes, no secrets). */
+export type SessionUser = {
+  id: number
+  username: string
+  displayName: string
+  isAdmin: boolean
+  perms: Record<string, Level>
+  mustChangePassword: boolean
+}
+
+const RANK: Record<Level, number> = { none: 0, view: 1, edit: 2 }
+
+export function levelFor(user: Pick<SessionUser, 'isAdmin' | 'perms'> | null, tab: string): Level {
+  if (!user) return 'none'
+  if (user.isAdmin) return 'edit'
+  if (tab === 'admin') return 'none'
+  const l = user.perms?.[tab]
+  return l === 'view' || l === 'edit' ? l : 'none'
+}
+
+export function can(user: Pick<SessionUser, 'isAdmin' | 'perms'> | null, tab: string, need: Level): boolean {
+  return RANK[levelFor(user, tab)] >= RANK[need]
+}
+
+/** Tabs this user may open, in menu order (Admin last, admins only). */
+export function visibleTabs(user: SessionUser | null): TabDef[] {
+  if (!user) return []
+  const tabs = TAB_DEFS.filter(t => can(user, t.key, 'view'))
+  return user.isAdmin ? [...tabs, ADMIN_TAB] : tabs
+}
+
+/** Clean a perms object from a form: only known tabs, only valid levels, never "edit" on view-only tabs. */
+export function sanitizePerms(input: unknown): Record<string, Level> {
+  const out: Record<string, Level> = {}
+  const src = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
+  for (const t of TAB_DEFS) {
+    const v = src[t.key]
+    if (v === 'edit' && t.editable) out[t.key] = 'edit'
+    else if (v === 'view' || v === 'edit') out[t.key] = 'view'
+  }
+  return out
+}
