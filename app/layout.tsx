@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from 'next'
 import Nav from './_components/Nav'
 import BottomNav from './_components/BottomNav'
 import ConnStatus from './_components/ConnStatus'
+import UserMenu from './_components/UserMenu'
 import { getPendingCount } from '@/lib/records'
+import { getCurrentUser } from '@/lib/auth'
+import { can, visibleTabs } from '@/lib/perms'
 
 export const metadata: Metadata = {
   title: 'High End Point',
@@ -14,27 +17,52 @@ export const metadata: Metadata = {
 
 // theme-color drives the phone status-bar tint when installed to the home screen.
 export const viewport: Viewport = {
-  themeColor: '#FAF7F2',
+  themeColor: '#1E2126',
   width: 'device-width',
   initialScale: 1,
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const pending = await getPendingCount()
+  const user = await getCurrentUser()
+
+  // Signed out (login page) or still on a temporary password: no menus.
+  if (!user || user.mustChangePassword) {
+    return (
+      <html lang="en">
+        <body>{user ? <main className="main solo">{children}</main> : children}</body>
+      </html>
+    )
+  }
+
+  const tabs = visibleTabs(user)
+  const pending = can(user, 'approvals', 'view') ? await getPendingCount() : 0
   return (
     <html lang="en">
       <body>
         <div className="app">
           {/* Desktop sidebar — hidden on phones (BottomNav takes over ≤768px). */}
           <aside className="side">
-            <div className="brand"><img className="logo" src="/brand/hep-mark.png" alt="" aria-hidden="true" /> High End Point</div>
-            <Nav pendingCount={pending} />
-            <p className="hint">One <code>records</code> table behind every tab. Your robots live in <code>agents/</code>.</p>
+            <div className="brand">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="logo" src="/brand/hep-mark.png" alt="" aria-hidden="true" />
+              <span>High End Point</span>
+            </div>
+            <Nav tabs={tabs} pendingCount={pending} />
           </aside>
-          <main className="main"><ConnStatus />{children}</main>
+          <div className="content">
+            <header className="topbar">
+              <div className="tb-brand">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/hep-mark.png" alt="" aria-hidden="true" />
+                <span>High End Point</span>
+              </div>
+              <UserMenu name={user.displayName} isAdmin={user.isAdmin} />
+            </header>
+            <main className="main"><ConnStatus />{children}</main>
+          </div>
         </div>
         {/* Phone bottom bar — hidden on desktop. */}
-        <BottomNav />
+        <BottomNav tabs={tabs} />
       </body>
     </html>
   )

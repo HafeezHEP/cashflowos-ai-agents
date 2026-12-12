@@ -1,7 +1,12 @@
 import { getRecords, getFunnel, rm } from '@/lib/records'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 import FunnelBar from '@/app/_components/FunnelBar'
+import { CashLine, SpendDonut } from '@/app/_components/Charts'
+import { todayISO } from '@/lib/records'
 import Stat from '@/app/_components/Stat'
+import { requireUser, homeFor } from '@/lib/auth'
+import { can } from '@/lib/perms'
+import { redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +23,8 @@ async function proposedCount(): Promise<number> {
 }
 
 export default async function Dashboard() {
+  const user = await requireUser()
+  if (!can(user, 'dashboard', 'view')) redirect(homeFor(user))
   const [rows, waiting] = await Promise.all([getRecords(), proposedCount()])
   const funnel = getFunnel(rows)
 
@@ -32,6 +39,25 @@ export default async function Dashboard() {
   const net = cashIn - cashOut
   // "Who owes me" = money-in that hasn't landed yet (waiting / overdue / unpaid).
   const owed = sum('cash_in', ['waiting', 'overdue', 'unpaid', 'pending'])
+
+  // ── Charts: Cash In for the last 6 months, Cash Out by category ──
+  const [ty, tm] = todayISO().split('-').map(Number)
+  const months = Array.from({ length: 6 }, (_, k) => {
+    const d = new Date(Date.UTC(ty, tm - 1 - (5 - k), 1))
+    return { key: d.toISOString().slice(0, 7), label: d.toLocaleString('en-MY', { month: 'short', timeZone: 'UTC' }) }
+  })
+  const monthOf = (r: (typeof rows)[number]) => (r.due_date || r.created_at || '').slice(0, 7)
+  const linePoints = months.map(mo => ({
+    label: mo.label,
+    value: rows.filter(r => r.category === 'cash_in' && monthOf(r) === mo.key).reduce((s, r) => s + Number(r.amount || 0), 0),
+  }))
+  const byCat = new Map<string, number>()
+  for (const r of rows.filter(r => r.category === 'cash_out')) {
+    const raw = String(r.meta?.category ?? '').trim()
+    const k = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : 'No category'
+    byCat.set(k, (byCat.get(k) ?? 0) + Number(r.amount || 0))
+  }
+  const slices = [...byCat].map(([label, value]) => ({ label, value }))
 
   return (
     <>
@@ -48,7 +74,19 @@ export default async function Dashboard() {
         <Stat label="Cash Out" value={rm(cashOut)} />
         <Stat label="Net" value={rm(net)} />
         <Stat label="Who Owes Me" value={rm(owed)} />
-        <Stat label="🙋 Needs your YES" value={waiting} yes={waiting > 0} href="/approvals" />
+        <Stat label="Needs your YES" value={waiting} yes={waiting > 0} href={can(user, 'approvals', 'view') ? '/approvals' : undefined} />
+      </div>
+
+      {/* Row 3 — charts */}
+      <div className="chart-row">
+        <section className="card">
+          <div className="card-head"><h2>Cash In — last 6 months</h2></div>
+          <CashLine points={linePoints} />
+        </section>
+        <section className="card">
+          <div className="card-head"><h2>Where the money goes</h2></div>
+          <SpendDonut slices={slices} />
+        </section>
       </div>
     </>
   )
