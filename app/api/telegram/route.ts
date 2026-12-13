@@ -285,7 +285,7 @@ async function runAgentNow(
   agent: (typeof SCHEDULED)[number],
   chatId: number,
 ): Promise<void> {
-  const rows = await getRecords()
+  const rows = await getRecords({ allBusinesses: true })
   let drafts: { idempotencyKey: string; payload: any; text: string; auto?: boolean }[] = []
   try {
     drafts = agent.check(rows, todayISO())
@@ -337,7 +337,7 @@ async function runAgentNow(
 // off, instead of inventing an answer.
 // ============================================================
 async function answerWithTools(chatId: number, text: string, apiKey: string): Promise<string> {
-  const rows = await getRecords()
+  const rows = await getRecords({ allBusinesses: true })
   const recent = await loadTurns(chatId)
 
   // Tell the model what day it is (Malaysia time), or it guesses dates like
