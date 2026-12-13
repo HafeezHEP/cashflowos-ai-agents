@@ -6,6 +6,7 @@ import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import Stat from '@/app/_components/Stat'
 import SampleTag from '@/app/_components/SampleTag'
+import { BizTag } from '@/app/_components/BusinessSwitch'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,7 +60,7 @@ export default async function Inventory() {
           <tbody>
             {rows.map(r => (
               <tr key={r.id}>
-                <td data-label="Item">{r.title} <SampleTag r={r} /></td>
+                <td data-label="Item">{r.title} <BizTag biz={r.meta?.business} /> <SampleTag r={r} /></td>
                 <td data-label="Type">{m(r, 'kind')}</td>
                 <td data-label="Code">{m(r, 'sku')}</td>
                 <td data-label="Price">{rm(r.amount)}</td>
