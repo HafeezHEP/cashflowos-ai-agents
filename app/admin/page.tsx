@@ -2,6 +2,8 @@ import { requireAdmin, listUsers } from '@/lib/auth'
 import { TAB_DEFS } from '@/lib/perms'
 import AdminUsers from './AdminUsers'
 import SampleData from './SampleData'
+import { BusinessNames, Modules } from './BusinessSettings'
+import { getSettings } from '@/lib/settings'
 import PortalLogins, { type PortalCustomer, type PortalUser } from './PortalLogins'
 import { portalIdOf } from '@/lib/auth'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
@@ -27,6 +29,7 @@ export default async function Admin() {
   const { count: sampleCount } = supabaseConfigured
     ? await supabase.from('records').select('id', { count: 'exact', head: true }).eq('meta->>sample', 'true')
     : { count: 0 }
+  const settings = await getSettings()
   const active = users.filter(u => !u.disabled).length
   const admins = users.filter(u => u.isAdmin && !u.disabled).length
 
@@ -40,6 +43,8 @@ export default async function Admin() {
         <div className="stat"><p className="l">Admins</p><p className="v">{admins}</p></div>
       </div>
       <AdminUsers users={users} tabs={TAB_DEFS} meId={me.id} />
+      <BusinessNames names={settings.businessNames} />
+      <Modules tabs={TAB_DEFS} hidden={settings.hiddenTabs} />
       <PortalLogins customers={customers} users={portalUsers} />
       <SampleData count={sampleCount ?? 0} />
     </>
