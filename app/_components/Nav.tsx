@@ -16,7 +16,7 @@ export default function Nav({ tabs, pendingCount }: { tabs: TabDef[]; pendingCou
     if (g) g.tabs.push(t)
     else groups.push({ label: t.group, tabs: [t] })
   }
-  const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'))
+  const isActive = (href: string) => (href === '/' ? path === '/' || path === '/world' : path === href || path.startsWith(href + '/'))
   const current = groups.find(g => g.tabs.some(t => isActive(t.href)))?.label
   const [open, setOpen] = useState<string | null>(current ?? null)
   // Moving to a tab in another group opens that group (and closes the rest).

@@ -23,7 +23,7 @@ export default function BottomNav({ tabs }: { tabs: TabDef[] }) {
     <>
       <nav className="bottomnav">
         {primary.map(t => (
-          <Link key={t.href} href={t.href} className={path === t.href ? 'active' : ''} onClick={() => setMoreOpen(false)}>
+          <Link key={t.href} href={t.href} className={path === t.href || (t.href === '/' && path === '/world') ? 'active' : ''} onClick={() => setMoreOpen(false)}>
             <Icon name={t.icon} size={20} />
             {t.label}
           </Link>
