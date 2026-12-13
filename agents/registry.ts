@@ -293,6 +293,7 @@ export const EXECUTORS: Record<string, Executor> = {
 // ============================================================
 import type { Rec } from '@/lib/records'
 import { rm } from '@/lib/records'
+import { esc } from '@/lib/brief'
 
 // `auto: true` = this one is 🟢 graduated (autopilot: run it, then just tell me).
 // Omitted/false = 🟡 ask first (the safe default every agent starts on).
@@ -335,7 +336,7 @@ const overdueInvoiceCheck: ScheduledCheck = {
               `Hi ${who}, a friendly reminder that ${rm(r.amount)} for "${r.title}" is now ` +
               `${late} days past due. Could you let me know when it'll be settled? Thank you!`,
           },
-          text: `💸 Overdue: <b>${r.title}</b> (${rm(r.amount)}, ${late}d late). Draft a chase for you to send?`,
+          text: `💸 Overdue: <b>${esc(r.title)}</b> (${rm(r.amount)}, ${late}d late). Draft a chase for you to send?`,
         }
       }),
 }
