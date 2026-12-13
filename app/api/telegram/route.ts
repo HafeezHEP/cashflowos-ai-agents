@@ -13,7 +13,7 @@ import { loadTurns, appendTurn, bumpDailyCounter } from '@/lib/bot-memory'
 import { getRecords, rm, todayISO } from '@/lib/records'
 import { claim, executeClaimed, summarizeResult, undoAction, runAutopilot, proposeAndNotify } from '@/lib/actions'
 import { readImage, type VisionResult } from '@/lib/vision'
-import { BOT_TOOLS, runBotTool } from '@/lib/bot-tools'
+import { BOT_TOOLS, runBotToolAsync } from '@/lib/bot-tools'
 import { BOT_ACTION_TOOLS, ACTION_TOOL_NAMES, runBotAction } from '@/lib/bot-actions'
 import { SCHEDULED } from '@/agents/registry'
 import { jarvisIdentity, jarvisName } from '@/jarvis/config'
@@ -421,7 +421,7 @@ async function answerWithTools(chatId: number, text: string, apiKey: string): Pr
         toolUses.map(async t => {
           const out = ACTION_TOOL_NAMES.has(t.name)
             ? await runBotAction(t.name, t.input, { chatId, thresholdRM: threshold(), rows })
-            : runBotTool(t.name, t.input, rows)
+            : await runBotToolAsync(t.name, t.input, rows)
           return {
             type: 'tool_result' as const,
             tool_use_id: t.id,
