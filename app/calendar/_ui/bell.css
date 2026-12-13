@@ -1,0 +1,26 @@
+/* Top-bar reminder bell (app/_components/ReminderBell.tsx + BellMenu.tsx). Classes start with rb-. */
+.rb { position: relative; }
+.rb-btn { position: relative; width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--ink-soft); cursor: pointer; }
+.rb-btn:hover, .rb-btn.on { color: var(--ink); }
+.rb-count { position: absolute; top: -4px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--clay, #A50016); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; border: 2px solid #fff; }
+.rb-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 320px; max-width: calc(100vw - 24px); max-height: 70vh; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 12px 32px rgba(16,24,40,.16); z-index: 60; padding: 8px 0 0; color: var(--ink); }
+.rb-h { margin: 6px 14px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-faint); }
+.rb-empty { margin: 10px 14px 12px; font-size: 13px; color: var(--ink-soft); }
+.rb-list { list-style: none; margin: 0; padding: 0; }
+.rb-list li { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 0; }
+.rb-list li:hover { background: #FAFBFC; }
+.rb-item { flex: 1; min-width: 0; display: block; padding: 8px 14px; text-decoration: none; color: var(--ink); }
+.rb-item b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-item span { font-size: 12px; color: var(--ink-soft); }
+.rb-item span.late { color: var(--rust, #A9533F); font-weight: 700; }
+.rb-tick { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line-2); background: #fff; color: #2E5A40; cursor: pointer; font-size: 14px; }
+.rb-tick:hover:not(:disabled) { background: rgba(75,122,90,.12); }
+.rb-tick:disabled { opacity: .5; }
+.rb-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); margin-top: 6px; position: sticky; bottom: 0; background: #fff; }
+.rb-foot a { font-size: 13px; font-weight: 600; color: var(--clay, #A50016); text-decoration: none; }
+@media (max-width: 768px) {
+  .rb-btn { background: transparent; border-color: rgba(255,255,255,.2); color: var(--gold, #E3C46B); }
+  .rb-btn:hover, .rb-btn.on { color: #fff; }
+  .rb-count { border-color: var(--side-bg, #1F2329); }
+  .rb-panel { position: fixed; top: 60px; right: 12px; left: 12px; width: auto; }
+}
