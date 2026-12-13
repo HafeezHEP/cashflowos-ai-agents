@@ -21,6 +21,8 @@ export const CATEGORIES = [
   'cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice', 'po', 'payroll',
   // Round 1 (Dec 2026): CRM + Calendar + HR.
   'appointment', 'reminder', 'leave', 'attendance', 'claim', 'job', 'candidate',
+  // Round 2: social hub, websites & sales feed, unit trust.
+  'social', 'social_stat', 'website', 'traffic', 'holding', 'licence', 'cpd',
   // App settings (one row, title 'app'): hidden modules + business names. Never shown as data.
   'setting',
 ] as const

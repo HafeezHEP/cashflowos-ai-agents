@@ -19,6 +19,9 @@ import { BUSINESS_KEYS } from './business-names'
 import { CRM_FORMS } from './forms/crm'
 import { CALENDAR_FORMS } from './forms/calendar'
 import { HR_FORMS } from './forms/hr'
+import { SOCIAL_FORMS } from './forms/social'
+import { WEB_FORMS } from './forms/web'
+import { UT_FORMS } from './forms/unit-trust'
 
 /** Which business a row belongs to ('' = General, shows only under "All businesses"). */
 export const BUSINESS_FIELD: FieldDef = { key: 'meta.business', label: 'Business', type: 'select', options: ['', ...BUSINESS_KEYS] }
@@ -179,7 +182,7 @@ for (const tab of WITH_BUSINESS) {
 }
 
 // Each area keeps its own forms in lib/forms/*.ts so they can grow independently.
-export const RECORD_FORMS: Record<string, TabForm> = { ...BASE_FORMS, ...CRM_FORMS, ...CALENDAR_FORMS, ...HR_FORMS }
+export const RECORD_FORMS: Record<string, TabForm> = { ...BASE_FORMS, ...CRM_FORMS, ...CALENDAR_FORMS, ...HR_FORMS, ...SOCIAL_FORMS, ...WEB_FORMS, ...UT_FORMS }
 
 /** The bits of a record the form needs (safe to send to the browser). */
 export type EditableRecord = {

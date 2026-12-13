@@ -2,6 +2,7 @@ import 'server-only'
 import type { Rec } from './records'
 import { rm, todayISO, getFunnel } from './records'
 import { isQuote, isOverdueInvoice } from './invoices'
+import { matchAccount, saveWeeklyNumbers, fmtNum, type WeekEntry } from './social'
 
 // 🔒 Don't edit — this keeps your robot safe.
 // The Jarvis bot's HANDS. Instead of dumping your whole table into the prompt,
@@ -14,6 +15,10 @@ import { isQuote, isOverdueInvoice } from './invoices'
 // Every tool here is READ-ONLY. None of them writes a row, sends a message, or
 // moves money — Jarvis answers questions; it never acts. (Acting is the HITL
 // engine's job, behind an approval.)
+// ONE exception (Round 2): log_social_followers saves the owner's weekly follower
+// counts (social_stat rows + the account's follower number) — the same write the
+// /social form does, no money involved, and fixable on /social. It is async, so it
+// runs through runBotToolAsync() below, not runBotTool().
 
 // The tool schema handed to Claude. `escalate` is the human escape hatch: Claude
 // calls it (instead of guessing) when the user is stuck, frustrated, or asks for
@@ -227,6 +232,35 @@ export const BOT_TOOLS = [
     },
   },
   {
+    name: 'log_social_followers',
+    description:
+      'Save this week\'s social media numbers the owner typed, e.g. "IG 1250, TikTok 830" or "facebook unit trust 2100". ' +
+      'One item per account: which account (platform word like IG/Instagram/FB/TikTok/YouTube/LinkedIn, or the handle, ' +
+      'optionally with the business) and the follower count. It saves straight away (no approval needed — it is only ' +
+      'stats) and returns what was saved; if an account is ambiguous or not found, ask the owner which one they mean.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        numbers: {
+          type: 'array',
+          description: 'One entry per account the owner gave a number for.',
+          items: {
+            type: 'object',
+            properties: {
+              account: { type: 'string', description: 'Platform word and/or handle, e.g. "IG", "tiktok", "@hep.digital", "unit trust facebook".' },
+              followers: { type: 'number', description: 'Follower count now.' },
+              posts: { type: 'number', description: 'Optional posts this week.' },
+              reach: { type: 'number', description: 'Optional reach this week.' },
+              engagement: { type: 'number', description: 'Optional likes + comments + shares this week.' },
+            },
+            required: ['account', 'followers'],
+          },
+        },
+      },
+      required: ['numbers'],
+    },
+  },
+  {
     name: 'escalate',
     description:
       'Flag the human owner and stop. Use this — instead of guessing — when the user is frustrated, ' +
@@ -257,6 +291,15 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
   try {
     if (name === 'escalate') {
       return JSON.stringify({ escalated: true, reason: String(input?.reason || 'flagged') })
+    }
+
+    if (name === 'log_social_followers') {
+      // Writes need the async runner (runBotToolAsync). Reaching here means the caller
+      // still uses the sync path: say so honestly instead of pretending it saved.
+      return JSON.stringify({
+        saved: false,
+        note: 'I cannot save social numbers from chat yet. Ask the owner to type them on the Social Accounts page (/social).',
+      })
     }
 
     if (name === 'get_cash_summary') {
@@ -610,5 +653,51 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
     // A tool must never crash the bot — degrade to a calm, grounded "couldn't run".
     console.error('[CFO] bot tool failed:', e)
     return JSON.stringify({ error: 'that lookup failed — try rephrasing' })
+  }
+}
+
+// ------------------------------------------------------------
+// runBotToolAsync() — same as runBotTool(), plus the tools that must WRITE or wait
+// on the database (today: log_social_followers). Callers should prefer this one.
+// Never throws.
+// ------------------------------------------------------------
+export const ASYNC_TOOL_NAMES = new Set(['log_social_followers'])
+
+export async function runBotToolAsync(name: string, input: any, rows: Rec[]): Promise<string> {
+  if (!ASYNC_TOOL_NAMES.has(name)) return runBotTool(name, input, rows)
+  try {
+    if (name === 'log_social_followers') {
+      const items: any[] = Array.isArray(input?.numbers) ? input.numbers.slice(0, 30) : []
+      if (!items.length) return JSON.stringify({ saved: [], note: 'No numbers given. Ask the owner for e.g. "IG 1250, TikTok 830".' })
+      const accounts = rows.filter(r => r.category === 'social')
+      const num = (v: unknown) => (v === undefined || v === null || v === '' ? null : Number(v))
+      const entries = new Map<number, WeekEntry>()
+      const unclear: { asked: string; status: string; candidates?: unknown }[] = []
+      for (const it of items) {
+        const asked = String(it?.account ?? '').slice(0, 80)
+        const followers = Number(it?.followers)
+        if (!Number.isFinite(followers) || followers < 0) { unclear.push({ asked, status: 'bad number' }); continue }
+        const m = matchAccount(asked, accounts)
+        if (m.status === 'ok') {
+          entries.set(m.account.id, { id: m.account.id, followers, posts: num(it?.posts), reach: num(it?.reach), engagement: num(it?.engagement) })
+        } else if (m.status === 'ambiguous') {
+          unclear.push({ asked, status: 'ambiguous — ask which one', candidates: m.candidates })
+        } else {
+          unclear.push({ asked, status: 'no active account matches' })
+        }
+      }
+      const res = entries.size ? await saveWeeklyNumbers([...entries.values()]) : null
+      return JSON.stringify({
+        week_of: res?.week ?? null,
+        saved: (res?.saved ?? []).map(s => ({ account: `${s.platform} ${s.title}`, followers: fmtNum(s.followers) })),
+        problems: res?.problems ?? [],
+        not_saved: unclear,
+        note: 'Tell the owner exactly what was saved. For anything in not_saved, ask which account they mean. They can also fix numbers on /social.',
+      })
+    }
+    return JSON.stringify({ error: `unknown tool "${name}"` })
+  } catch (e) {
+    console.error('[CFO] async bot tool failed:', e)
+    return JSON.stringify({ error: 'that update failed — nothing may have been saved; try again or use /social' })
   }
 }

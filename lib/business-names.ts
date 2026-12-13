@@ -23,4 +23,4 @@ export const isBusinessKey = (v: unknown): v is BusinessKey =>
  * else (staff, leave, attendance, claims, hiring, payroll, documents, reminders)
  * is company-wide and always shows.
  */
-export const BUSINESS_SCOPED = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'invoice', 'appointment', 'product', 'po', 'task'] as const
+export const BUSINESS_SCOPED = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'invoice', 'appointment', 'product', 'po', 'task', 'social', 'social_stat', 'website', 'traffic', 'holding'] as const

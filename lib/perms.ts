@@ -10,6 +10,7 @@ export type IconName =
   | 'approvals' | 'robot' | 'vault' | 'admin' | 'user' | 'logout' | 'plus' | 'edit' | 'trash' | 'search'
   | 'invoice' | 'box' | 'staff' | 'doc' | 'guide' | 'cart' | 'wallet'
   | 'calendar' | 'bell' | 'leave' | 'clock' | 'receipt' | 'hire' | 'me' | 'meeting'
+  | 'social' | 'globe' | 'fund'
 
 export type TabDef = {
   key: string
@@ -29,8 +30,11 @@ export const TAB_DEFS: TabDef[] = [
   { key: 'leads', href: '/leads', label: 'Pipeline', group: 'CRM', icon: 'leads', editable: true },
   { key: 'customers', href: '/customers', label: 'Customers', group: 'CRM', icon: 'customers', editable: true },
   { key: 'appointments', href: '/appointments', label: 'Appointments', group: 'CRM', icon: 'meeting', editable: true },
-  // Marketing — getting seen. (Social accounts + Websites & sales feed arrive in Round 2.)
+  { key: 'unit-trust', href: '/unit-trust', label: 'Unit Trust', group: 'CRM', icon: 'fund', editable: true },
+  // Marketing — getting seen, and what your websites bring in.
   { key: 'content', href: '/content', label: 'Content', group: 'Marketing', icon: 'content', editable: true },
+  { key: 'social', href: '/social', label: 'Social Accounts', group: 'Marketing', icon: 'social', editable: true },
+  { key: 'websites', href: '/websites', label: 'Websites & Sales Feed', group: 'Marketing', icon: 'globe', editable: true },
   // ERP — running the business day to day: work, stock, buying, papers.
   { key: 'tasks', href: '/tasks', label: 'Tasks', group: 'ERP', icon: 'tasks', editable: true },
   { key: 'inventory', href: '/inventory', label: 'Products & Inventory', group: 'ERP', icon: 'box', editable: true },
