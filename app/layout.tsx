@@ -7,6 +7,10 @@ import UserMenu from './_components/UserMenu'
 import { getPendingCount } from '@/lib/records'
 import { getCurrentUser } from '@/lib/auth'
 import { can, visibleTabs } from '@/lib/perms'
+import { getSettings } from '@/lib/settings'
+import { currentBusiness } from '@/lib/business'
+import BusinessSwitch, { BusinessProvider } from './_components/BusinessSwitch'
+import ReminderBell from './_components/ReminderBell'
 
 export const metadata: Metadata = {
   title: 'High End Point',
@@ -55,11 +59,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     )
   }
 
-  const tabs = visibleTabs(user)
+  const [settings, biz] = await Promise.all([getSettings(), currentBusiness()])
+  const tabs = visibleTabs(user, settings.hiddenTabs)
   const pending = can(user, 'approvals', 'view') ? await getPendingCount() : 0
   return (
     <html lang="en">
       <body>
+        <BusinessProvider value={{ names: settings.businessNames, current: biz }}>
         <div className="app">
           {/* Desktop sidebar — hidden on phones (BottomNav takes over ≤768px). */}
           <aside className="side">
@@ -77,13 +83,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <img src="/brand/hep-mark.png" alt="" aria-hidden="true" />
                 <span>High End Point</span>
               </div>
-              <UserMenu name={user.displayName} isAdmin={user.isAdmin} />
+              <div className="tb-right">
+                <BusinessSwitch />
+                <ReminderBell user={user} />
+                <UserMenu name={user.displayName} isAdmin={user.isAdmin} />
+              </div>
             </header>
             <main className="main"><ConnStatus />{children}</main>
           </div>
         </div>
         {/* Phone bottom bar — hidden on desktop. */}
         <BottomNav tabs={tabs} />
+        </BusinessProvider>
       </body>
     </html>
   )
