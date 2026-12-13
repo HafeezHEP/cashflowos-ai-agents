@@ -9,6 +9,7 @@ import { RowActions } from '@/app/_components/RecordEditor'
 import { BizTag } from '@/app/_components/BusinessSwitch'
 import SampleTag from '@/app/_components/SampleTag'
 import Stat from '@/app/_components/Stat'
+import { TXN_LABEL, groupClients, txnOf } from '@/lib/unit-trust'
 import '../../crm/crm.css'
 
 export const dynamic = 'force-dynamic'
@@ -44,6 +45,12 @@ export default async function Customer360({ params }: { params: Promise<{ id: st
   const phone = c.meta?.phone ? String(c.meta.phone) : ''
   const wa = waDigits(phone)
   const owed = owes(c)
+  // Unit trust portfolio (only shown when this customer holds funds and the user may see Unit Trust).
+  const utHoldings = can(user, 'unit-trust', 'view')
+    ? rows.filter(r => r.category === 'holding' && Number(r.meta?.customer_id) === c.id)
+    : []
+  const utClient = utHoldings.length ? groupClients(utHoldings, today)[0] : null
+
   const book = bookLink({ with: c.title, email, phone, customer: c.id, biz: c.meta?.business })
 
   return (
@@ -82,6 +89,30 @@ export default async function Customer360({ params }: { params: Promise<{ id: st
           value={totals.next ? `${totals.next.due_date}${totals.next.meta?.time ? ' ' + totals.next.meta.time : ''}` : 'None booked'}
         /> : null}
       </div>
+
+      {utClient ? (
+        <div className="card">
+          <div className="card-head"><h2>Unit trust portfolio</h2><Link className="crm-link" href="/unit-trust">Open Unit Trust →</Link></div>
+          <p className="crm-facts">
+            <span>Invested <b>{rm(utClient.invested)}</b></span>
+            <span>Next review <b>{utClient.nextReview ?? 'not set'}</b>{utClient.reviewOverdue ? ' (missed)' : ''}</span>
+          </p>
+          <table className="tbl">
+            <thead><tr><th>Fund</th><th>Type</th><th>What</th><th>Amount</th><th>Date</th></tr></thead>
+            <tbody>
+              {utClient.holdings.map(h => (
+                <tr key={h.id}>
+                  <td data-label="Fund">{String(h.meta?.fund ?? '—')} <SampleTag r={h} /></td>
+                  <td data-label="Type">{String(h.meta?.fund_type || '—')}</td>
+                  <td data-label="What">{TXN_LABEL[txnOf(h)]}</td>
+                  <td data-label="Amount">{txnOf(h) === 'redeem' ? '− ' : ''}{rm(Number(h.amount))}</td>
+                  <td data-label="Date">{h.due_date ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
 
       <div className="card">
         <div className="card-head"><h2>History</h2></div>
