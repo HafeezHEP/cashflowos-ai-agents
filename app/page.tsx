@@ -9,6 +9,7 @@ import { can } from '@/lib/perms'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import HeroWorld from '@/app/_components/world/HeroWorld'
+import ViewSwitch from '@/app/_components/ViewSwitch'
 import { isQuote } from '@/lib/invoices'
 
 export const dynamic = 'force-dynamic'
@@ -76,6 +77,7 @@ export default async function Dashboard() {
 
   return (
     <>
+      <div className="view-switch-row"><ViewSwitch current="classic" /></div>
       <HeroWorld>
         <p className="hero3d-date">{dateLabel}</p>
         <h1 className="hero3d-title">{hello}, {user.displayName || user.username}</h1>
