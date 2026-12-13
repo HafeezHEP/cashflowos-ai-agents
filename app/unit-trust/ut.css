@@ -1,0 +1,43 @@
+/* ============================================================
+   Unit Trust tab (+ the small portfolio card on Customer 360).
+   Every class here starts with ut- (globals.css is shared, never edited).
+   ============================================================ */
+
+.ut-clients { display: flex; flex-direction: column; gap: 18px; }
+.ut-client { border-top: 1px solid var(--line); padding-top: 14px; }
+.ut-client:first-child { border-top: none; padding-top: 0; }
+.ut-client-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ut-client-head h3 { margin: 0 0 4px; font-size: 16px; }
+.ut-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 13px; color: var(--ink-soft); }
+.ut-client-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ut-mini.btn.sm { padding: 5px 10px; font-size: 12px; text-decoration: none; display: inline-block; }
+.ut-tbl td, .ut-tbl th { font-size: 13px; padding: 8px 12px; }
+.ut-dim td { color: var(--dim); }
+.ut-late { color: var(--clay); font-weight: 700; }
+
+.ut-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.ut-two > .card { margin-bottom: 0; }
+.ut-two + .card, .card + .ut-two { margin-top: 16px; }
+.ut-sub { font-size: 14px; margin: 0 0 8px; color: var(--ink); }
+
+.ut-list { list-style: none; margin: 0; padding: 0; }
+.ut-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ut-list li:last-child { border-bottom: none; }
+.ut-end { display: flex; align-items: center; gap: 8px; text-align: right; flex-shrink: 0; }
+
+.ut-cpd-num { margin: 0 0 6px; font-size: 14px; color: var(--ink-soft); }
+.ut-cpd-num b { font-size: 22px; color: var(--ink); }
+.ut-bar { height: 8px; background: var(--paper-2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+.ut-bar span { display: block; height: 100%; background: var(--gold, #E3C46B); border-radius: 999px; }
+.ut-target { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--ink-soft); }
+.ut-target .login-input { width: 90px; padding: 6px 8px; }
+
+.ut-due { border-color: var(--gold, #E3C46B); box-shadow: 0 0 0 2px rgba(227, 196, 107, .45); }
+
+.ut-hint { display: block; font-size: 12px; color: var(--dim); margin: 2px 0 0; }
+.ut-linkbtn { background: none; border: none; padding: 0; color: var(--clay-deep); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .ut-list li { flex-direction: column; align-items: flex-start; }
+  .ut-end { text-align: left; }
+}
