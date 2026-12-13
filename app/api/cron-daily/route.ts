@@ -5,6 +5,8 @@ import { getRecords, getFunnel, rm, todayISO, type Rec } from '@/lib/records'
 import { propose, proposeAndNotify, runAutopilot } from '@/lib/actions'
 import { SCHEDULED, type ProposalDraft } from '@/agents/registry'
 import { briefSections, esc, todayMYT } from '@/lib/brief'
+import { getSettings } from '@/lib/settings'
+import { DEFAULT_BUSINESS_NAMES } from '@/lib/business-names'
 import { createHash, timingSafeEqual } from 'crypto'
 
 // Constant-time compare (hash first so lengths never leak).
@@ -60,7 +62,7 @@ export async function GET(req: Request) {
   if (!authed) return new Response('forbidden', { status: 401 })
 
   const today = todayISO()
-  const rows = await getRecords()
+  const rows = await getRecords({ allBusinesses: true })
 
   // ① THE MONEY ROW (mirrors the Dashboard).
   const cashIn = sum(rows.filter((r) => r.category === 'cash_in'))
@@ -80,7 +82,11 @@ export async function GET(req: Request) {
     proposed = (data ?? []) as any[]
   }
 
-  const brief = buildBrief(f, { cashIn, cashOut, owed }, proposed, briefSections(rows, todayMYT(), proposed.length))
+  // The business names the Admin picked (Admin → Businesses) label the per-business money
+  // lines. A settings hiccup must never stop the brief, so fall back to the default names.
+  const names = await getSettings().then((x) => x.businessNames).catch(() => DEFAULT_BUSINESS_NAMES)
+
+  const brief = buildBrief(f, { cashIn, cashOut, owed }, proposed, briefSections(rows, todayMYT(), proposed.length, names))
 
   // ② Optional Jarvis-Oyen narrative — a warm chief-of-staff paragraph. Only when a
   //    key is set; its absence NEVER blocks the mandated brief above.
