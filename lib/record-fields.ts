@@ -2,7 +2,7 @@
 // stored in the `records` table. Shared by the form (browser) and the save
 // action (server) — the server only accepts the fields listed here.
 
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea'
+export type FieldType = 'text' | 'number' | 'date' | 'time' | 'select' | 'textarea'
 export type FieldDef = {
   key: string            // 'title' | 'status' | 'amount' | 'due_date' | 'notes' | 'meta.<name>'
   label: string
@@ -10,10 +10,20 @@ export type FieldDef = {
   required?: boolean
   options?: string[]     // for select
   suggestions?: string[] // for text (a pick-list you can also type over)
+  /** for select: what to show for each stored value (the 'meta.business' field is labelled from the switcher's names instead). */
+  optionLabels?: Record<string, string>
 }
 export type TabForm = { category: string; noun: string; defaultStatus: string; fields: FieldDef[] }
 
-export const RECORD_FORMS: Record<string, TabForm> = {
+import { BUSINESS_KEYS } from './business-names'
+import { CRM_FORMS } from './forms/crm'
+import { CALENDAR_FORMS } from './forms/calendar'
+import { HR_FORMS } from './forms/hr'
+
+/** Which business a row belongs to ('' = General, shows only under "All businesses"). */
+export const BUSINESS_FIELD: FieldDef = { key: 'meta.business', label: 'Business', type: 'select', options: ['', ...BUSINESS_KEYS] }
+
+const BASE_FORMS: Record<string, TabForm> = {
   'cash-in': {
     category: 'cash_in', noun: 'money-in entry', defaultStatus: 'waiting',
     fields: [
@@ -160,6 +170,16 @@ export const RECORD_FORMS: Record<string, TabForm> = {
     ],
   },
 }
+
+// Business-owned tabs get the "Business" picker right after their first field.
+const WITH_BUSINESS = ['cash-in', 'cash-out', 'leads', 'customers', 'content', 'tasks', 'inventory', 'invoices', 'purchase-orders']
+for (const tab of WITH_BUSINESS) {
+  const f = BASE_FORMS[tab]
+  if (f && !f.fields.some(x => x.key === 'meta.business')) f.fields.splice(1, 0, BUSINESS_FIELD)
+}
+
+// Each area keeps its own forms in lib/forms/*.ts so they can grow independently.
+export const RECORD_FORMS: Record<string, TabForm> = { ...BASE_FORMS, ...CRM_FORMS, ...CALENDAR_FORMS, ...HR_FORMS }
 
 /** The bits of a record the form needs (safe to send to the browser). */
 export type EditableRecord = {

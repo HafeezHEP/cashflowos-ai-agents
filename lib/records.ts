@@ -17,7 +17,13 @@ export type Rec = {
 
 // The 7 categories that make up a complete generic business. Each tab owns one
 // (or two, for the money tabs) so the numbers never bleed across tabs.
-export const CATEGORIES = ['cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice', 'po', 'payroll'] as const
+export const CATEGORIES = [
+  'cash_in', 'cash_out', 'lead', 'customer', 'content', 'task', 'doc', 'product', 'staff', 'invoice', 'po', 'payroll',
+  // Round 1 (Dec 2026): CRM + Calendar + HR.
+  'appointment', 'reminder', 'leave', 'attendance', 'claim', 'job', 'candidate',
+  // App settings (one row, title 'app'): hidden modules + business names. Never shown as data.
+  'setting',
+] as const
 export type Category = (typeof CATEGORIES)[number]
 
 // The lead funnel stages, in order. A lead's `status` moves down this ladder.
@@ -25,7 +31,19 @@ export type Category = (typeof CATEGORIES)[number]
 export const LEAD_STAGES = ['new', 'contacted', 'appointment', 'closed', 'nurture'] as const
 
 // Every tab calls this, then filters in its own way.
-export async function getRecords(): Promise<Rec[]> {
+// In a page request it follows the business switcher (lib/business.ts): when one
+// business is picked, business-owned rows (money, leads, customers, appointments…)
+// are narrowed to that business. HR rows are never narrowed. Robots, crons and the
+// Telegram bot pass { allBusinesses: true } to always see everything.
+export async function getRecords(opts: { allBusinesses?: boolean } = {}): Promise<Rec[]> {
+  const rows = await fetchAllRecords()
+  if (opts.allBusinesses) return rows
+  const { currentBusiness, inBusiness } = await import('./business')
+  const biz = await currentBusiness()
+  return biz === 'all' ? rows : rows.filter(r => inBusiness(r, biz))
+}
+
+async function fetchAllRecords(): Promise<Rec[]> {
   // Before Supabase is wired (placeholder env), skip the fetch entirely — a bad
   // or unreachable URL otherwise hangs ~7s per request before failing. The
   // ConnStatus banner tells the user to add their keys. (Found in the live run.)
@@ -36,7 +54,8 @@ export async function getRecords(): Promise<Rec[]> {
     .order('created_at', { ascending: false })
   if (error) console.warn('[CFO] could not read records:', error.message)
   // Default meta to {} so a row added before the meta column existed never crashes a tab.
-  return (data ?? []).map(r => ({ ...r, meta: r.meta ?? {} })) as Rec[]
+  // The settings row is app plumbing, never business data.
+  return (data ?? []).filter(r => r.category !== 'setting').map(r => ({ ...r, meta: r.meta ?? {} })) as Rec[]
 }
 
 // Read one field out of a record's meta bag, with a dash fallback for display.
