@@ -1,12 +1,20 @@
-import { rm, getFunnel, type Rec } from './records'
+import { rm, getFunnel, LEAD_STAGES, type Rec } from './records'
 import { isQuote, isOverdueInvoice } from './invoices'
-import { can, TAB_DEFS, type SessionUser } from './perms'
+import { isOpenLead, potential, stageOf } from './crm'
+import { signedAmount } from './unit-trust'
+import { can, TAB_DEFS, HIDDEN_BY_DEFAULT, type SessionUser } from './perms'
 
-// Numbers for the 3D World dashboard: one "district" per menu group. Each district
-// only shows figures from tabs this person is allowed to view; a district with no
-// viewable tab is shown locked (the island is still there, its numbers are not).
+// Numbers for the 3D World dashboard: one "district" (island) per menu group. Each
+// district only shows figures from tabs this person is allowed to view; a district
+// with no viewable tab is shown locked (the island is still there, its numbers are not).
+// Tabs the Admin switched off (Admin → Modules) count as not viewable here too.
 
-export type DistrictKey = 'dashboard' | 'marketing' | 'operations' | 'finance' | 'robot'
+/** Island keys. 'operations' is the ERP group (the key stays for the 3D scene). */
+export type DistrictKey = 'dashboard' | 'crm' | 'marketing' | 'operations' | 'hr' | 'finance' | 'robot'
+/** Which menu group (lib/perms.ts TAB_DEFS.group) each island stands for. */
+export const DISTRICT_GROUP: Record<Exclude<DistrictKey, 'dashboard'>, string> = {
+  crm: 'CRM', marketing: 'Marketing', operations: 'ERP', hr: 'HR', finance: 'Finance', robot: 'Robot',
+}
 export type Stat = { label: string; value: string; tone?: 'good' | 'warn' | 'bad' }
 export type District = {
   key: DistrictKey
@@ -29,24 +37,47 @@ export type WorldShape = {
   overdue: number // overdue invoices → red glow on the vault
   waiting: number // approvals waiting → robot eyes turn red
   robots: number // AI employees → drones circling the robot
+  crm: {
+    leads: number // open leads (new + contacted + appointment)
+    stages: number[] // lead count per stage, LEAD_STAGES order → stepping stones
+    appointmentsToday: number // → one lit lantern each (max 8)
+  }
+  hr: {
+    team: number // active staff → little people (max 12)
+    offToday: number // on approved leave today → dimmed people
+    pendingApprovals: number // leave + claims waiting → notice board glows amber
+  }
 }
 
 const DONE = new Set(['done', 'paid', 'closed', 'cancelled', 'reversed', 'resigned'])
 const st = (r: Rec) => (r.status || '').toLowerCase()
 const sum = (rows: Rec[]) => rows.reduce((s, r) => s + Number(r.amount || 0), 0)
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+const addDays = (iso: string, n: number) => {
+  const d = new Date(iso + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+const int = (n: number) => n.toLocaleString('en-MY')
 
 export function buildWorld(
   user: SessionUser,
   rows: Rec[],
   today: string,
-  extra: { waiting: number; robots: number; runs7d: number },
+  extra: { waiting: number; robots: number; runs7d: number; hiddenTabs?: string[] },
 ): { districts: District[]; shape: WorldShape } {
-  const v = (tab: string) => can(user, tab, 'view')
+  const hidden = extra.hiddenTabs ?? HIDDEN_BY_DEFAULT
+  const v = (tab: string) => !hidden.includes(tab) && can(user, tab, 'view')
   const linksFor = (group: string) => TAB_DEFS.filter((t) => t.group === group && v(t.key)).map((t) => ({ href: t.href, label: t.label }))
   const month = today.slice(0, 7)
   const inMonth = (r: Rec) => (r.due_date || r.created_at || '').slice(0, 7) === month
-  const shape: WorldShape = { funnel: [0, 0, 0, 0, 0], crates: 0, lateCrates: 0, lowStock: 0, coinIn: 0, coinOut: 0, overdue: 0, waiting: 0, robots: 0 }
+  const weekAgo = addDays(today, -6) // the last 7 days, today included
+  const in7 = (r: Rec) => !!r.due_date && r.due_date >= weekAgo && r.due_date <= today
+  const shape: WorldShape = {
+    funnel: [0, 0, 0, 0, 0], crates: 0, lateCrates: 0, lowStock: 0, coinIn: 0, coinOut: 0, overdue: 0, waiting: 0, robots: 0,
+    crm: { leads: 0, stages: LEAD_STAGES.map(() => 0), appointmentsToday: 0 },
+    hr: { team: 0, offToday: 0, pendingApprovals: 0 },
+  }
 
   // ── Dashboard hub ──────────────────────────────────────────────────────────
   const cat = (c: string) => rows.filter((r) => r.category === c)
@@ -67,28 +98,69 @@ export function buildWorld(
     alerts: extra.waiting,
   }
 
-  // ── Marketing ──────────────────────────────────────────────────────────────
-  const mk: District = { key: 'marketing', name: 'Marketing', tagline: 'Leads, customers and content', locked: false, headline: null, stats: [], links: linksFor('Marketing'), alerts: 0 }
+  // ── CRM ────────────────────────────────────────────────────────────────────
+  const crm: District = { key: 'crm', name: 'CRM', tagline: 'Pipeline, customers, appointments and unit trust', locked: false, headline: null, stats: [], links: linksFor('CRM'), alerts: 0 }
   if (v('leads')) {
-    const f = getFunnel(rows)
-    shape.funnel = [f.views, f.leads, f.appointments, f.closed, f.nurture]
-    const newLeads = cat('lead').filter((r) => (r.created_at || '').slice(0, 7) === month).length
-    mk.headline = { label: 'New leads this month', value: String(newLeads) }
-    mk.stats.push(
-      { label: 'Leads in the river', value: String(f.leads) },
-      { label: 'Appointments', value: String(f.appointments) },
-      { label: 'Closed', value: String(f.closed), tone: 'good' },
-    )
+    const leads = cat('lead')
+    const open = leads.filter(isOpenLead)
+    shape.crm.leads = open.length
+    shape.crm.stages = LEAD_STAGES.map((s) => leads.filter((r) => stageOf(r) === s).length)
+    crm.headline = { label: 'Open leads', value: int(open.length) }
+    crm.stats.push({ label: 'Pipeline value', value: rm(open.reduce((s, r) => s + potential(r), 0)) })
   }
-  if (v('customers')) mk.stats.push({ label: 'Customers', value: String(cat('customer').length) })
+  if (v('appointments')) {
+    const appts = cat('appointment').filter((r) => !['cancelled', 'no-show'].includes(st(r)))
+    const mon = addDays(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7))
+    const sun = addDays(mon, 6)
+    const todayN = appts.filter((r) => r.due_date === today).length
+    const weekN = appts.filter((r) => !!r.due_date && r.due_date >= mon && r.due_date <= sun).length
+    shape.crm.appointmentsToday = todayN
+    crm.stats.push(
+      { label: 'Appointments today', value: String(todayN), tone: todayN ? 'warn' : undefined },
+      { label: 'Appointments this week', value: String(weekN) },
+    )
+    if (!crm.headline) crm.headline = { label: 'Appointments today', value: String(todayN) }
+  }
+  if (v('unit-trust')) {
+    // Money under management: every active holding row; a redemption takes money out.
+    // Same rule as the Unit Trust tab (switches move money, they don't add it).
+    const aum = cat('holding').reduce((s, r) => s + signedAmount(r), 0)
+    crm.stats.push({ label: 'Unit trust invested', value: rm(Math.max(aum, 0)) })
+    if (!crm.headline) crm.headline = { label: 'Unit trust invested', value: rm(Math.max(aum, 0)) }
+  }
+  if (v('customers')) {
+    const custs = cat('customer')
+    const fresh = custs.filter((r) => (r.created_at || '').slice(0, 7) === month).length
+    crm.stats.push({ label: 'New customers this month', value: String(fresh), tone: fresh ? 'good' : undefined })
+    if (!crm.headline) crm.headline = { label: 'Customers', value: int(custs.length) }
+  }
+
+  // ── Marketing ──────────────────────────────────────────────────────────────
+  const mk: District = { key: 'marketing', name: 'Marketing', tagline: 'Content, social accounts and websites', locked: false, headline: null, stats: [], links: linksFor('Marketing'), alerts: 0 }
+  {
+    // The billboard: views need Content, the lead stages need the Pipeline tab.
+    const f = getFunnel(rows)
+    shape.funnel = [v('content') ? f.views : 0, ...(v('leads') ? [f.leads, f.appointments, f.closed, f.nurture] : [0, 0, 0, 0])]
+  }
+  if (v('websites')) {
+    const visitors = cat('traffic').filter(in7).reduce((s, r) => s + Number(r.meta?.visitors || 0), 0)
+    const sales = cat('cash_in').filter((r) => r.meta?.source === 'website' && in7(r))
+    mk.headline = { label: 'Website visitors (7 days)', value: int(visitors) }
+    mk.stats.push({ label: 'Website sales (7 days)', value: sales.length ? `${sales.length} · ${rm(sum(sales))}` : '0', tone: sales.length ? 'good' : undefined })
+  }
+  if (v('social')) {
+    const followers = cat('social').reduce((s, r) => s + Number(r.meta?.followers || 0), 0)
+    mk.stats.push({ label: 'Followers (all accounts)', value: int(followers) })
+    if (!mk.headline) mk.headline = { label: 'Followers', value: int(followers) }
+  }
   if (v('content')) {
     const sched = cat('content').filter((r) => st(r) === 'scheduled').length
     mk.stats.push({ label: 'Posts scheduled', value: String(sched) })
     if (!mk.headline) mk.headline = { label: 'Posts scheduled', value: String(sched) }
   }
 
-  // ── Operations ─────────────────────────────────────────────────────────────
-  const op: District = { key: 'operations', name: 'Operations', tagline: 'Tasks, stock, staff, orders and papers', locked: false, headline: null, stats: [], links: linksFor('Operations'), alerts: 0 }
+  // ── ERP (internal key: operations) ─────────────────────────────────────────
+  const op: District = { key: 'operations', name: 'ERP', tagline: 'Tasks, stock, orders and papers', locked: false, headline: null, stats: [], links: linksFor('ERP'), alerts: 0 }
   if (v('tasks')) {
     const open = cat('task').filter((r) => !DONE.has(st(r)))
     const late = open.filter((r) => r.due_date && r.due_date < today).length
@@ -115,7 +187,42 @@ export function buildWorld(
     op.stats.push({ label: 'Papers expiring (30 days)', value: String(exp), tone: exp ? 'warn' : 'good' })
     op.alerts += exp
   }
-  if (v('staff')) op.stats.push({ label: 'Active staff', value: String(cat('staff').filter((r) => st(r) !== 'resigned').length) })
+
+  // ── HR ─────────────────────────────────────────────────────────────────────
+  const hr: District = { key: 'hr', name: 'HR', tagline: 'Your people: leave, attendance, claims and hiring', locked: false, headline: null, stats: [], links: linksFor('HR'), alerts: 0 }
+  const team = cat('staff').filter((r) => st(r) !== 'resigned')
+  const teamIds = new Set(team.map((r) => r.id))
+  const sid = (r: Rec) => Number(r.meta?.staff_id)
+  if (v('staff')) {
+    shape.hr.team = team.length
+    hr.headline = { label: 'Team', value: String(team.length) }
+  }
+  if (v('leave')) {
+    const covers = (r: Rec) => st(r) === 'approved' && !!r.due_date && r.due_date <= today && String(r.meta?.end_date || r.due_date) >= today
+    const off = new Set(cat('leave').filter(covers).map(sid).filter((id) => teamIds.has(id))).size
+    shape.hr.offToday = off
+    hr.stats.push({ label: 'Off today (leave)', value: String(off) })
+  }
+  if (v('attendance')) {
+    const inToday = new Set(cat('attendance').filter((r) => r.due_date === today && st(r) !== 'absent').map(sid)).size
+    hr.stats.push({ label: 'Clocked in today', value: inToday && team.length && v('staff') ? `${inToday} of ${team.length}` : String(inToday) })
+  }
+  {
+    const pendLeave = v('leave') ? cat('leave').filter((r) => st(r) === 'pending').length : 0
+    const pendClaims = v('claims') ? cat('claim').filter((r) => st(r) === 'pending').length : 0
+    if (v('leave') || v('claims')) {
+      const n = pendLeave + pendClaims
+      shape.hr.pendingApprovals = n
+      hr.stats.push({ label: 'Leave & claims to approve', value: String(n), tone: n ? 'warn' : 'good' })
+      hr.alerts += n
+      if (!hr.headline) hr.headline = { label: 'To approve', value: String(n), tone: n ? 'bad' : 'good' }
+    }
+  }
+  if (v('hiring')) {
+    const jobs = cat('job').filter((r) => st(r) === 'open').length
+    hr.stats.push({ label: 'Open jobs', value: String(jobs) })
+    if (!hr.headline) hr.headline = { label: 'Open jobs', value: String(jobs) }
+  }
 
   // ── Finance ────────────────────────────────────────────────────────────────
   const fi: District = { key: 'finance', name: 'Finance', tagline: 'Money in, money out, invoices and payroll', locked: false, headline: null, stats: [], links: linksFor('Finance'), alerts: 0 }
@@ -159,6 +266,8 @@ export function buildWorld(
   }
   if (v('vault')) ro.stats.push({ label: 'Vault', value: 'Files & receipts' })
 
-  for (const d of [mk, op, fi, ro]) d.locked = d.links.length === 0
-  return { districts: [hub, mk, op, fi, ro], shape }
+  // Menu order: Dashboard, CRM, Marketing, ERP, HR, Finance, Robot.
+  const all = [crm, mk, op, hr, fi, ro]
+  for (const d of all) d.locked = d.links.length === 0
+  return { districts: [hub, ...all], shape }
 }
