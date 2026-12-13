@@ -8,6 +8,7 @@ import { toEditable } from '@/lib/record-fields'
 import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import SampleTag from '@/app/_components/SampleTag'
+import { BizTag } from '@/app/_components/BusinessSwitch'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +63,7 @@ export default async function Tasks() {
               const status = (r.status || '').toLowerCase()
               return (
                 <tr key={r.id}>
-                  <td data-label="Task">{r.title} <SampleTag r={r} /></td>
+                  <td data-label="Task">{r.title} <BizTag biz={r.meta?.business} /> <SampleTag r={r} /></td>
                   <td data-label="Due" style={od ? { color: 'var(--rust)' } : undefined}>
                     {r.due_date ?? '—'}
                   </td>
