@@ -1,9 +1,10 @@
 import { rm, isSample, type Rec } from './records'
-import { isQuote, isOverdueInvoice } from './invoices'
+import { isQuote, isOverdueInvoice, CLOSED as INVOICE_CLOSED } from './invoices'
+import { BUSINESS_KEYS, DEFAULT_BUSINESS_NAMES, type BusinessKey } from './business-names'
 
-// The extra sections of the 8 AM Telegram brief: money & who owes you, today's
-// to-dos, operations alerts and the payroll reminder. Plain rules, no AI, so it
-// always works and costs nothing. Text goes out as Telegram HTML.
+// The extra sections of the 8 AM Telegram brief: money & who owes you (split per
+// business), today's to-dos, today's appointments, operations alerts and the
+// payroll reminder. Plain rules, no AI, so it always works and costs nothing. Text goes out as Telegram HTML.
 
 const DONE = new Set(['done', 'paid', 'closed', 'cancelled', 'reversed', 'renewed', 'resigned'])
 const st = (r: Rec) => (r.status || '').toLowerCase()
@@ -25,7 +26,23 @@ function list(rows: Rec[], line: (r: Rec) => string, max = 3): string {
   return out.join('\n')
 }
 
-export function briefSections(rows: Rec[], today: string, waitingYes: number): string {
+// Money still owed to you: Cash In entries waiting + invoices sent but not paid.
+// (A paid invoice already lands in Cash In as paid, so nothing is counted twice.)
+const WAITING = new Set(['waiting', 'unpaid', 'overdue', 'pending'])
+const isOwed = (r: Rec) =>
+  (r.category === 'cash_in' && WAITING.has(st(r))) ||
+  (r.category === 'invoice' && !isQuote(r) && !INVOICE_CLOSED.has(st(r)) && st(r) !== 'draft')
+
+/**
+ * The brief's extra sections. `names` = the business display names from
+ * getSettings() (lib/settings.ts); rows without meta.business show as 'General'.
+ */
+export function briefSections(
+  rows: Rec[],
+  today: string,
+  waitingYes: number,
+  names: Record<BusinessKey, string> = DEFAULT_BUSINESS_NAMES,
+): string {
   const month = today.slice(0, 7)
   const parts: string[] = []
 
@@ -38,8 +55,24 @@ export function briefSections(rows: Rec[], today: string, waitingYes: number): s
     .filter((r) => isOverdueInvoice(r, today))
     .sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''))
   const quotes = invoices.filter((r) => isQuote(r) && st(r) === 'sent')
-  let money =
-    `This month: in <b>${rm(cashIn)}</b> · out <b>${rm(cashOut)}</b> · net <b>${rm(cashIn - cashOut)}</b>`
+  const owedAll = sum(rows.filter(isOwed))
+  // One line per business that has any numbers (this month's in/out, owed all-time).
+  const bizOf = (r: Rec): BusinessKey | 'general' =>
+    (BUSINESS_KEYS as readonly string[]).includes(r.meta?.business) ? r.meta.business : 'general'
+  const bizLines: string[] = []
+  for (const key of [...BUSINESS_KEYS, 'general'] as const) {
+    const mine = rows.filter((r) => bizOf(r) === key)
+    const bIn = sum(mine.filter((r) => r.category === 'cash_in' && inMonth(r)))
+    const bOut = sum(mine.filter((r) => r.category === 'cash_out' && inMonth(r)))
+    const bOwed = sum(mine.filter(isOwed))
+    if (!bIn && !bOut && !bOwed) continue
+    const label = key === 'general' ? 'General' : names[key] || DEFAULT_BUSINESS_NAMES[key]
+    bizLines.push(`• <b>${esc(label, 40)}</b>: in ${rm(bIn)} · out ${rm(bOut)} · owed to you ${rm(bOwed)}`)
+  }
+  let money = bizLines.length
+    ? `This month, by business:\n${bizLines.join('\n')}\n` +
+      `<b>Total</b>: in <b>${rm(cashIn)}</b> · out <b>${rm(cashOut)}</b> · net <b>${rm(cashIn - cashOut)}</b> · owed to you <b>${rm(owedAll)}</b>`
+    : `This month: nothing in or out yet, and nobody owes you.`
   money += overdue.length
     ? `\n🔴 <b>${overdue.length}</b> overdue invoice${overdue.length > 1 ? 's' : ''} · <b>${rm(sum(overdue))}</b>\n` +
       list(overdue, (r) => `${esc(r.meta?.number || '')} ${esc(r.title)} — ${rm(Number(r.amount || 0))}, due ${esc(r.due_date)}`)
@@ -58,6 +91,22 @@ export function briefSections(rows: Rec[], today: string, waitingYes: number): s
     : 'Nothing due today. 🎉'
   if (waitingYes) todo += `\n🙋 <b>${waitingYes}</b> waiting on your YES (Approvals tab)`
   parts.push(`✅ <b>Today</b>\n${todo}`)
+
+  // ── 📅 Today's appointments ────────────────────────────────────────────────
+  const appts = rows
+    .filter((r) => r.category === 'appointment' && r.due_date === today && st(r) === 'scheduled')
+    .sort((a, b) => String(a.meta?.time || '99:99').localeCompare(String(b.meta?.time || '99:99')))
+  if (appts.length) {
+    const line = (r: Rec) => {
+      const biz = (BUSINESS_KEYS as readonly string[]).includes(r.meta?.business)
+        ? ` (${esc(names[r.meta.business as BusinessKey] || DEFAULT_BUSINESS_NAMES[r.meta.business as BusinessKey], 40)})`
+        : ''
+      return `${r.meta?.time ? esc(r.meta.time, 5) + ' ' : ''}${esc(r.title)}${biz}`
+    }
+    const shown = appts.slice(0, 8).map((r) => `• ${line(r)}`)
+    if (appts.length > 8) shown.push(`  …and ${appts.length - 8} more`)
+    parts.push(`📅 <b>Today's appointments</b>\n${shown.join('\n')}`)
+  }
 
   // ── 📦 Operations alerts ───────────────────────────────────────────────────
   const ops: string[] = []
