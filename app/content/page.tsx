@@ -8,6 +8,7 @@ import { toEditable } from '@/lib/record-fields'
 import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import SampleTag from '@/app/_components/SampleTag'
+import { BizTag } from '@/app/_components/BusinessSwitch'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -60,7 +61,7 @@ export default async function Content() {
               const status = (r.status || '').toLowerCase()
               return (
                 <tr key={r.id}>
-                  <td data-label="Title">{r.title} <SampleTag r={r} /></td>
+                  <td data-label="Title">{r.title} <BizTag biz={r.meta?.business} /> <SampleTag r={r} /></td>
                   <td data-label="Format">{m(r, 'format')}</td>
                   <td data-label="Platform">{m(r, 'platform')}</td>
                   <td data-label="Status">
