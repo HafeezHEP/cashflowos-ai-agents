@@ -1,0 +1,44 @@
+/* ============================================================
+   Websites & Sales Feed (/websites). Every class starts with web-
+   (globals.css is shared, never edited).
+   ============================================================ */
+.web-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--ink-soft); margin: -4px 0 12px; }
+.web-meta a { color: var(--clay-deep); text-decoration: none; font-weight: 600; word-break: break-all; }
+.web-meta a:hover { text-decoration: underline; }
+.web-dim { color: var(--dim); font-size: 13px; font-weight: 400; }
+.web-sub { display: block; font-size: 12px; color: var(--dim); }
+.web-warn { background: var(--clay-tint); color: var(--clay-deep); border-radius: var(--r-8); padding: 10px 12px; font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+.web-h3 { font-size: 13px; font-weight: 700; color: var(--ink); margin: 16px 0 8px; }
+.web-stats, .web-events { margin-bottom: 4px; }
+
+/* Charts: two small multiples, one measure each. */
+.web-charts { display: grid; gap: 10px; margin-top: 14px; }
+.web-chart { margin: 0; }
+.web-chart figcaption { font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px; display: flex; justify-content: space-between; }
+.web-chart figcaption span { font-weight: 400; color: var(--dim); }
+.web-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.web-axis { stroke: var(--line-2); stroke-width: 1; }
+.web-line { fill: none; stroke: #6E96C4; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.web-bar { fill: var(--sage); }
+.web-hit { fill: transparent; }
+.web-hit:hover { fill: rgba(31,35,41,.05); }
+.web-tick { font-size: 10px; fill: var(--dim); }
+
+/* The one-time key window. */
+.web-keybox { background: var(--paper-2); border: 1px dashed var(--line-2); border-radius: var(--r-8); padding: 12px; margin: 0 0 12px; overflow-x: auto; }
+.web-keybox code { font-size: 13px; word-break: break-all; user-select: all; }
+
+/* How to connect. */
+.web-connect summary { cursor: pointer; font-size: 15px; color: var(--ink); }
+.web-steps { font-size: 13.5px; line-height: 1.6; color: var(--ink); padding-left: 20px; margin: 12px 0; }
+.web-steps code, .web-meta code { background: var(--paper-2); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; word-break: break-all; }
+.web-code { border: 1px solid var(--line); border-radius: var(--r-8); margin: 12px 0; overflow: hidden; }
+.web-code-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--paper-2); font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.web-code pre { margin: 0; padding: 12px; overflow-x: auto; font-size: 12px; line-height: 1.5; background: #1E2126; color: #EDEFF2; }
+.web-code pre code { background: none; color: inherit; padding: 0; }
+
+/* The two keys of a website. */
+.web-keys { display: grid; gap: 6px; margin: 0 0 12px; }
+.web-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--ink-soft); padding: 8px 10px; background: var(--paper-2); border-radius: var(--r-8); }
+.web-key-l { font-weight: 600; color: var(--ink); flex: 1 1 220px; }
+.web-key code { background: var(--card); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
