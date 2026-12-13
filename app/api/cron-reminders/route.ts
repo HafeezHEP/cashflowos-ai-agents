@@ -7,6 +7,7 @@ import { addDays, dayLabel, isISODate, isTime, mytInstant, timeLabel, todayMYT }
 import { dueAt, finishPatch, forLabel, safeLink, type ReminderLike } from '@/lib/reminders'
 import { appointmentEmail, emailReady, isEmail, sendEmail } from '@/lib/email'
 import { isBusinessKey } from '@/lib/business-names'
+import { socialNudge } from '@/lib/social'
 
 // Every 5 minutes (Supabase pg_cron job "hep-reminders", see supabase/round1-reminders.sql).
 //  (a) Reminders whose date + time (Malaysia) has passed and that were not sent yet:
@@ -163,5 +164,17 @@ export async function GET(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, sends, ...out })
+  // ---------- (c) social accounts: Monday 9 AM nudge (once a week, lib/social.ts) ----------
+  let social_nudge = 'capped'
+  if (sends < MAX_SENDS) {
+    try {
+      social_nudge = await socialNudge({ owner, telegramReady, send: tg })
+      if (social_nudge === 'sent' || social_nudge === 'failed') sends++
+    } catch (e) {
+      console.error('[SOCIAL] nudge threw:', e)
+      social_nudge = 'error'
+    }
+  }
+
+  return Response.json({ ok: true, sends, ...out, social_nudge })
 }
