@@ -6,6 +6,7 @@ import { can } from '@/lib/perms'
 import { AGENTS } from '@/agents/registry'
 import { buildWorld } from '@/lib/world-data'
 import { todayMYT } from '@/lib/brief'
+import { getSettings } from '@/lib/settings'
 import WorldView from '@/app/_components/world/WorldView'
 
 export const dynamic = 'force-dynamic'
@@ -24,8 +25,9 @@ async function counts(): Promise<{ waiting: number; runs7d: number }> {
 export default async function WorldPage() {
   const user = await requireUser()
   if (!can(user, 'dashboard', 'view')) redirect(homeFor(user))
-  const [rows, c] = await Promise.all([getRecords(), counts()])
-  const { districts, shape } = buildWorld(user, rows, todayMYT(), { ...c, robots: AGENTS.length })
+  const [rows, c, settings] = await Promise.all([getRecords(), counts(), getSettings()])
+  // Modules the Admin switched off are left out of the islands too.
+  const { districts, shape } = buildWorld(user, rows, todayMYT(), { ...c, robots: AGENTS.length, hiddenTabs: settings.hiddenTabs })
 
   const now = new Date()
   const hour = Number(now.toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kuala_Lumpur' }))
