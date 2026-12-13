@@ -7,6 +7,7 @@ import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import Stat from '@/app/_components/Stat'
 import SampleTag from '@/app/_components/SampleTag'
+import { BizTag } from '@/app/_components/BusinessSwitch'
 import { PaidButton, ToInvoiceButton } from './FlowButtons'
 
 export const dynamic = 'force-dynamic'
@@ -72,7 +73,7 @@ export default async function Invoices() {
                     <span className={`pill ${quote ? 'nurture' : 'open'}`} style={{ marginRight: 6 }}>{quote ? 'Quote' : 'Invoice'}</span>
                     <span className="nowrap">{m(r, 'number')}</span> <SampleTag r={r} />
                   </td>
-                  <td data-label="Customer">{r.title}</td>
+                  <td data-label="Customer">{r.title} <BizTag biz={r.meta?.business} /></td>
                   <td data-label="Covers">{m(r, 'items')}</td>
                   <td data-label="Total" className="nowrap">{rm(r.amount)}</td>
                   <td data-label="Due / valid until" className="nowrap">{r.due_date ?? '—'}</td>
