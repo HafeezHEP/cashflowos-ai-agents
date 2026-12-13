@@ -6,6 +6,10 @@ import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import Stat from '@/app/_components/Stat'
 import SampleTag from '@/app/_components/SampleTag'
+import TodayStrip from '@/app/hr/TodayStrip'
+import { syncLeaveStatus } from '@/app/hr/data'
+import { nowMYT } from '@/lib/hr'
+import '../hr/hr.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +20,10 @@ const ORDER = ['active', 'probation', 'on leave', 'resigned']
 export default async function Staff() {
   const user = await requireTab('staff')
   const canEdit = can(user, 'staff', 'edit')
-  const rows = (await getRecords()).filter(r => r.category === 'staff')
+  await syncLeaveStatus() // 'on leave' follows today's approved leave
+  const all = await getRecords()
+  const rows = all.filter(r => r.category === 'staff')
+  const today = nowMYT().date
   rows.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.title.localeCompare(b.title))
 
   const current = rows.filter(r => r.status !== 'resigned')
@@ -29,7 +36,9 @@ export default async function Staff() {
         <h1 className="ph">Staff / HR</h1>
         {canEdit ? <AddButton tab="staff" /> : null}
       </div>
-      <p className="cap">Your team — roles, contacts, start dates, leave and salary.</p>
+      <p className="cap">Your team — roles, contacts, start dates, leave and salary. Fill in “App login” so each person can use My HR.</p>
+
+      <TodayStrip staff={rows} leaves={all.filter(r => r.category === 'leave')} attendance={all.filter(r => r.category === 'attendance')} today={today} />
 
       <div className="grid">
         <Stat label="Team" value={current.length} />
@@ -57,7 +66,10 @@ export default async function Staff() {
           <tbody>
             {rows.map(r => (
               <tr key={r.id}>
-                <td data-label="Name">{r.title} <SampleTag r={r} /></td>
+                <td data-label="Name">
+                  {r.title} <SampleTag r={r} />
+                  {r.meta?.username ? <div className="hr-muted">Login: {r.meta.username}</div> : null}
+                </td>
                 <td data-label="Role">{m(r, 'role')}</td>
                 <td data-label="Department">{m(r, 'department')}</td>
                 <td data-label="Phone">{m(r, 'phone')}</td>
