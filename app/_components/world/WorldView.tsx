@@ -4,10 +4,13 @@ import Link from 'next/link'
 import type { District, DistrictKey, WorldShape } from '@/lib/world-data'
 import type { CityHandle } from './cityWorld'
 import ViewSwitch from '../ViewSwitch'
+import './world2.css'
 
 // The 3D World dashboard. The scene (three.js) loads in the browser after the page
 // shows; all words and numbers are ordinary HTML on top, so they read instantly and
 // still work as plain cards if a device has no 3D support.
+// Islands, labels, dock buttons and fallback cards all follow the order of `districts`
+// (menu order: Dashboard, CRM, Marketing, ERP, HR, Finance, Robot — see lib/world-data.ts).
 export default function WorldView({ districts, shape, hello, date }: {
   districts: District[]
   shape: WorldShape
@@ -21,7 +24,14 @@ export default function WorldView({ districts, shape, hello, date }: {
   const [no3d, setNo3d] = useState(false)
   const [focus, setFocus] = useState<DistrictKey | null>(null)
 
+  const dockRef = useRef<HTMLElement>(null)
   const go = (k: DistrictKey | null) => { setFocus(k); city.current?.focus(k) }
+
+  // On phones the dock scrolls sideways: keep the chosen island's button in view.
+  useEffect(() => {
+    const on = dockRef.current?.querySelector<HTMLElement>('.wd-btn.on')
+    on?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  }, [focus])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -91,7 +101,7 @@ export default function WorldView({ districts, shape, hello, date }: {
         <Panel d={current} onBack={focus ? () => go(null) : undefined} />
       </aside>
 
-      <nav className="world-dock" aria-label="Fly to">
+      <nav ref={dockRef} className="world-dock" aria-label="Fly to">
         {districts.map((d) => (
           <button key={d.key} type="button" className={`wd-btn t-${d.key}${(focus ?? 'dashboard') === d.key ? ' on' : ''}`} onClick={() => go(d.key === 'dashboard' ? null : d.key)}>
             <i aria-hidden="true" />{d.name}

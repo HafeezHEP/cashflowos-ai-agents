@@ -1,13 +1,20 @@
 // The full 3D World dashboard: a sky archipelago above a sea of clouds.
 //   • Centre: the Dashboard island (the big tree, a stone plaza, signposts).
 //   • Around it, joined by rope bridges, one island per menu group:
+//       CRM        — a meeting house with a clock & calendar tower, a lantern per
+//                    appointment today, stepping stones = leads at each pipeline stage
 //       Marketing  — a lighthouse and a billboard whose bars are your sales funnel
-//       Operations — a warehouse, a crane, one crate per open task (red = late orders)
+//       ERP        — a warehouse, a crane, one crate per open task (red = late orders)
+//                    (internal key 'operations')
+//       HR         — a village hall with a flag, a little person per team member
+//                    (dimmed = on leave today), a notice board that glows when
+//                    leave or claims wait for approval
 //       Finance    — a bank vault, coin stacks for this month's cash in vs out
 //       Robot      — a giant robot, turning gears, one drone per AI employee
 // Drag to orbit, scroll / pinch to zoom, click an island to fly to it.
 // Everything is built from code, so it loads fast with nothing to download.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mulberry32, noise, roughen, paint, softDot, cloudTexture } from './kit'
 import type { DistrictKey, WorldShape } from '@/lib/world-data'
 
@@ -25,13 +32,22 @@ const rr = (a: number, b: number) => a + rand() * (b - a)
 
 // Where each island sits (x, y, z) and its size.
 // `view` is the compass angle the camera uses when it flies to that island (fronts face it).
+// Tuning: all islands sit about 47–54 units from the hub. CRM and HR fill the open
+// front gap (between Marketing on the left and Robot on the right); their `view` points
+// straight out from the hub, so the hub's bridge lands at the back of each landmark.
+// CRM and HR come LAST in this list so the random roots/clouds of the older islands
+// stay exactly as they were.
 const SITES: Record<DistrictKey, { pos: THREE.Vector3; r: number; accent: number; label: number; view: number }> = {
   dashboard: { pos: new THREE.Vector3(0, 0, 0), r: 16, accent: 0xe3c46b, label: 27, view: 0 },
   marketing: { pos: new THREE.Vector3(-48, 3, 12), r: 11.5, accent: 0xa50016, label: 22, view: -0.75 },
   operations: { pos: new THREE.Vector3(-24, 7, -46), r: 12.5, accent: 0x2f6fb0, label: 19, view: -0.45 },
   finance: { pos: new THREE.Vector3(28, 6, -46), r: 12.5, accent: 0xc9a227, label: 19, view: 0.45 },
   robot: { pos: new THREE.Vector3(48, 2, 12), r: 11.5, accent: 0x2ba39a, label: 14, view: 0.75 },
+  crm: { pos: new THREE.Vector3(-28, 4, 38), r: 11, accent: 0xd9772b, label: 17, view: -0.6 },
+  hr: { pos: new THREE.Vector3(28, 3, 38), r: 11, accent: 0x7d5bbe, label: 16, view: 0.6 },
 }
+/** Islands added after the first five: they draw from their own random streams. */
+const LATE_ISLANDS: DistrictKey[] = ['crm', 'hr']
 const DISTRICTS = Object.keys(SITES) as DistrictKey[]
 
 export function startCity(canvas: HTMLCanvasElement, opts: Opts): CityHandle {
@@ -44,7 +60,7 @@ export function startCity(canvas: HTMLCanvasElement, opts: Opts): CityHandle {
 
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog(0xb9cde2, 190, 520)
-  const camera = new THREE.PerspectiveCamera(45, 2, 0.5, 900)
+  const camera = new THREE.PerspectiveCamera(45, 2, 0.5, 1400) // far must clear the 700-radius sky dome from the phone camera (~240 out)
 
   const time = { value: 0 }
   const disposables: { dispose: () => void }[] = []
@@ -143,13 +159,14 @@ export function startCity(canvas: HTMLCanvasElement, opts: Opts): CityHandle {
     })
     g.add(new THREE.Mesh(top, flatMat))
 
-    // Hanging roots
+    // Hanging roots (newer islands use their own random stream; see LATE_ISLANDS)
+    const own = LATE_ISLANDS.includes(key) ? mulberry32(key.charCodeAt(0) * 131 + key.length) : rand
     for (let k = 0; k < 9; k++) {
-      const len = rr(2, 6)
+      const len = 2 + own() * 4
       const rg = keep(new THREE.CylinderGeometry(0.05, 0.12, len, 4))
       rg.translate(0, -len / 2, 0)
       const m = new THREE.Mesh(rg, mat(k % 3 ? 0x6b8f3a : 0x5a4630))
-      const a = rand() * Math.PI * 2
+      const a = own() * Math.PI * 2
       m.position.set(Math.cos(a) * r * 0.93, -1.6, Math.sin(a) * r * 0.93)
       g.add(m)
     }
@@ -527,11 +544,288 @@ export function startCity(canvas: HTMLCanvasElement, opts: Opts): CityHandle {
     })
   }
 
+  const sparkTex = keep(softDot(32)) // shared soft dot (sparkles, notice-board glow)
+  // ── Helpers for the newer islands: static parts are painted one colour each and
+  // merged into ONE vertex-coloured mesh per landmark (one draw call instead of ~20).
+  const kitbash = () => {
+    const parts: THREE.BufferGeometry[] = []
+    const add = (geo: THREE.BufferGeometry, color: number, x = 0, y = 0, z = 0, ry = 0) => {
+      if (ry) geo.rotateY(ry)
+      geo.translate(x, y, z)
+      paint(geo, (_x, _y, _z, c) => c.set(color))
+      parts.push(geo)
+    }
+    const build = (m: THREE.Material = flatMat) => {
+      const merged = keep(mergeGeometries(parts))
+      for (const p of parts) p.dispose()
+      return new THREE.Mesh(merged, m)
+    }
+    return { add, build }
+  }
+  /** A gabled roof: ridge along x, eaves at y = 0, apex at `height`, `width` across (z). */
+  const gable = (len: number, width: number, height: number) => {
+    const R = width / 1.732 // a 3-sided cylinder is a triangular prism
+    const geo = new THREE.CylinderGeometry(R, R, len, 3)
+    geo.rotateZ(-Math.PI / 2) // axis → x
+    geo.rotateX(-Math.PI / 2) // one corner straight up
+    geo.translate(0, R / 2, 0) // eaves at 0, apex at 1.5R
+    geo.scale(1, height / (1.5 * R), 1)
+    return geo
+  }
+  /** Rotate a geometry so its y axis points along +z (discs that face the front). */
+  const facing = (geo: THREE.BufferGeometry) => { geo.rotateX(Math.PI / 2); return geo }
+  const myt = () => new Date(Date.now() + 8 * 3_600_000) // Malaysia clock (UTC+8); read with getUTC*
+  const white = mat(0xffffff, { roughness: 0.85 }) // base for per-instance colours
+  const m5 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), v1 = new THREE.Vector3(), col0 = new THREE.Color()
+  const up1 = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), small = new THREE.Vector3(0.92, 0.92, 0.92)
+
+  // ── CRM: meeting house + clock/calendar tower, lanterns, pipeline stepping stones.
+  // Built in a local frame where the front faces +z, then turned to face the `view` angle.
+  {
+    const g = groups.crm
+    const S = shape.crm
+    const lm = new THREE.Group()
+    lm.rotation.y = SITES.crm.view
+    g.add(lm)
+    const kb = kitbash()
+    const ROOF = 0xb5562a, WALL = 0xf0e4cc, FOOT = 0xbfb6a4, WOOD = 0x6b4a2e
+
+    // Meeting house (front wall at z = HZ + 2.5)
+    const HX = -2.6, HZ = -1.2
+    kb.add(new THREE.BoxGeometry(7.4, 0.4, 5.8), FOOT, HX, 0.2, HZ)
+    kb.add(new THREE.BoxGeometry(6.6, 3.6, 5), WALL, HX, 2.2, HZ)
+    kb.add(gable(7.6, 6, 2.6), ROOF, HX, 4, HZ)
+    kb.add(new THREE.BoxGeometry(1.4, 2.4, 0.2), WOOD, HX, 1.6, HZ + 2.55) // door
+    for (const s of [-1, 1]) kb.add(new THREE.BoxGeometry(1.1, 1, 0.16), 0xffe2a0, HX + s * 2.1, 2.5, HZ + 2.55) // warm windows
+    kb.add(new THREE.BoxGeometry(2.4, 0.24, 1.1), FOOT, HX, 0.12, HZ + 3.1) // front step
+    kb.add(new THREE.BoxGeometry(0.7, 1.6, 0.7), 0x8a7a66, HX - 2, 5.6, HZ - 1) // chimney
+
+    // Clock & calendar tower, attached to the right of the house (front at z = TZ + 1.1)
+    const TX = 2.4, TZ = -2.2
+    kb.add(new THREE.BoxGeometry(2.6, 0.5, 2.6), FOOT, TX, 0.25, TZ)
+    kb.add(new THREE.BoxGeometry(2.2, 9, 2.2), 0xe6dccb, TX, 4.9, TZ)
+    kb.add(new THREE.BoxGeometry(2.6, 0.4, 2.6), CHAR, TX, 9.6, TZ)
+    const spire = new THREE.ConeGeometry(2, 2.6, 4)
+    spire.rotateY(Math.PI / 4)
+    kb.add(spire, ROOF, TX, 11.1, TZ)
+    kb.add(new THREE.SphereGeometry(0.28, 8, 6), GOLD, TX, 12.6, TZ)
+    kb.add(facing(new THREE.CylinderGeometry(0.98, 0.98, 0.08, 24)), CHAR, TX, 8, TZ + 1.13) // clock rim
+    kb.add(facing(new THREE.CylinderGeometry(0.86, 0.86, 0.1, 24)), CREAM, TX, 8, TZ + 1.16) // clock face
+    for (let k = 0; k < 12; k++) { // hour marks
+      const a = (k / 12) * Math.PI * 2
+      kb.add(new THREE.BoxGeometry(0.08, k % 3 ? 0.1 : 0.2, 0.04), CHAR, TX + Math.sin(a) * 0.7, 8 + Math.cos(a) * 0.7, TZ + 1.22)
+    }
+    kb.add(new THREE.BoxGeometry(1.7, 1.8, 0.08), CHAR, TX, 5.3, TZ + 1.13) // calendar frame
+    lm.add(kb.build())
+
+    // Clock hands show the real time in Malaysia.
+    const hands = new THREE.Group()
+    hands.position.set(TX, 8, TZ + 1.26)
+    const hourGeo = keep(new THREE.BoxGeometry(0.13, 0.48, 0.05)); hourGeo.translate(0, 0.22, 0)
+    const minGeo = keep(new THREE.BoxGeometry(0.08, 0.7, 0.05)); minGeo.translate(0, 0.33, 0.03)
+    const hourHand = new THREE.Mesh(hourGeo, mat(CHAR)), minHand = new THREE.Mesh(minGeo, mat(CHAR))
+    hands.add(hourHand, minHand)
+    lm.add(hands)
+    const setClock = () => {
+      const d = myt(), m = d.getUTCMinutes() + d.getUTCSeconds() / 60, h = (d.getUTCHours() % 12) + m / 60
+      minHand.rotation.z = -(m / 60) * Math.PI * 2 // clockwise as seen from the front
+      hourHand.rotation.z = -(h / 12) * Math.PI * 2
+    }
+    setClock()
+    anims.push(setClock)
+
+    // Calendar page: today's date, drawn once on a small canvas.
+    {
+      const cv = document.createElement('canvas')
+      cv.width = cv.height = 128
+      const c2 = cv.getContext('2d')!
+      const d = myt()
+      c2.fillStyle = '#fbf7ee'; c2.fillRect(0, 0, 128, 128)
+      c2.fillStyle = '#c0452a'; c2.fillRect(0, 0, 128, 34)
+      c2.fillStyle = '#fff'; c2.font = 'bold 24px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'
+      c2.fillText(d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' }).toUpperCase(), 64, 18)
+      c2.fillStyle = '#2a2d33'; c2.font = 'bold 68px sans-serif'
+      c2.fillText(String(d.getUTCDate()), 64, 84)
+      const tex = keep(new THREE.CanvasTexture(cv))
+      tex.colorSpace = THREE.SRGBColorSpace
+      const page = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.5, 1.6)), keep(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })))
+      page.position.set(TX, 5.3, TZ + 1.2)
+      lm.add(page)
+    }
+
+    // Pipeline stepping stones: one per stage (new → contacted → appointment → closed → nurture),
+    // winding from the bridge round the tower to the front. Height = how many leads (log scale).
+    const STONE_COLS = [0xe3c46b, 0xe09a3e, 0xd9772b, 0x4bb36e, 0x8a9099]
+    const PATH: [number, number][] = [[1.6, -8.2], [4.2, -5.6], [5.8, -2.4], [5.6, 1], [3.6, 3.9]]
+    const stoneGeo = keep(new THREE.CylinderGeometry(0.8, 1, 1, 7))
+    stoneGeo.translate(0, 0.5, 0)
+    const stones = new THREE.InstancedMesh(stoneGeo, white, PATH.length)
+    const smax = Math.max(...S.stages, 1)
+    const stoneH = PATH.map((_, i) => 0.25 + 2.2 * (Math.log10((S.stages[i] ?? 0) + 1) / Math.log10(smax + 1)))
+    const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), s0 = new THREE.Vector3()
+    const col = new THREE.Color()
+    PATH.forEach(([x, z], i) => {
+      stones.setColorAt(i, col.set(STONE_COLS[i]))
+      stones.setMatrixAt(i, m4.compose(v0.set(x, 0, z), q0, s0.set(1, 0.01, 1)))
+    })
+    lm.add(stones)
+    let grown = false
+    anims.push((t) => {
+      if (grown) return
+      grown = t > 4
+      PATH.forEach(([x, z], i) => {
+        const k = THREE.MathUtils.clamp((t - 0.8 - i * 0.18) / 1.2, 0, 1)
+        stones.setMatrixAt(i, m4.compose(v0.set(x, 0, z), q0, s0.set(1, Math.max(0.01, stoneH[i] * (1 - Math.pow(1 - k, 3))), 1)))
+      })
+      stones.instanceMatrix.needsUpdate = true
+    })
+
+    // One lantern for each appointment today (max 8), in an arc across the front lawn.
+    const nL = Math.min(Math.max(S.appointmentsToday, 0), 8)
+    if (nL > 0) {
+      const postGeo = keep(new THREE.CylinderGeometry(0.1, 0.13, 2, 6)); postGeo.translate(0, 1, 0)
+      const lampGeo = keep(new THREE.BoxGeometry(0.5, 0.6, 0.5)); lampGeo.translate(0, 2.3, 0)
+      const lampMat = keep(new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffc860, emissiveIntensity: 1.1, flatShading: true }))
+      const posts = new THREE.InstancedMesh(postGeo, mat(CHAR), nL)
+      const lamps = new THREE.InstancedMesh(lampGeo, lampMat, nL)
+      for (let i = 0; i < nL; i++) {
+        const a = Math.PI / 2 + (i - (nL - 1) / 2) * 0.26 // 15° apart, centred on the front
+        m4.makeTranslation(Math.cos(a) * 8.6, 0, Math.sin(a) * 8.6)
+        posts.setMatrixAt(i, m4)
+        lamps.setMatrixAt(i, m4)
+      }
+      lm.add(posts, lamps)
+      anims.push((t) => { lampMat.emissiveIntensity = 1.05 + Math.sin(t * 5) * 0.12 + Math.sin(t * 13) * 0.05 })
+    }
+  }
+
+  // ── HR: village hall with a flag, the team on the lawn, a notice board for approvals.
+  {
+    const g = groups.hr
+    const S = shape.hr
+    const lm = new THREE.Group()
+    lm.rotation.y = SITES.hr.view
+    g.add(lm)
+    const kb = kitbash()
+    const ACC = SITES.hr.accent, WALL = 0xe2cfa9, FOOT = 0xbfb6a4, WOOD = 0x6b4a2e
+
+    // Village hall (front wall at z = HZ + 2.5)
+    const HX = 2.6, HZ = -1.6
+    kb.add(new THREE.BoxGeometry(7.8, 0.4, 5.8), FOOT, HX, 0.2, HZ)
+    kb.add(new THREE.BoxGeometry(7, 3.4, 5), WALL, HX, 2.1, HZ)
+    kb.add(gable(7.8, 5.9, 2.4), 0x5d4a8a, HX, 3.8, HZ)
+    kb.add(new THREE.BoxGeometry(1.5, 2.3, 0.2), WOOD, HX, 1.55, HZ + 2.55) // door
+    for (const s of [-1, 1]) kb.add(new THREE.BoxGeometry(1, 1, 0.16), 0xffe2a0, HX + s * 2.3, 2.3, HZ + 2.55)
+    for (const s of [-1, 1]) kb.add(new THREE.CylinderGeometry(0.14, 0.16, 2.6, 6), CREAM, HX + s * 1.1, 1.5, HZ + 3.5) // porch posts
+    kb.add(gable(1.6, 2.8, 0.8), 0x5d4a8a, HX, 2.8, HZ + 3.2, Math.PI / 2) // porch roof
+    kb.add(new THREE.BoxGeometry(1, 1, 1), CREAM, HX, 6.4, HZ) // bell cupola on the ridge
+    const cap = new THREE.ConeGeometry(0.85, 1, 4)
+    cap.rotateY(Math.PI / 4)
+    kb.add(cap, 0x5d4a8a, HX, 7.4, HZ)
+
+    // Flag pole behind the hall's left end
+    const FX = -3.4, FZ = -4.4
+    kb.add(new THREE.CylinderGeometry(0.4, 0.5, 0.4, 8), FOOT, FX, 0.2, FZ)
+    kb.add(new THREE.CylinderGeometry(0.09, 0.12, 10.4, 6), 0x8c96a0, FX, 5.2, FZ)
+    kb.add(new THREE.SphereGeometry(0.22, 8, 6), GOLD, FX, 10.5, FZ)
+    lm.add(kb.build())
+
+    // The flag waves (a small grid of vertices moved each frame).
+    const flagGeo = keep(new THREE.PlaneGeometry(2.8, 1.7, 10, 4))
+    flagGeo.translate(1.4, 0, 0)
+    const fp = flagGeo.getAttribute('position') as THREE.BufferAttribute
+    const baseX = Float32Array.from({ length: fp.count }, (_, i) => fp.getX(i))
+    const flag = new THREE.Mesh(flagGeo, mat(ACC, { side: THREE.DoubleSide, roughness: 0.9 }))
+    flag.position.set(FX + 0.1, 9.4, FZ)
+    lm.add(flag)
+    anims.push((t) => {
+      for (let i = 0; i < fp.count; i++) {
+        const x = baseX[i]
+        fp.setZ(i, Math.sin(x * 1.7 - t * 4.2) * 0.2 * (x / 2.8))
+      }
+      fp.needsUpdate = true
+      flagGeo.computeVertexNormals()
+    })
+
+    // Notice board on the front-left lawn: papers = things waiting (max 6); glows amber when any wait.
+    const pending = Math.max(S.pendingApprovals, 0)
+    const nb = new THREE.Group()
+    nb.position.set(-4.8, 0, 1.6)
+    nb.rotation.y = 0.45
+    const kb2 = kitbash()
+    for (const s of [-1, 1]) kb2.add(new THREE.CylinderGeometry(0.11, 0.13, 3, 6), WOOD, s * 1.2, 1.5, 0)
+    kb2.add(new THREE.BoxGeometry(2.4, 1.6, 0.14), 0xa47a4c, 0, 2.1, 0) // cork
+    kb2.add(gable(3, 0.7, 0.35), WOOD, 0, 3.05, 0)
+    const papers = Math.min(Math.max(pending, 1), 6)
+    for (let i = 0; i < papers; i++) {
+      kb2.add(new THREE.BoxGeometry(0.5, 0.6, 0.03), i < pending ? 0xffe9a8 : CREAM, -0.75 + (i % 3) * 0.75, 2.45 - Math.floor(i / 3) * 0.72, 0.09)
+    }
+    nb.add(kb2.build())
+    const frameKb = kitbash()
+    frameKb.add(new THREE.BoxGeometry(2.6, 0.14, 0.2), 0xffffff, 0, 2.95, 0)
+    frameKb.add(new THREE.BoxGeometry(2.6, 0.14, 0.2), 0xffffff, 0, 1.25, 0)
+    for (const s of [-1, 1]) frameKb.add(new THREE.BoxGeometry(0.14, 1.84, 0.2), 0xffffff, s * 1.25, 2.1, 0)
+    const frameMat = keep(new THREE.MeshStandardMaterial({
+      vertexColors: true, flatShading: true, roughness: 0.6,
+      color: pending ? 0xffb52e : 0x7a5a3a, emissive: pending ? 0xff9a10 : 0x000000, emissiveIntensity: pending ? 1 : 0,
+    }))
+    nb.add(frameKb.build(frameMat))
+    if (pending) {
+      const glowMat = keep(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffb030, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }))
+      const glow = new THREE.Sprite(glowMat)
+      glow.scale.set(6, 4.5, 1)
+      glow.position.set(0, 2.1, 0.4)
+      nb.add(glow)
+      anims.push((t) => {
+        const p = 0.5 + Math.sin(t * 2.6) * 0.5
+        frameMat.emissiveIntensity = 0.6 + p * 0.8
+        glowMat.opacity = 0.3 + p * 0.35
+      })
+    }
+    lm.add(nb)
+
+    // The team on the lawn in front of the hall (max 12). Those off today are grey and still.
+    const n = Math.min(Math.max(S.team, 0), 12)
+    if (n > 0) {
+      const off = Math.min(Math.max(S.offToday, 0), n)
+      const own = mulberry32(4242)
+      const bodyGeo = keep(new THREE.CylinderGeometry(0.26, 0.4, 1.1, 7)); bodyGeo.translate(0, 0.55, 0)
+      const headGeo = keep(new THREE.SphereGeometry(0.28, 8, 6)); headGeo.translate(0, 1.42, 0)
+      const bodies = new THREE.InstancedMesh(bodyGeo, white, n)
+      const heads = new THREE.InstancedMesh(headGeo, white, n)
+      const SHIRTS = [0xa50016, 0x2f6fb0, 0xc9a227, 0x2ba39a, 0x7d5bbe, 0xd9772b]
+      const SKIN = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524]
+      const spots: { x: number; z: number; ry: number; here: boolean }[] = []
+      for (let i = 0; i < n; i++) {
+        const row = i < 6 ? 0 : 1, k = i % 6
+        const x = (row ? -0.4 : -1.1) + k * 1.45 + (own() - 0.5) * 0.5
+        const z = (row ? 5.7 : 3.7) + (own() - 0.5) * 0.5
+        const here = i < n - off
+        spots.push({ x, z, ry: (own() - 0.5) * 0.8, here })
+        bodies.setColorAt(i, col0.set(here ? SHIRTS[i % SHIRTS.length] : 0x8a9099))
+        heads.setColorAt(i, col0.set(here ? SKIN[(i * 3) % SKIN.length] : 0xa9adb3))
+      }
+      const place = (t: number) => {
+        spots.forEach((s, i) => {
+          const hop = s.here ? Math.abs(Math.sin(t * 2.2 + i * 1.3)) * 0.1 : 0
+          q1.setFromAxisAngle(up1, s.ry + (s.here ? Math.sin(t * 0.7 + i) * 0.25 : 0))
+          m5.compose(v1.set(s.x, hop, s.z), q1, s.here ? one : small)
+          bodies.setMatrixAt(i, m5)
+          heads.setMatrixAt(i, m5)
+        })
+        bodies.instanceMatrix.needsUpdate = true
+        heads.instanceMatrix.needsUpdate = true
+      }
+      place(0)
+      lm.add(bodies, heads)
+      anims.push(place)
+    }
+  }
+
   // Sparkles drifting up around the centre (a little life in the air)
-  const sparkTex = keep(softDot(32))
   const SP = 120
   const spPos = new Float32Array(SP * 3)
-  for (let i = 0; i < SP; i++) { spPos[i * 3] = rr(-70, 70); spPos[i * 3 + 1] = rr(-10, 40); spPos[i * 3 + 2] = rr(-70, 40) }
+  for (let i = 0; i < SP; i++) { spPos[i * 3] = rr(-70, 70); spPos[i * 3 + 1] = rr(-10, 40); spPos[i * 3 + 2] = rr(-70, 55) }
   const spGeo = keep(new THREE.BufferGeometry())
   spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3))
   scene.add(new THREE.Points(spGeo, keep(new THREE.PointsMaterial({ map: sparkTex, size: 1.1, transparent: true, opacity: 0.65, depthWrite: false, color: 0xfff3c4 }))))
@@ -539,7 +833,10 @@ export function startCity(canvas: HTMLCanvasElement, opts: Opts): CityHandle {
   // ════════════════════════════════════════════════════════════════════════
   // Camera: orbit, zoom, fly-to
   // ════════════════════════════════════════════════════════════════════════
-  const OVERVIEW = { tgt: new THREE.Vector3(0, 4, -14), radius: 158, pitch: 0.5 }
+  // Overview framing. The 7 islands spread about ±63 units around (0, -4) on the ground,
+  // so the camera aims there; checked for desktop (wide), tablet and phone (tall, fitK 1.45)
+  // at every idle-orbit angle: everything stays inside the old approved framing.
+  const OVERVIEW = { tgt: new THREE.Vector3(0, 4, -4), radius: 160, pitch: 0.5 }
   const cam = { yaw: 0, pitch: 0.62, radius: 170, tgt: OVERVIEW.tgt.clone() } // starts high, then glides in
   const goal = { yaw: 0, pitch: OVERVIEW.pitch, radius: OVERVIEW.radius, tgt: OVERVIEW.tgt.clone() }
   let focused: DistrictKey | null = null
