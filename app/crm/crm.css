@@ -1,0 +1,75 @@
+/* ============================================================
+   CRM — Pipeline board, Customers and the Customer 360 page.
+   Every class here starts with crm- (globals.css is shared, never edited).
+   ============================================================ */
+
+/* ── Pipeline board: one column per stage ───────────────────── */
+.crm-board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
+.crm-col { flex: 1 0 210px; min-width: 210px; background: var(--paper-2); border-radius: var(--r-13); padding: 10px; border-top: 3px solid var(--line-2); }
+.crm-st-new { border-top-color: var(--f-leads); }
+.crm-st-contacted { border-top-color: #6E96C4; }
+.crm-st-appointment { border-top-color: var(--f-appts); }
+.crm-st-closed { border-top-color: var(--f-closed); }
+.crm-st-nurture { border-top-color: var(--f-nurture); }
+.crm-col-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 2px 2px 10px; }
+.crm-col-head h3 { font-size: 13px; font-weight: 700; color: var(--ink); margin: 0; }
+.crm-col-head p { font-size: 12px; font-weight: 600; color: var(--ink-soft); margin: 0; white-space: nowrap; }
+.crm-count { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: var(--card); color: var(--ink-soft); font-size: 11px; text-align: center; }
+.crm-none { font-size: 12px; color: var(--dim); margin: 4px 2px 8px; }
+
+.crm-card .t { line-height: 1.45; }
+.crm-pot { font-size: 15px; font-weight: 700; color: var(--ink); margin: 4px 0 2px; }
+.crm-due { font-weight: 600; }
+.crm-due.late, .crm-late { color: var(--clay); font-weight: 700; }
+.crm-card-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+.crm-move { display: inline-flex; gap: 4px; }
+.crm-move .iconbtn { width: 30px; height: 30px; font-size: 15px; font-weight: 700; }
+.crm-mini.btn.sm { padding: 5px 10px; font-size: 12px; text-decoration: none; display: inline-block; }
+.crm-link { font-size: 12px; font-weight: 600; color: var(--clay-deep); text-decoration: none; }
+.crm-link:hover { text-decoration: underline; }
+
+/* ── Customers list ─────────────────────────────────────────── */
+.crm-name { color: var(--ink); font-weight: 600; text-decoration: none; }
+.crm-name:hover { color: var(--clay-deep); text-decoration: underline; }
+.crm-sub { display: block; font-size: 12px; color: var(--dim); font-weight: 400; }
+.crm-contact a { color: var(--ink-soft); text-decoration: none; }
+.crm-contact a:hover { color: var(--clay-deep); text-decoration: underline; }
+
+/* ── Customer 360 ───────────────────────────────────────────── */
+.crm-back { display: inline-block; font-size: 13px; color: var(--ink-soft); text-decoration: none; margin-bottom: 10px; }
+.crm-back:hover { color: var(--clay-deep); }
+.crm-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.crm-head h1 { margin: 0; }
+.crm-head .crm-co { color: var(--ink-soft); font-size: 14px; margin: 4px 0 0; }
+.crm-facts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+.crm-facts b { color: var(--ink); }
+.crm-owes { color: var(--clay); }
+.crm-contacts, .crm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.crm-contacts .btn, .crm-actions .btn { text-decoration: none; display: inline-block; }
+
+.crm-tl { list-style: none; margin: 0; padding: 0; }
+.crm-tl li { display: grid; grid-template-columns: 92px 1fr auto; gap: 4px 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.crm-tl li:last-child { border-bottom: none; }
+.crm-tl-date { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.crm-tl-main { min-width: 0; }
+.crm-tl-main a { color: var(--ink); text-decoration: none; font-size: 14px; }
+.crm-tl-main a:hover { color: var(--clay-deep); text-decoration: underline; }
+.crm-kind { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+.crm-k-invoice { background: #E8EEFB; color: #2747A0; }
+.crm-k-payment { background: #E6F4EC; color: #1E6B43; }
+.crm-k-appointment { background: #F0E9F8; color: #5B3F86; }
+.crm-k-lead { background: #FBF0DF; color: #8A5A10; }
+.crm-tl-end { text-align: right; white-space: nowrap; font-size: 13px; }
+.crm-tl-end .pill { margin-left: 6px; }
+.crm-notes { white-space: pre-wrap; font-size: 14px; color: var(--ink); line-height: 1.6; margin: 0; }
+.crm-missing { text-align: center; padding: 48px 20px; }
+.crm-missing p { color: var(--ink-soft); }
+
+/* ── Phones ─────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* The board scrolls sideways, one column at a time (snap). */
+  .crm-board { scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 8px; scroll-padding: 0 16px; gap: 10px; }
+  .crm-col { flex: 0 0 82%; min-width: 0; scroll-snap-align: start; }
+  .crm-tl li { grid-template-columns: 1fr auto; }
+  .crm-tl-date { grid-column: 1 / -1; }
+}
