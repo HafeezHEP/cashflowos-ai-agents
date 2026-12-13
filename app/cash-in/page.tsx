@@ -8,6 +8,7 @@ import { toEditable } from '@/lib/record-fields'
 import { AddButton, RowActions } from '@/app/_components/RecordEditor'
 import Empty from '@/app/_components/Empty'
 import SampleTag from '@/app/_components/SampleTag'
+import { BizTag } from '@/app/_components/BusinessSwitch'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -72,7 +73,7 @@ export default async function CashIn() {
               const shownStatus = overdue ? 'overdue' : (r.status || '—')
               return (
                 <tr key={r.id}>
-                  <td data-label="What">{r.title} <SampleTag r={r} /></td>
+                  <td data-label="What">{r.title} <BizTag biz={r.meta?.business} /> <SampleTag r={r} /></td>
                   <td data-label="From">{m(r, 'customer')}</td>
                   <td data-label="Status">
                     <span className={`pill ${shownStatus}`}>{shownStatus}</span>
