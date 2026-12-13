@@ -1,0 +1,54 @@
+/* Social Accounts page. Every class starts with soc- so nothing clashes with globals.css. Mobile first. */
+
+.soc-muted { color: var(--dim); font-size: 13px; }
+.soc-small { font-size: 12px; margin: 0; }
+.soc-section { font-size: 15px; font-weight: 700; margin: 26px 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.soc-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.soc-chip { display: inline-block; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .02em; white-space: nowrap; }
+
+.soc-cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 769px) { .soc-cards { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
+.soc-card { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--line-2); border-radius: 13px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.soc-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.soc-card-head h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); word-break: break-word; }
+.soc-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.soc-big { margin-top: 2px; }
+.soc-n { font-size: 24px; font-weight: 700; color: var(--ink); }
+.soc-deltas { display: flex; flex-wrap: wrap; gap: 6px; }
+.soc-delta { font-size: 12px; padding: 2px 8px; border-radius: 8px; background: var(--paper); color: var(--ink-soft); font-weight: 600; }
+.soc-delta.up { background: rgba(75,122,90,.12); color: #2E5A40; }
+.soc-delta.down { background: rgba(169,83,63,.12); color: #8A3E2D; }
+
+.soc-goal-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-soft); margin-bottom: 4px; }
+.soc-bar { height: 6px; background: var(--paper-2, #eee); border-radius: 99px; overflow: hidden; }
+.soc-bar span { display: block; height: 100%; border-radius: 99px; }
+
+.soc-chart { width: 100%; height: auto; display: block; color: var(--ink); margin-top: 2px; }
+.soc-axis { font-size: 9px; fill: var(--dim); }
+.soc-end { font-size: 11px; font-weight: 700; fill: var(--ink); }
+.soc-nochart { font-size: 12px; margin: 4px 0; padding: 14px 0; text-align: center; border: 1px dashed var(--line-2); border-radius: 9px; }
+.soc-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.soc-card-foot a { text-decoration: none; }
+.soc-notes { white-space: pre-wrap; }
+
+/* This week's numbers */
+.soc-num { padding: 8px 10px; font-size: 14px; max-width: 140px; }
+.soc-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.soc-ok { color: #2E5A40; font-size: 13px; font-weight: 600; }
+.soc-err { color: #8A3E2D; font-size: 13px; font-weight: 600; }
+
+/* Ads readiness */
+.soc-ads { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 769px) { .soc-ads { grid-template-columns: 1fr 1fr; } }
+.soc-ads .soc-ads-card { margin-bottom: 0; }
+.soc-ads-acc + .soc-ads-acc { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.soc-ads-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.soc-steps { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+.soc-check { display: flex; flex-direction: column; gap: 6px; }
+.soc-tick { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; font-size: 13.5px; color: var(--ink); cursor: pointer; text-align: left; width: 100%; }
+.soc-tick small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; margin-top: 1px; }
+.soc-tick .box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line-2, #ccc); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+.soc-tick.on .box { background: var(--sage, #4B7A5A); border-color: var(--sage, #4B7A5A); color: #fff; }
+.soc-tick.on b { color: var(--dim); text-decoration: line-through; }
+.soc-tick:disabled { opacity: .6; cursor: wait; }
+div.soc-tick { cursor: default; }
