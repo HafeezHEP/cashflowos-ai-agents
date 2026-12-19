@@ -6,17 +6,17 @@ import Icon from './Icon'
 import MoreSheet from './MoreSheet'
 import type { TabDef } from '@/lib/perms'
 
-// The phone bottom bar (≤768px): the user's first four allowed tabs + "More"
+// The phone bottom bar (≤768px): the user's first five allowed tabs + "More"
 // for the rest (including My account and Sign out).
 export default function BottomNav({ tabs }: { tabs: TabDef[] }) {
   const path = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
-  // The four most-used tabs go on the bar (if this person may open them); the rest go in More.
-  const PREFERRED = ['dashboard', 'cash-in', 'leads', 'tasks']
+  // The five most-used tabs go on the bar (if this person may open them); the rest go in More.
+  const PREFERRED = ['dashboard', 'online-shop', 'cash-in', 'leads', 'tasks']
   const primary = [
     ...PREFERRED.map(k => tabs.find(t => t.key === k)).filter((t): t is TabDef => !!t),
     ...tabs.filter(t => !PREFERRED.includes(t.key)),
-  ].slice(0, 4)
+  ].slice(0, 5)
   const more = tabs.filter(t => !primary.includes(t))
   const moreActive = more.some(t => t.href === path) || path === '/account'
   return (

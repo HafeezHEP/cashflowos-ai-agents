@@ -7,7 +7,11 @@ import type { TabDef } from '@/lib/perms'
 
 // The desktop sidebar. Tabs are grouped (Marketing, Operations, Finance…) and each
 // group is a drop-down: tap the group name to open or close it. The group you are
-// in opens by itself. Only the tabs this user may open are passed in.
+// in opens by itself, and Marketing (home of Online Shop) always starts open.
+// Only the tabs this user may open are passed in.
+// This group starts open so Online Shop is visible without a click.
+const ALWAYS_OPEN = 'Marketing'
+
 export default function Nav({ tabs, pendingCount }: { tabs: TabDef[]; pendingCount?: number }) {
   const path = usePathname()
   const groups: { label: string; tabs: TabDef[] }[] = []
@@ -18,9 +22,10 @@ export default function Nav({ tabs, pendingCount }: { tabs: TabDef[]; pendingCou
   }
   const isActive = (href: string) => (href === '/' ? path === '/' || path === '/world' : path === href || path.startsWith(href + '/'))
   const current = groups.find(g => g.tabs.some(t => isActive(t.href)))?.label
-  const [open, setOpen] = useState<string | null>(current ?? null)
-  // Moving to a tab in another group opens that group (and closes the rest).
-  useEffect(() => { if (current) setOpen(current) }, [current])
+  const startOpen = (cur?: string) => [...new Set([cur, ALWAYS_OPEN].filter((g): g is string => !!g))]
+  const [open, setOpen] = useState<string[]>(() => startOpen(current))
+  // Moving to a tab in another group opens that group (and closes the rest, except Marketing).
+  useEffect(() => { if (current) setOpen(startOpen(current)) }, [current])
 
   return (
     <nav className="nav">
@@ -34,7 +39,7 @@ export default function Nav({ tabs, pendingCount }: { tabs: TabDef[]; pendingCou
             </div>
           )
         }
-        const isOpen = open === group.label
+        const isOpen = open.includes(group.label)
         const badge = group.tabs.some(t => t.key === 'approvals') ? pendingCount : 0
         return (
           <div className={`nav-group fold${isOpen ? ' open' : ''}`} key={group.label}>
@@ -42,7 +47,7 @@ export default function Nav({ tabs, pendingCount }: { tabs: TabDef[]; pendingCou
               type="button"
               className={`nav-toggle${group.label === current ? ' here' : ''}`}
               aria-expanded={isOpen}
-              onClick={() => setOpen(isOpen ? null : group.label)}
+              onClick={() => setOpen(o => (isOpen ? o.filter(g => g !== group.label) : [...o, group.label]))}
             >
               <span>{group.label}</span>
               <span className="nav-toggle-end">
