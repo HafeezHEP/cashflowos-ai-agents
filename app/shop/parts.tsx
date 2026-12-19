@@ -1,0 +1,46 @@
+import Link from 'next/link'
+import type { Product } from '@/lib/shop'
+import type { Lang, Text } from '@/lib/shop-text'
+
+export const priceText = (n: number, t: Text) =>
+  n <= 0 ? t.free : 'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
+
+export const kindText = (k: Product['kind'], t: Text) =>
+  ({ ebook: t.kind_ebook, template: t.kind_template, tool: t.kind_tool, bundle: t.kind_bundle })[k]
+
+export const titleOf = (p: Product, lang: Lang) => (lang === 'ms' ? p.titleMs : p.title)
+export const shortOf = (p: Product, lang: Lang) => (lang === 'ms' ? p.shortMs : p.short)
+
+/** The uploaded cover, or a drawn one in the brand colours when there is none yet. */
+export function Cover({ p, lang, t, big = false }: { p: Product; lang: Lang; t: Text; big?: boolean }) {
+  if (p.coverUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={`s-cover${big ? ' s-cover-big' : ''}`} src={p.coverUrl} alt={titleOf(p, lang)} />
+  }
+  return (
+    <div className={`s-cover s-cover-gen s-k-${p.kind}${big ? ' s-cover-big' : ''}`} aria-hidden="true">
+      <span className="s-cg-kind">{kindText(p.kind, t)}</span>
+      <span className="s-cg-title">{titleOf(p, lang)}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="s-cg-mark" src="/brand/hep-mark.png" alt="" />
+    </div>
+  )
+}
+
+export function ProductCard({ p, lang, t, pre }: { p: Product; lang: Lang; t: Text; pre: string }) {
+  return (
+    <Link href={`${pre}/p/${p.slug}`} className="s-card">
+      <Cover p={p} lang={lang} t={t} />
+      <div className="s-card-b">
+        <span className="s-chip">{kindText(p.kind, t)}</span>
+        <h3>{titleOf(p, lang)}</h3>
+        <p className="s-muted">{shortOf(p, lang)}</p>
+        <div className="s-price-row">
+          <span className="s-price">{priceText(p.price, t)}</span>
+          {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
+          <span className="s-go">{t.view} →</span>
+        </div>
+      </div>
+    </Link>
+  )
+}
