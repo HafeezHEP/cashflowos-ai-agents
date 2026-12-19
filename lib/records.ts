@@ -23,6 +23,8 @@ export const CATEGORIES = [
   'appointment', 'reminder', 'leave', 'attendance', 'claim', 'job', 'candidate',
   // Round 2: social hub, websites & sales feed, unit trust.
   'social', 'social_stat', 'website', 'traffic', 'holding', 'licence', 'cpd',
+  // The digital products shop (lib/shop.ts).
+  'shop_product', 'shop_order',
   // App settings (one row, title 'app'): hidden modules + business names. Never shown as data.
   'setting',
 ] as const
