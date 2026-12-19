@@ -240,10 +240,14 @@ export async function createBill(o: { ref: string; product: string; amount: numb
   })
   try {
     const res = await fetch(`${tpBase()}/index.php/api/createBill`, { method: 'POST', body, signal: AbortSignal.timeout(12000) })
-    const json = await res.json().catch(() => null)
-    const code = Array.isArray(json) ? json[0]?.BillCode : null
+    // ToyyibPay answers HTTP 200 even on failure; errors come back as plain text
+    // such as [KEY-DID-NOT-EXIST] or [CATEGORY-NOT-MATCH], so read text first.
+    const text = await res.text().catch(() => '')
+    let json: unknown = null
+    try { json = JSON.parse(text) } catch { /* plain-text error */ }
+    const code = Array.isArray(json) ? (json[0] as { BillCode?: unknown })?.BillCode : null
     if (typeof code === 'string' && /^[A-Za-z0-9]{4,20}$/.test(code)) return code
-    console.error('[SHOP] ToyyibPay createBill failed:', res.status, typeof json === 'object' ? JSON.stringify(json).slice(0, 200) : '')
+    console.error('[SHOP] ToyyibPay createBill failed:', res.status, text.slice(0, 200))
     return null
   } catch (e) {
     console.error('[SHOP] ToyyibPay createBill threw:', e instanceof Error ? e.message : e)
