@@ -196,3 +196,5 @@ textarea.s-in { resize: vertical; }
 .shop .s-promo-tag { font-size: 11px; color: var(--gold, #e3c46b); font-weight: 600; order: 9; flex-basis: 100%; }
 .shop .s-price-row { flex-wrap: wrap; row-gap: 2px; }
 .shop .s-price, .shop .s-old { white-space: nowrap; }
+/* uploaded covers show whole on the product page (the tall box is for generated covers) */
+.shop img.s-cover-big { aspect-ratio: auto; height: auto; }
