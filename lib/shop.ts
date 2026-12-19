@@ -37,8 +37,16 @@ export type Product = {
   title: string
   titleMs: string
   kind: Kind
+  /** What the buyer pays right now (the launch price while a promo runs). */
   price: number
+  /** Crossed-out price shown next to it (the normal price while a promo runs). */
   oldPrice: number | null
+  /** The normal price and optional "was" price as saved in the dashboard. */
+  normalPrice: number
+  listOldPrice: number | null
+  /** Running launch promo: its price and last day (YYYY-MM-DD, Malaysia time). */
+  promoPrice: number | null
+  promoUntil: string | null
   short: string
   shortMs: string
   body: string
@@ -61,23 +69,43 @@ export const coverUrl = (path: unknown) =>
 
 const lines = (v: unknown) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split('\n') : []).map(s => String(s).trim()).filter(Boolean).slice(0, 12)
 
+/**
+ * A launch promo lives in meta.promo_price + meta.promo_until (YYYY-MM-DD). It
+ * runs until 23:59 Malaysia time on that day; afterwards the normal price (the
+ * record's amount) applies again by itself, and meta.cover_after_path (a cover
+ * without the promo price badge) replaces the promo cover if one is set.
+ */
+function activePromo(m: Record<string, any>, normal: number): { price: number; until: string } | null {
+  const price = Number(m.promo_price), until = String(m.promo_until || '')
+  if (!Number.isFinite(price) || price < 0 || price >= normal || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return null
+  const ends = Date.parse(`${until}T23:59:59+08:00`)
+  return Number.isFinite(ends) && Date.now() <= ends ? { price, until } : null
+}
+
 export function toProduct(r: { id: number; title: string; status: string; amount: number; meta: Record<string, any> | null }): Product {
   const m = r.meta ?? {}
+  const normal = Number(r.amount) || 0
+  const listOld = Number(m.old_price) > normal ? Number(m.old_price) : null
+  const promo = activePromo(m, normal)
   return {
     id: r.id,
     slug: String(m.slug || r.id),
     title: r.title,
     titleMs: String(m.title_ms || '') || r.title,
     kind: (KINDS as readonly string[]).includes(m.kind) ? m.kind : 'ebook',
-    price: Number(r.amount) || 0,
-    oldPrice: Number(m.old_price) > Number(r.amount) ? Number(m.old_price) : null,
+    price: promo ? promo.price : normal,
+    oldPrice: promo ? normal : listOld,
+    normalPrice: normal,
+    listOldPrice: listOld,
+    promoPrice: promo ? promo.price : null,
+    promoUntil: promo ? promo.until : null,
     short: String(m.short || ''),
     shortMs: String(m.short_ms || '') || String(m.short || ''),
     body: String(m.body || ''),
     bodyMs: String(m.body_ms || '') || String(m.body || ''),
     bullets: lines(m.bullets),
     bulletsMs: lines(m.bullets_ms).length ? lines(m.bullets_ms) : lines(m.bullets),
-    coverUrl: coverUrl(m.cover_path),
+    coverUrl: coverUrl(!promo && m.cover_after_path ? m.cover_after_path : m.cover_path),
     hasFile: typeof m.file_path === 'string' && !!m.file_path,
     fileName: typeof m.file_name === 'string' ? m.file_name : null,
     live: r.status === 'live',
