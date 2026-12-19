@@ -11,6 +11,7 @@ import { getSettings } from '@/lib/settings'
 import { currentBusiness } from '@/lib/business'
 import BusinessSwitch, { BusinessProvider } from './_components/BusinessSwitch'
 import ReminderBell from './_components/ReminderBell'
+import { headers } from 'next/headers'
 
 export const metadata: Metadata = {
   title: 'High End Point',
@@ -27,6 +28,14 @@ export const viewport: Viewport = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The public shop draws its own page (app/shop/layout.tsx): no dashboard menus.
+  if ((await headers()).get('x-hep-shop') === '1') {
+    return (
+      <html lang="en">
+        <body>{children}</body>
+      </html>
+    )
+  }
   const user = await getCurrentUser()
 
   // Signed out (login page) or still on a temporary password: no menus.
