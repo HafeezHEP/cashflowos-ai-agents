@@ -1,0 +1,55 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { payReady, productBySlug } from '@/lib/shop'
+import { shopCtx } from '../../ctx'
+import { Cover, kindText, priceText, shortOf, titleOf } from '../../parts'
+import { BuyForm } from '../../ShopClient'
+
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const p = await productBySlug((await params).slug)
+  return p ? { title: p.title, description: p.short } : { title: 'Not found' }
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const [{ lang, t, pre }, { slug }] = await Promise.all([shopCtx(), params])
+  const p = await productBySlug(slug)
+  if (!p) notFound()
+  const body = lang === 'ms' ? p.bodyMs : p.body
+  const bullets = lang === 'ms' ? p.bulletsMs : p.bullets
+  const free = p.price <= 0
+  return (
+    <section className="s-wrap s-sec s-sec-top">
+      <Link href={`${pre}/products`} className="s-link s-back">← {t.back}</Link>
+      <div className="s-prod">
+        <div className="s-prod-cover"><Cover p={p} lang={lang} t={t} big /></div>
+        <div className="s-prod-info">
+          <span className="s-chip">{kindText(p.kind, t)}</span>
+          <h1>{titleOf(p, lang)}</h1>
+          <p className="s-lead">{shortOf(p, lang)}</p>
+          <div className="s-price-row s-price-big">
+            <span className="s-price">{priceText(p.price, t)}</span>
+            {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
+          </div>
+          <BuyForm productId={p.id} lang={lang} free={free} ready={p.hasFile && (free || payReady())} />
+          <ul className="s-ticks">
+            <li>⚡ {t.instant}</li>
+            {!free && <li>🔒 {t.secure}</li>}
+          </ul>
+        </div>
+      </div>
+      {(bullets.length > 0 || body) && (
+        <div className="s-prod-more">
+          {bullets.length > 0 && (
+            <div>
+              <h2>{t.whats_inside}</h2>
+              <ul className="s-bullets">{bullets.map(b => <li key={b}>{b}</li>)}</ul>
+            </div>
+          )}
+          {body && <div className="s-body">{body.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}</div>}
+        </div>
+      )}
+    </section>
+  )
+}
