@@ -5,6 +5,25 @@ import { NextResponse, type NextRequest } from 'next/server'
 // session up in the database and checks the user's rights (lib/auth.ts), so a
 // made-up cookie gets nowhere.
 export function proxy(req: NextRequest) {
+  // 🛍️ The public shop. On shop.highendpoint.com every page is the shop (served from
+  // /shop/…); on the dashboard's own address /shop/… is public too. Shop pages carry
+  // an x-hep-shop header so the root layout draws no dashboard menus around them.
+  const host = (req.headers.get('host') || '').toLowerCase()
+  const path = req.nextUrl.pathname
+  const shopHost = host.startsWith('shop.')
+  const isShopPath = path === '/shop' || path.startsWith('/shop/')
+  if (path.startsWith('/api/shop/')) return NextResponse.next()
+  if (shopHost || isShopPath) {
+    const headers = new Headers(req.headers)
+    headers.set('x-hep-shop', '1')
+    if (shopHost && !isShopPath) {
+      const url = req.nextUrl.clone()
+      url.pathname = '/shop' + (path === '/' ? '' : path)
+      return NextResponse.rewrite(url, { request: { headers } })
+    }
+    return NextResponse.next({ request: { headers } })
+  }
+
   const session = req.cookies.get('hep_session')?.value
   if (session) return NextResponse.next()
 
@@ -19,6 +38,7 @@ export function proxy(req: NextRequest) {
 //   • /api/telegram           — Telegram's webhook (has its own secret-header guard)
 //   • /api/cron-daily         — the daily cron (has its own fail-closed Bearer guard)
 //   • /manifest.webmanifest, /manifest.json — so Add-to-Home-Screen works
+//   • /shop/*, /api/shop/* and everything on shop.* — the public shop (see above)
 //   • /icons/*, /brand/*, /icon.png, /apple-icon.png, /favicon.ico, /_next/* — static assets
 export const config = {
   matcher: [
