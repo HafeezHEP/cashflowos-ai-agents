@@ -190,3 +190,7 @@ textarea.s-in { resize: vertical; }
   .s-ask-row { grid-template-columns: 1fr; }
   .s-foot-links { align-items: flex-start; }
 }
+
+/* launch promo end date */
+.shop .s-promo { margin: 4px 0 0; color: var(--gold, #e3c46b); font-size: 14px; font-weight: 600; }
+.shop .s-promo-tag { font-size: 11px; color: var(--gold, #e3c46b); font-weight: 600; }

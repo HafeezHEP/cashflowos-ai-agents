@@ -2,6 +2,12 @@ import Link from 'next/link'
 import type { Product } from '@/lib/shop'
 import type { Lang, Text } from '@/lib/shop-text'
 
+/** "Launch price until 31 Jan 2027" / "Harga pelancaran sehingga 31 Jan 2027". */
+export const promoText = (until: string, lang: Lang) => {
+  const d = new Date(`${until}T12:00:00+08:00`).toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' })
+  return lang === 'ms' ? `Harga pelancaran sehingga ${d}` : `Launch price until ${d}`
+}
+
 export const priceText = (n: number, t: Text) =>
   n <= 0 ? t.free : 'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
 
@@ -38,6 +44,7 @@ export function ProductCard({ p, lang, t, pre }: { p: Product; lang: Lang; t: Te
         <div className="s-price-row">
           <span className="s-price">{priceText(p.price, t)}</span>
           {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
+          {p.promoUntil && <span className="s-promo-tag">{promoText(p.promoUntil, lang)}</span>}
           <span className="s-go">{t.view} →</span>
         </div>
       </div>
