@@ -11,6 +11,8 @@ export type EditProduct = {
   kind: string
   price: number
   oldPrice: number | null
+  /** A running launch promo (set outside this form); shown as a note only. */
+  promo?: { price: number; until: string } | null
   short: string
   shortMs: string
   body: string
@@ -110,7 +112,12 @@ export function ProductEditor({ product }: { product?: EditProduct }) {
                   <option value="bundle">Bundle</option>
                 </select>
               </label>
-              <label className="field"><span>Price (RM) — 0 for free</span>
+              {product?.promo && (
+                <p className="muted small">
+                  Launch promo running: buyers pay RM{product.promo.price} until {product.promo.until} (Malaysia time), then the price below. It ends by itself.
+                </p>
+              )}
+              <label className="field"><span>{product?.promo ? 'Normal price (RM) — after the promo' : 'Price (RM) — 0 for free'}</span>
                 <input type="number" min="0" step="0.01" inputMode="decimal" value={f.price} onChange={e => set('price', e.target.value)} required />
               </label>
               <label className="field"><span>Was (RM) — optional, shows crossed out</span>

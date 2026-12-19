@@ -23,7 +23,7 @@ export default async function OnlineShop() {
   for (const o of paid) sold.set(o.productId, (sold.get(o.productId) ?? 0) + 1)
 
   const edit = (p: (typeof products)[number]): EditProduct => ({
-    id: p.id, title: p.title, titleMs: p.titleMs === p.title ? '' : p.titleMs, kind: p.kind, price: p.price, oldPrice: p.oldPrice,
+    id: p.id, title: p.title, titleMs: p.titleMs === p.title ? '' : p.titleMs, kind: p.kind, price: p.normalPrice, oldPrice: p.listOldPrice, promo: p.promoUntil ? { price: p.promoPrice ?? 0, until: p.promoUntil } : null,
     short: p.short, shortMs: p.shortMs === p.short ? '' : p.shortMs, body: p.body, bodyMs: p.bodyMs === p.body ? '' : p.bodyMs,
     bullets: p.bullets.join('\n'), bulletsMs: p.bulletsMs.join('\n') === p.bullets.join('\n') ? '' : p.bulletsMs.join('\n'),
     live: p.live, featured: p.featured, coverUrl: p.coverUrl, fileName: p.hasFile ? p.fileName ?? 'file' : null,
@@ -75,6 +75,7 @@ export default async function OnlineShop() {
                 </div>
                 <strong className="os-title">{p.title}</strong>
                 <span className="os-price">{p.price > 0 ? rm(p.price) : 'Free'}{p.oldPrice ? <s> {rm(p.oldPrice)}</s> : null}</span>
+                {p.promoUntil && <span className="muted small">Launch price until {p.promoUntil}</span>}
                 <span className="muted small">{sold.get(p.id) ?? 0} sold · {p.hasFile ? `📎 ${p.fileName ?? 'file'}` : '⚠️ no file yet'}</span>
                 <div className="os-actions">
                   {canEdit && <ProductEditor product={edit(p)} />}
