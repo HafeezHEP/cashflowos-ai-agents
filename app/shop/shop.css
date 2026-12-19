@@ -193,4 +193,6 @@ textarea.s-in { resize: vertical; }
 
 /* launch promo end date */
 .shop .s-promo { margin: 4px 0 0; color: var(--gold, #e3c46b); font-size: 14px; font-weight: 600; }
-.shop .s-promo-tag { font-size: 11px; color: var(--gold, #e3c46b); font-weight: 600; }
+.shop .s-promo-tag { font-size: 11px; color: var(--gold, #e3c46b); font-weight: 600; order: 9; flex-basis: 100%; }
+.shop .s-price-row { flex-wrap: wrap; row-gap: 2px; }
+.shop .s-price, .shop .s-old { white-space: nowrap; }
