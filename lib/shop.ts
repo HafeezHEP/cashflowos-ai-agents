@@ -218,10 +218,28 @@ export const downloadUrl = (base: string, ref: string) => `${apiBase(base)}/api/
 const tpText = (s: string, max: number) => s.replace(/[^A-Za-z0-9 _]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) || 'HEP order'
 
 export async function createBill(o: { ref: string; product: string; amount: number; name: string; email: string; phone: string; base: string }): Promise<string | null> {
+  // Offer DuitNow QR too (fee on the seller, like FPX). If the account has no
+  // DuitNow QR yet, ToyyibPay refuses the bill, so try again without it.
+  const first = await requestBill(o, true)
+  if (first.code) return first.code
+  if (/duitnow/i.test(first.error)) {
+    const second = await requestBill(o, false)
+    if (second.code) return second.code
+    console.error('[SHOP] ToyyibPay createBill failed:', second.error)
+    return null
+  }
+  console.error('[SHOP] ToyyibPay createBill failed:', first.error)
+  return null
+}
+
+async function requestBill(
+  o: { ref: string; product: string; amount: number; name: string; email: string; phone: string; base: string },
+  duitNowQR: boolean,
+): Promise<{ code: string | null; error: string }> {
   const body = new URLSearchParams({
     userSecretKey: process.env.TOYYIBPAY_SECRET_KEY!.trim(),
     categoryCode: process.env.TOYYIBPAY_CATEGORY_CODE!.trim(),
-    billName: tpText('HEP ' + o.product, 30),
+    billName: tpText(o.product, 30),
     billDescription: tpText(o.product + ' digital download', 100),
     billPriceSetting: '1',
     billPayorInfo: '1',
@@ -238,6 +256,10 @@ export async function createBill(o: { ref: string; product: string; amount: numb
     billChargeToCustomer: '',
     billExpiryDays: '3',
   })
+  if (duitNowQR) {
+    body.set('enableDuitNowQR', '1')
+    body.set('chargeDuitNowQR', '0') // 0 = fee on the bill owner (HEP)
+  }
   try {
     const res = await fetch(`${tpBase()}/index.php/api/createBill`, { method: 'POST', body, signal: AbortSignal.timeout(12000) })
     // ToyyibPay answers HTTP 200 even on failure; errors come back as plain text
@@ -246,12 +268,10 @@ export async function createBill(o: { ref: string; product: string; amount: numb
     let json: unknown = null
     try { json = JSON.parse(text) } catch { /* plain-text error */ }
     const code = Array.isArray(json) ? (json[0] as { BillCode?: unknown })?.BillCode : null
-    if (typeof code === 'string' && /^[A-Za-z0-9]{4,20}$/.test(code)) return code
-    console.error('[SHOP] ToyyibPay createBill failed:', res.status, text.slice(0, 200))
-    return null
+    if (typeof code === 'string' && /^[A-Za-z0-9]{4,20}$/.test(code)) return { code, error: '' }
+    return { code: null, error: `${res.status} ${text.slice(0, 200)}` }
   } catch (e) {
-    console.error('[SHOP] ToyyibPay createBill threw:', e instanceof Error ? e.message : e)
-    return null
+    return { code: null, error: e instanceof Error ? e.message : String(e) }
   }
 }
 export const payUrl = (billCode: string) => `${tpBase()}/${billCode}`
