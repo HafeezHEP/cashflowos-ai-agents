@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { payReady, productBySlug } from '@/lib/shop'
 import { shopCtx } from '../../ctx'
-import { Cover, kindText, priceText, shortOf, titleOf } from '../../parts'
+import { Cover, kindText, priceText, promoText, shortOf, titleOf } from '../../parts'
 import { BuyForm } from '../../ShopClient'
 
 export const dynamic = 'force-dynamic'
@@ -32,6 +32,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <span className="s-price">{priceText(p.price, t)}</span>
             {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
           </div>
+          {p.promoUntil && <p className="s-promo">{promoText(p.promoUntil, lang)}</p>}
           <BuyForm productId={p.id} lang={lang} free={free} ready={p.hasFile && (free || payReady())} />
           <ul className="s-ticks">
             <li>⚡ {t.instant}</li>
