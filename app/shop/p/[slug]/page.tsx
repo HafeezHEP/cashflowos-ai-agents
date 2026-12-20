@@ -9,7 +9,15 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const p = await productBySlug((await params).slug)
-  return p ? { title: p.title, description: p.short } : { title: 'Not found' }
+  if (!p) return { title: 'Not found' }
+  // What WhatsApp, Facebook and LinkedIn show when someone shares the link.
+  const images = p.coverUrl ? [{ url: p.coverUrl, width: 1200, height: 900, alt: p.title }] : undefined
+  return {
+    title: p.title,
+    description: p.short,
+    openGraph: { type: 'website', title: p.title, description: p.short, siteName: 'High End Point', images },
+    twitter: { card: 'summary_large_image', title: p.title, description: p.short, images: p.coverUrl ? [p.coverUrl] : undefined },
+  }
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -40,6 +48,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </ul>
         </div>
       </div>
+      {p.gallery.length > 0 && (
+        <div className="s-gallery-wrap">
+          <h2>{t.look_inside}</h2>
+          <p className="s-muted s-small">{t.look_inside_note}</p>
+          <div className="s-gallery">
+            {p.gallery.map((src, i) => (
+              <a key={src} href={src} target="_blank" rel="noreferrer" className="s-gal-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={`${titleOf(p, lang)} — ${i + 1}`} loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       {(bullets.length > 0 || body) && (
         <div className="s-prod-more">
           {bullets.length > 0 && (
