@@ -25,6 +25,8 @@ export const CATEGORIES = [
   'social', 'social_stat', 'website', 'traffic', 'holding', 'licence', 'cpd',
   // The digital products shop (lib/shop.ts).
   'shop_product', 'shop_order',
+  // Légère Wear, the sportswear store (lib/legere.ts): products, orders, studio bookings.
+  'lw_product', 'lw_order', 'lw_booking',
   // App settings (one row, title 'app'): hidden modules + business names. Never shown as data.
   'setting',
 ] as const

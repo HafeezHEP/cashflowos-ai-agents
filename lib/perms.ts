@@ -35,6 +35,7 @@ export const TAB_DEFS: TabDef[] = [
   { key: 'content', href: '/content', label: 'Content', group: 'Marketing', icon: 'content', editable: true },
   { key: 'social', href: '/social', label: 'Social Accounts', group: 'Marketing', icon: 'social', editable: true },
   { key: 'online-shop', href: '/online-shop', label: 'Online Shop', group: 'Marketing', icon: 'cart', editable: true },
+  { key: 'legere', href: '/legere-wear', label: 'Légère Wear', group: 'Marketing', icon: 'cart', editable: true },
   { key: 'websites', href: '/websites', label: 'Websites & Sales Feed', group: 'Marketing', icon: 'globe', editable: true },
   // ERP — running the business day to day: work, stock, buying, papers.
   { key: 'tasks', href: '/tasks', label: 'Tasks', group: 'ERP', icon: 'tasks', editable: true },

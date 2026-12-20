@@ -1,0 +1,59 @@
+import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
+import { Playfair_Display, Montserrat } from 'next/font/google'
+import { legereCtx } from './ctx'
+import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
+import './legere.css'
+
+const serif = Playfair_Display({ subsets: ['latin'], weight: ['400', '500'], style: ['normal', 'italic'], variable: '--lw-serif' })
+const sans = Montserrat({ subsets: ['latin'], weight: ['300', '400', '500'], variable: '--lw-sans' })
+
+export const metadata: Metadata = {
+  title: { default: 'Légère Wear — House of REVA', template: '%s · Légère Wear' },
+  description: 'Soft, flattering activewear made for women, with modest pieces for full coverage. Coming soon: join the waitlist for an early-bird offer.',
+  manifest: null,
+  icons: { icon: '/legere/emblem.png', apple: '/legere/emblem.png' },
+  openGraph: { type: 'website', title: 'Légère Wear — Move. Breathe. Grow.', description: "Light luxury activewear for women. Some weights aren't on the bar. Coming soon.", siteName: 'Légère Wear — House of REVA', images: [{ url: '/legere/logo-full.png' }] },
+}
+export const viewport: Viewport = { themeColor: '#F5F1EB' }
+
+export default async function LegereLayout({ children }: { children: React.ReactNode }) {
+  const { lang, t, pre, country } = await legereCtx()
+  return (
+    <div className={`lw ${serif.variable} ${sans.variable}`} lang={lang}>
+      <header className="lw-top">
+        <div className="lw-wrap lw-top-in">
+          <Link href={pre || '/'} className="lw-logo" aria-label="Légère Wear, House of REVA">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/legere/wordmark.png" alt="Légère Wear, House of REVA" />
+          </Link>
+          <nav className="lw-nav">
+            <Link href={`${pre}/shop`}>{t.nav_shop}</Link>
+            <Link href={`${pre}/studio`}>{t.nav_studio}</Link>
+            <Link href={`${pre}/about`}>{t.nav_about}</Link>
+          </nav>
+          <div className="lw-top-r">
+            <BagLink href={`${pre}/cart`} label={t.bag} />
+            <CountrySwitch country={country} lang={lang} />
+            <LangSwitch lang={lang} />
+          </div>
+        </div>
+      </header>
+      <main>{children}</main>
+      <footer className="lw-foot">
+        <div className="lw-wrap lw-foot-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="lw-foot-logo" src="/legere/wordmark.png" alt="Légère Wear, House of REVA" />
+          <nav className="lw-foot-nav">
+            <Link href={`${pre}/shop`}>{t.nav_shop}</Link>
+            <Link href={`${pre}/studio`}>{t.nav_studio}</Link>
+            <Link href={`${pre}/about`}>{t.nav_about}</Link>
+            <Link href={`${pre}/policies`}>{t.policies}</Link>
+            <a href="https://instagram.com/legerewear" target="_blank" rel="noopener noreferrer">Instagram {t.ig}</a>
+          </nav>
+          <span className="lw-muted">© {new Date().getFullYear()} Légère Wear. {t.rights}</span>
+        </div>
+      </footer>
+    </div>
+  )
+}

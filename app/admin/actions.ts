@@ -6,9 +6,11 @@ import {
   assertAdmin, countActiveAdmins, endAllSessions, Forbidden, hashPassword, MIN_PASSWORD, normUsername, validUsername,
 } from '@/lib/auth'
 import { sanitizePerms } from '@/lib/perms'
+import { createInvite, INVITE_DAYS } from '@/lib/invites'
+import crypto from 'crypto'
 
-type Result = { ok: boolean; message: string }
-type UserInput = { username?: string; displayName?: string; password?: string; isAdmin?: boolean; perms?: unknown }
+type Result = { ok: boolean; message: string; link?: string }
+type UserInput = { username?: string; displayName?: string; password?: string; isAdmin?: boolean; perms?: unknown; invite?: boolean }
 
 async function guard<T>(fn: () => Promise<T>): Promise<T | Result> {
   try {
@@ -25,21 +27,27 @@ export async function createUser(input: UserInput): Promise<Result> {
   return guard(async () => {
     const username = normUsername(input.username)
     if (!validUsername(username)) return { ok: false, message: 'Username: 3–32 letters, numbers, dots, dashes or underscores, no spaces.' }
-    const password = String(input.password ?? '')
+    const invite = !!input.invite
+    // With an invite link nobody knows the starting password: it's random and thrown away.
+    const password = invite ? crypto.randomBytes(24).toString('base64url') : String(input.password ?? '')
     if (password.length < MIN_PASSWORD) return { ok: false, message: `Temporary password must be at least ${MIN_PASSWORD} characters.` }
     const { data: exists } = await supabase.from('app_users').select('id').eq('username', username).maybeSingle()
     if (exists) return { ok: false, message: `The username "${username}" is already taken.` }
     const isAdmin = !!input.isAdmin
-    const { error } = await supabase.from('app_users').insert({
+    const { data: created, error } = await supabase.from('app_users').insert({
       username,
       display_name: String(input.displayName ?? '').trim().slice(0, 60) || username,
       password_hash: hashPassword(password),
       is_admin: isAdmin,
       perms: isAdmin ? {} : sanitizePerms(input.perms),
       must_change_password: true,
-    })
-    if (error) return { ok: false, message: 'Could not create the user. Try again.' }
+    }).select('id').single<{ id: number }>()
+    if (error || !created) return { ok: false, message: 'Could not create the user. Try again.' }
     revalidatePath('/admin')
+    if (invite) {
+      const link = await createInvite(created.id, username)
+      return { ok: true, message: `User "${username}" created. Send them the invite link below.`, link }
+    }
     return { ok: true, message: `User "${username}" created. Give them the temporary password — they'll choose their own when they first sign in.` }
   }) as Promise<Result>
 }
@@ -78,6 +86,18 @@ export async function resetPassword(id: number, tempPassword: string): Promise<R
     await endAllSessions(id)
     revalidatePath('/admin')
     return { ok: true, message: 'Password reset. They are signed out everywhere and must choose a new password at next sign-in.' }
+  }) as Promise<Result>
+}
+
+/** A fresh one-time link for an existing user (new person, or forgot password). Old links stop working. */
+export async function makeInviteLink(id: number): Promise<Result> {
+  return guard(async () => {
+    const { data: u } = await supabase.from('app_users').select('id, username, disabled, perms').eq('id', id).maybeSingle<{ id: number; username: string; disabled: boolean; perms: any }>()
+    if (!u) return { ok: false, message: 'That user no longer exists.' }
+    if (u.disabled) return { ok: false, message: 'Switch this account back on first.' }
+    const link = await createInvite(u.id, u.username)
+    revalidatePath('/admin')
+    return { ok: true, message: `New invite link for "${u.username}" — it works once, for ${INVITE_DAYS} days. Their current password keeps working until they use it.`, link }
   }) as Promise<Result>
 }
 

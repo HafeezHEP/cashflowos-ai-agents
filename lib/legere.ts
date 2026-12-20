@@ -1,0 +1,175 @@
+// Légère Wear — House of REVA. Catalogue, countries & currencies, shipping and the
+// studio's classes. Products are records (category 'lw_product', business 'store');
+// studio bookings are 'lw_booking'. Plain data + small helpers: no server-only imports.
+
+export type Country = 'ID' | 'MY' | 'SG'
+export const COUNTRY_LIST: Country[] = ['ID', 'MY', 'SG']
+export const COUNTRY_COOKIE = 'lw_country'
+export const asCountry = (v: unknown): Country | null => (v === 'ID' || v === 'MY' || v === 'SG' ? v : null)
+
+/** Which side of the partnership sells to a country (and so whose Xendit account is paid). */
+export const SELLER: Record<Country, 'id' | 'my'> = { ID: 'id', MY: 'my', SG: 'my' }
+export const FLAG: Record<Country, string> = { ID: '🇮🇩', MY: '🇲🇾', SG: '🇸🇬' }
+export const CURRENCY: Record<Country, 'IDR' | 'MYR' | 'SGD'> = { ID: 'IDR', MY: 'MYR', SG: 'SGD' }
+/** First language for a visitor from each country (they can switch). */
+export const COUNTRY_LANG: Record<Country, 'id' | 'ms' | 'en'> = { ID: 'id', MY: 'ms', SG: 'en' }
+
+/** Singapore sees an approximate SGD price; the card is charged in RM. Update now and then. */
+export const MYR_TO_SGD = 0.3
+
+export const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID')
+export const fmtMYR = (n: number) => 'RM ' + (Number.isInteger(n) ? n : n.toFixed(2))
+export const fmtSGD = (n: number) => 'S$ ' + Math.round(n)
+
+/** The price a visitor sees: { main, note } — Singapore gets "≈ S$ 39" with the RM charge as a note. */
+export function priceFor(p: { idr: number; myr: number }, c: Country): { main: string; note?: string } {
+  if (c === 'ID') return { main: fmtIDR(p.idr) }
+  if (c === 'MY') return { main: fmtMYR(p.myr) }
+  return { main: '≈ ' + fmtSGD(p.myr * MYR_TO_SGD), note: fmtMYR(p.myr) }
+}
+
+// ---- Shipping (flat rates; change here, later from the dashboard) ----------------
+export const SHIPPING = {
+  ID: { fee: 20000, freeOver: 500000, toteOver: 500000 },        // Rupiah, ships from Pematangsiantar
+  MY_WEST: { fee: 8, freeOver: 200 },                             // RM, ships from Malaysia
+  MY_EAST: { fee: 15, freeOver: 200 },
+  SG: { fee: 30 },                                                // RM, ships from Malaysia
+} as const
+
+// ---- Products ---------------------------------------------------------------------
+export const KINDS = ['set', 'top', 'bottom', 'accessory'] as const
+export type Kind = (typeof KINDS)[number]
+export type Shape = 'set' | 'bra' | 'leggings' | 'mat' | 'bottle' | 'tote'
+export type Colour = { key: string; hex: string; name: { en: string; ms: string; id: string } }
+
+export const COLOURS: Record<string, Colour> = {
+  sage: { key: 'sage', hex: '#8FA998', name: { en: 'Sage', ms: 'Sage', id: 'Sage' } },
+  peach: { key: 'peach', hex: '#E8B4A0', name: { en: 'Peach', ms: 'Pic', id: 'Peach' } },
+  mocha: { key: 'mocha', hex: '#6B4E3D', name: { en: 'Mocha', ms: 'Moka', id: 'Mocha' } },
+  off: { key: 'off', hex: '#E9E2D6', name: { en: 'Off-white', ms: 'Putih gading', id: 'Off-white' } },
+  steel: { key: 'steel', hex: '#B9B6B0', name: { en: 'Steel & gold', ms: 'Keluli & emas', id: 'Steel & gold' } },
+}
+
+export type L3 = { en: string; ms: string; id: string }
+export type LwProduct = {
+  id: number
+  slug: string
+  status: 'live' | 'hidden'
+  name: L3
+  desc: L3
+  kind: Kind
+  shape: Shape
+  colours: string[]           // keys of COLOURS
+  sizes: string[]             // [] = one size
+  idr: number
+  myr: number
+  comingSoon: boolean         // true until stock is in: "Notify me" instead of "Add to cart"
+  featured: boolean
+  sample: boolean
+  image?: string              // a real photo later; drawn cover until then
+  stock: { id: Record<string, number>; my: Record<string, number> } // "colour|size" → count
+}
+
+const l3 = (v: any, fb = ''): L3 => ({ en: String(v?.en ?? fb), ms: String(v?.ms ?? v?.en ?? fb), id: String(v?.id ?? v?.en ?? fb) })
+
+export function toLwProduct(r: { id: number; title: string; status: string; amount: number; meta: Record<string, any> | null }): LwProduct {
+  const m = r.meta || {}
+  return {
+    id: r.id,
+    slug: String(m.slug || r.id),
+    status: r.status === 'live' ? 'live' : 'hidden',
+    name: l3(m.name, r.title),
+    desc: l3(m.desc),
+    kind: (KINDS as readonly string[]).includes(m.kind) ? m.kind : 'accessory',
+    shape: (['set', 'bra', 'leggings', 'mat', 'bottle', 'tote'] as const).includes(m.shape) ? m.shape : 'tote',
+    colours: Array.isArray(m.colours) ? m.colours.filter((c: string) => COLOURS[c]) : [],
+    sizes: Array.isArray(m.sizes) ? m.sizes.map(String) : [],
+    idr: Number(m.idr) || 0,
+    myr: Number(m.myr ?? r.amount) || 0,
+    comingSoon: m.coming_soon !== false,
+    featured: !!m.featured,
+    sample: !!m.sample,
+    image: typeof m.image === 'string' ? m.image : undefined,
+    stock: { id: m.stock?.id || {}, my: m.stock?.my || {} },
+  }
+}
+
+// ---- Studio (Pematangsiantar, times in WIB = UTC+7) ---------------------------------
+export type OfferKey = 'dropin' | 'pack5' | 'pack10' | 'monthly' | 'ringan'
+export type Offer = { key: OfferKey; idr: number; needsSlot: boolean; capacity: number; visits?: number; validDays?: number }
+export const OFFERS: Offer[] = [
+  { key: 'dropin', idr: 50000, needsSlot: true, capacity: 2 },
+  { key: 'pack5', idr: 225000, needsSlot: false, capacity: 0, visits: 5, validDays: 60 },
+  { key: 'pack10', idr: 400000, needsSlot: false, capacity: 0, visits: 10, validDays: 60 },
+  { key: 'monthly', idr: 350000, needsSlot: false, capacity: 0, validDays: 30 },
+  { key: 'ringan', idr: 35000, needsSlot: true, capacity: 1 },
+]
+export const offerOf = (k: unknown) => OFFERS.find(o => o.key === k) || null
+export const SLOTS = ['07:00', '09:00', '17:00', '19:00'] as const
+export const BOOK_AHEAD_DAYS = 14
+/** Mats in Ruang Gerak (drop-in) and seats in Ruang Ringan are counted separately. */
+export const spaceOf = (k: OfferKey) => (k === 'ringan' ? 'ringan' : 'gerak')
+
+/** Today in Indonesia (WIB) as YYYY-MM-DD, and the bookable dates (Mon–Sat). */
+export function wibToday(now = Date.now()): string {
+  return new Date(now + 7 * 3_600_000).toISOString().slice(0, 10)
+}
+export function bookableDates(now = Date.now()): string[] {
+  const out: string[] = []
+  for (let i = 0; i <= BOOK_AHEAD_DAYS; i++) {
+    const d = new Date(now + 7 * 3_600_000 + i * 86_400_000)
+    if (d.getUTCDay() === 0) continue // closed on Sunday
+    out.push(d.toISOString().slice(0, 10))
+  }
+  return out
+}
+/** A slot that already started (WIB) can't be booked. */
+export function slotPassed(date: string, slot: string, now = Date.now()): boolean {
+  return Date.parse(`${date}T${slot}:00+07:00`) <= now
+}
+
+// ---- Orders ---------------------------------------------------------------------------
+/** Rough rate for showing Indonesian sales in the dashboard's RM totals (the order keeps the real Rupiah). */
+export const IDR_TO_MYR = 0.00028
+export const MY_EAST_STATES = ['Sabah', 'Sarawak', 'Labuan']
+export const MY_STATES = ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Pulau Pinang', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu']
+export const ORDER_STATUSES = ['pending', 'paid', 'packed', 'shipped', 'delivered', 'expired', 'cancelled'] as const
+export type CartLine = { id: number; colour: string; size: string; qty: number }
+export const CART_KEY = 'lw_cart'
+export const stockKey = (colour: string, size: string) => `${colour || '-'}|${size || '-'}`
+export const isRefLW = (s: unknown): s is string => typeof s === 'string' && /^L[WB][A-Z0-9]{10}$/.test(s)
+
+export type Quote = {
+  side: 'id' | 'my'; currency: 'IDR' | 'MYR'
+  lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number }[]
+  subtotal: number; shipping: number; total: number; freeTote: boolean; problems: string[]
+}
+
+/** Price a cart for a country: checks each line against the catalogue and the seller's stock. */
+export function quoteCart(cart: CartLine[], products: LwProduct[], country: Country, myEast = false): Quote {
+  const side = SELLER[country]
+  const currency = side === 'id' ? 'IDR' : 'MYR'
+  const problems: string[] = []
+  const lines: Quote['lines'] = []
+  for (const c of cart.slice(0, 20)) {
+    const p = products.find(x => x.id === c.id && x.status === 'live')
+    const qty = Math.max(1, Math.min(10, Math.floor(Number(c.qty) || 1)))
+    if (!p) { problems.push('gone'); continue }
+    if (p.comingSoon) { problems.push(`soon:${p.slug}`); continue }
+    if (p.colours.length && !p.colours.includes(c.colour)) { problems.push(`option:${p.slug}`); continue }
+    if (p.sizes.length && !p.sizes.includes(c.size)) { problems.push(`option:${p.slug}`); continue }
+    const have = Number(p.stock[side]?.[stockKey(c.colour, c.size)] ?? 0)
+    if (have < qty) { problems.push(`stock:${p.slug}`); continue }
+    const unit = side === 'id' ? p.idr : p.myr
+    lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty })
+  }
+  const subtotal = lines.reduce((s, l) => s + l.total, 0)
+  let shipping = 0
+  let freeTote = false
+  if (country === 'ID') { shipping = subtotal >= SHIPPING.ID.freeOver ? 0 : SHIPPING.ID.fee; freeTote = subtotal >= SHIPPING.ID.toteOver }
+  else if (country === 'MY') { const r = myEast ? SHIPPING.MY_EAST : SHIPPING.MY_WEST; shipping = subtotal >= r.freeOver ? 0 : r.fee }
+  else shipping = SHIPPING.SG.fee
+  if (!lines.length) shipping = 0
+  const round = (n: number) => (currency === 'IDR' ? Math.round(n) : Math.round(n * 100) / 100)
+  return { side, currency, lines, subtotal: round(subtotal), shipping: round(shipping), total: round(subtotal + shipping), freeTote, problems }
+}

@@ -93,7 +93,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <span>High End Point</span>
               </div>
               <div className="tb-right">
-                <BusinessSwitch />
+                {/* The business picker is for the HEP team; a partner login (no Dashboard) doesn't need it. */}
+                {user.isAdmin || can(user, 'dashboard', 'view') ? <BusinessSwitch /> : null}
                 <ReminderBell user={user} />
                 <UserMenu name={user.displayName} isAdmin={user.isAdmin} />
               </div>

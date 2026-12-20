@@ -12,7 +12,22 @@ export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname
   const shopHost = host.startsWith('shop.')
   const isShopPath = path === '/shop' || path.startsWith('/shop/')
-  if (path.startsWith('/api/shop/')) return NextResponse.next()
+  if (path.startsWith('/api/shop/') || path.startsWith('/api/legere/')) return NextResponse.next()
+
+  // 👟 Légère Wear, the women's sportswear store. On its own address (legerewear.com)
+  // every page is served from /legere/…; on the dashboard's address /legere/… is public.
+  const legereHost = /(^|\.)legerewear\.|^legere\./.test(host)
+  const isLegerePath = path === '/legere' || path.startsWith('/legere/')
+  if (legereHost || isLegerePath) {
+    const headers = new Headers(req.headers)
+    headers.set('x-hep-shop', '1')
+    if (legereHost && !isLegerePath) {
+      const url = req.nextUrl.clone()
+      url.pathname = '/legere' + (path === '/' ? '' : path)
+      return NextResponse.rewrite(url, { request: { headers } })
+    }
+    return NextResponse.next({ request: { headers } })
+  }
   if (shopHost || isShopPath) {
     const headers = new Headers(req.headers)
     headers.set('x-hep-shop', '1')
@@ -35,13 +50,15 @@ export function proxy(req: NextRequest) {
 
 // Reachable WITHOUT a session cookie:
 //   • /login, /api/login      — you can't log in through a locked login page
+//   • /invite/*               — a one-time invite link where a new user picks their password
 //   • /api/telegram           — Telegram's webhook (has its own secret-header guard)
 //   • /api/cron-daily         — the daily cron (has its own fail-closed Bearer guard)
 //   • /manifest.webmanifest, /manifest.json — so Add-to-Home-Screen works
 //   • /shop/*, /api/shop/* and everything on shop.* — the public shop (see above)
+//   • /legere/*, /api/legere/* and everything on legerewear.* — Légère Wear (see above)
 //   • /icons/*, /brand/*, /icon.png, /apple-icon.png, /favicon.ico, /_next/* — static assets
 export const config = {
   matcher: [
-    '/((?!login|privacy|api/login|api/telegram|api/cron-daily|api/cron-reminders|api/ingest|manifest\\.webmanifest|manifest\\.json|icons|brand|icon\\.png|apple-icon\\.png|_next|favicon\\.ico).*)',
+    '/((?!login|invite|privacy|api/login|api/telegram|api/cron-daily|api/cron-reminders|api/ingest|manifest\\.webmanifest|manifest\\.json|icons|brand|icon\\.png|apple-icon\\.png|_next|favicon\\.ico).*)',
   ],
 }

@@ -1,6 +1,7 @@
 import { requireAdmin, listUsers } from '@/lib/auth'
 import { TAB_DEFS } from '@/lib/perms'
 import AdminUsers from './AdminUsers'
+import { openInviteUserIds } from '@/lib/invites'
 import SampleData from './SampleData'
 import { BusinessNames, Modules } from './BusinessSettings'
 import { getSettings } from '@/lib/settings'
@@ -14,6 +15,7 @@ export const dynamic = 'force-dynamic'
 export default async function Admin() {
   const me = await requireAdmin()
   const users = await listUsers()
+  const invited = [...(await openInviteUserIds())]
   // Customer portal: the customers you can give a login to, and the logins that exist.
   const [{ data: custRows }, { data: allUsers }] = await Promise.all([
     supabase.from('records').select('id, title, meta').eq('category', 'customer').order('title'),
@@ -42,7 +44,7 @@ export default async function Admin() {
         <div className="stat"><p className="l">Active</p><p className="v">{active}</p></div>
         <div className="stat"><p className="l">Admins</p><p className="v">{admins}</p></div>
       </div>
-      <AdminUsers users={users} tabs={TAB_DEFS} meId={me.id} />
+      <AdminUsers users={users} tabs={TAB_DEFS} meId={me.id} invited={invited} />
       <BusinessNames names={settings.businessNames} />
       <Modules tabs={TAB_DEFS} hidden={settings.hiddenTabs} />
       <PortalLogins customers={customers} users={portalUsers} />

@@ -1,0 +1,53 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { legereCtx } from '../../ctx'
+import { Cover, Price, ProductCard } from '../../parts'
+import { ProductPicker } from '../../LegereClient'
+import { lwLiveProducts, lwProductBySlug } from '@/lib/legere-db'
+import { SELLER } from '@/lib/legere'
+
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const p = await lwProductBySlug((await params).slug)
+  return { title: p ? p.name.en : 'Not found' }
+}
+
+export default async function LegereProduct({ params }: { params: Promise<{ slug: string }> }) {
+  const { lang, t, pre, country } = await legereCtx()
+  const p = await lwProductBySlug((await params).slug)
+  if (!p) notFound()
+  const more = (await lwLiveProducts()).filter(x => x.id !== p.id).slice(0, 3)
+  return (
+    <section className="lw-page">
+      <div className="lw-wrap">
+        <p className="lw-crumb"><Link href={`${pre}/shop`} className="lw-link">← {t.back_shop}</Link></p>
+        <div className="lw-pd">
+          <div className="lw-pd-img">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {p.image ? <img src={p.image} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
+          </div>
+          <div className="lw-pd-b">
+            {p.comingSoon && <div className="lw-kicker">{t.coming}</div>}
+            <h1 className="lw-h2 lw-pd-n">{p.name[lang]}</h1>
+            <Price p={p} country={country} big />
+            {country === 'SG' && <p className="lw-small lw-muted">{t.sg_note}</p>}
+            <p className="lw-pd-d">{p.desc[lang]}</p>
+            <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />
+            <p className="lw-small lw-muted">
+              {SELLER[country] === 'id' ? t.ship_from_id : t.ship_from_my} <Link href={`${pre}/policies`} className="lw-link">{t.ship_rates_t}</Link>
+            </p>
+            {p.sample && <p className="lw-small lw-muted">{t.sample_note}</p>}
+          </div>
+        </div>
+        {more.length > 0 && (
+          <div className="lw-more">
+            <div className="lw-pgrid lw-pgrid-3">
+              {more.map(x => <ProductCard key={x.id} p={x} lang={lang} country={country} pre={pre} comingText={t.coming} />)}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

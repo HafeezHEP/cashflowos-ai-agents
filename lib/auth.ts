@@ -132,12 +132,7 @@ export async function login(usernameRaw: string, password: string): Promise<Logi
   }
   if (row.disabled) return { ok: false, reason: 'disabled' }
 
-  const token = crypto.randomBytes(32).toString('base64url')
-  await supabase.from('app_sessions').insert({
-    token_hash: sha256(token),
-    user_id: row.id,
-    expires_at: new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString(),
-  })
+  const token = await startSession(row.id)
   await supabase
     .from('app_users')
     .update({ failed_logins: 0, locked_until: null, last_login_at: new Date().toISOString() })
@@ -145,9 +140,20 @@ export async function login(usernameRaw: string, password: string): Promise<Logi
   return { ok: true, token, mustChange: row.must_change_password }
 }
 
+/** Make a new sign-in session for a user; returns the token for the cookie. */
+export async function startSession(userId: number): Promise<string> {
+  const token = crypto.randomBytes(32).toString('base64url')
+  await supabase.from('app_sessions').insert({
+    token_hash: sha256(token),
+    user_id: userId,
+    expires_at: new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString(),
+  })
+  return token
+}
+
 export const sessionCookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
+  secure: process.env.NODE_ENV === 'production' && !!process.env.VERCEL, // HTTPS-only on the live site; this computer's copy runs on plain http
   sameSite: 'lax' as const,
   path: '/',
   maxAge: SESSION_DAYS * 86_400,

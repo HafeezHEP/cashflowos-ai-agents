@@ -25,9 +25,13 @@ export default async function ReminderBell({ user }: { user: SessionUser }) {
 
   const now = Date.now()
   const items: BellItem[] = []
+  // "Everyone" reminders are for the HEP team. A partner login that sees only its own
+  // tab (e.g. Légère Wear only) gets just the reminders addressed to it by name.
+  const team = user.isAdmin || can(user, 'dashboard', 'view') || can(user, 'reminders', 'view')
   for (const r of ((remRes.data ?? []) as ReminderLike[])) {
     const rem = { ...r, meta: r.meta ?? {} }
     if (!isForUser(rem, user) || !isDue(rem, now)) continue
+    if (!team && String(rem.meta.for ?? '').trim().toLowerCase() === 'all') continue
     items.push({
       key: `r${rem.id}`, kind: 'reminder', id: rem.id, title: rem.title,
       when: (rem.due_date! < today ? 'Overdue · ' : '') + whenText(rem),

@@ -1,0 +1,66 @@
+import { supabase, supabaseConfigured } from '@/lib/supabase'
+import { isEmail } from '@/lib/email'
+import { ipOf, limited } from '@/lib/shop'
+import { lwProducts } from '@/lib/legere-db'
+import { MY_EAST_STATES, MY_STATES, quoteCart, type CartLine } from '@/lib/legere'
+import { asLLang } from '@/lib/legere-text'
+import { createSession, xenditReady, type SessionItem } from '@/lib/xendit'
+import { newLwRef } from '@/lib/legere-orders'
+import { clean, countryOf, e164, orderCookie, siteBase } from '@/lib/legere-http'
+
+export const dynamic = 'force-dynamic'
+
+// POST /api/legere/checkout — bag + contact + address → a pending 'lw_order' and a Xendit
+// payment page on the right side's account (Indonesia: Rupiah; Malaysia/Singapore: RM).
+export async function POST(req: Request) {
+  if (!supabaseConfigured) return Response.json({ ok: false }, { status: 503 })
+  if (limited('lwc:' + ipOf(req), 6)) return Response.json({ ok: false }, { status: 429 })
+  const text = await req.text().catch(() => '')
+  if (text.length > 8000) return Response.json({ ok: false }, { status: 413 })
+  let b: Record<string, any>
+  try { b = JSON.parse(text) } catch { return Response.json({ ok: false }, { status: 400 }) }
+
+  const country = countryOf(req)
+  const lang = asLLang(b.lang)
+  const name = clean(b.name, 100)
+  const email = clean(b.email, 200).toLowerCase()
+  const phoneRaw = clean(b.phone, 20)
+  const a = b.address || {}
+  const address = { line1: clean(a.line1, 160), line2: clean(a.line2, 160), city: clean(a.city, 80), state: clean(a.state, 80), postcode: clean(a.postcode, 12), country }
+  if (!name || !isEmail(email) || !/^[0-9+()\-.\s]{8,20}$/.test(phoneRaw)) return Response.json({ ok: false, error: 'contact' }, { status: 400 })
+  if (!address.line1 || !address.city || !address.postcode || (country !== 'SG' && !address.state)) return Response.json({ ok: false, error: 'address' }, { status: 400 })
+  if (country === 'MY' && !MY_STATES.includes(address.state)) return Response.json({ ok: false, error: 'address' }, { status: 400 })
+
+  const cart: CartLine[] = Array.isArray(b.cart) ? b.cart.slice(0, 20) : []
+  const q = quoteCart(cart, await lwProducts(), country, MY_EAST_STATES.includes(address.state))
+  if (!q.lines.length || q.problems.length) return Response.json({ ok: false, error: 'cart', problems: q.problems }, { status: 409 })
+  if (!xenditReady(q.side)) return Response.json({ ok: false, error: 'not_ready' }, { status: 503 })
+
+  const ref = newLwRef('LW')
+  const phone = e164(phoneRaw, country)
+  const meta = {
+    ref, side: q.side, currency: q.currency, country, lang, business: 'store', customer: name, email, phone, address,
+    lines: q.lines, subtotal: q.subtotal, shipping: q.shipping, free_tote: q.freeTote || undefined,
+  }
+  const { data: order, error } = await supabase.from('records').insert({
+    category: 'lw_order', title: name, status: 'pending', amount: q.total,
+    due_date: new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10), meta,
+  }).select('id').single()
+  if (error || !order) return Response.json({ ok: false }, { status: 500 })
+
+  const base = siteBase(req)
+  const items: SessionItem[] = q.lines.map(l => ({ reference_id: `${l.slug}-${l.colour}-${l.size}`.slice(0, 64), type: 'PHYSICAL_PRODUCT' as const, name: `${l.name}${l.size ? ' ' + l.size : ''}`.slice(0, 100), net_unit_amount: l.unit, quantity: l.qty, category: 'Activewear' }))
+  if (q.shipping > 0) items.push({ reference_id: 'shipping', type: 'FEE' as const, name: 'Shipping', net_unit_amount: q.shipping, quantity: 1, category: 'Shipping' })
+  const s = await createSession(q.side, {
+    ref, amount: q.total, currency: q.currency, country: q.side === 'id' ? 'ID' : 'MY',
+    description: `Légère Wear order ${ref}`, locale: lang === 'id' ? 'id' : 'en',
+    customer: { name, email, phone }, items,
+    successUrl: `${base}/thanks?ref=${ref}`, cancelUrl: `${base}/cart?cancelled=1`,
+  })
+  if (!s) {
+    await supabase.from('records').update({ status: 'cancelled' }).eq('id', order.id)
+    return Response.json({ ok: false, error: 'gateway' }, { status: 502 })
+  }
+  await supabase.from('records').update({ meta: { ...meta, session_id: s.id } }).eq('id', order.id)
+  return new Response(JSON.stringify({ ok: true, url: s.url }), { headers: { 'Content-Type': 'application/json', 'Set-Cookie': orderCookie(ref) } })
+}

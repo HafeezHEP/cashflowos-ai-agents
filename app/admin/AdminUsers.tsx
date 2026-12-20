@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import Icon from '@/app/_components/Icon'
 import Modal from '@/app/_components/Modal'
 import type { Level, TabDef } from '@/lib/perms'
-import { createUser, resetPassword, setDisabled, updateUser } from './actions'
+import { createUser, makeInviteLink, resetPassword, setDisabled, updateUser } from './actions'
 
 type U = {
   id: number
@@ -27,12 +27,13 @@ function suggestPassword(): string {
 
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never')
 
-export default function AdminUsers({ users, tabs, meId }: { users: U[]; tabs: TabDef[]; meId: number }) {
+export default function AdminUsers({ users, tabs, meId, invited = [] }: { users: U[]; tabs: TabDef[]; meId: number; invited?: number[] }) {
   const router = useRouter()
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<U | 'new' | null>(null)
   const [resetting, setResetting] = useState<U | null>(null)
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
+  const [link, setLink] = useState<{ path: string; name: string } | null>(null)
   const [pending, start] = useTransition()
 
   const shown = useMemo(() => {
@@ -40,8 +41,9 @@ export default function AdminUsers({ users, tabs, meId }: { users: U[]; tabs: Ta
     return s ? users.filter(u => u.username.includes(s) || u.displayName.toLowerCase().includes(s)) : users
   }, [q, users])
 
-  const done = (r: { ok: boolean; message: string }, close?: () => void) => {
+  const done = (r: { ok: boolean; message: string; link?: string }, close?: () => void, name?: string) => {
     setToast({ ok: r.ok, text: r.message })
+    if (r.ok && r.link) setLink({ path: r.link, name: name ?? '' })
     if (r.ok) {
       close?.()
       router.refresh()
@@ -105,6 +107,8 @@ export default function AdminUsers({ users, tabs, meId }: { users: U[]; tabs: Ta
               <td data-label="Status">
                 {u.disabled ? (
                   <span className="pill rejected">Switched off</span>
+                ) : u.mustChangePassword && invited.includes(u.id) ? (
+                  <span className="pill pending">Invite not used yet</span>
                 ) : u.mustChangePassword ? (
                   <span className="pill pending">Needs new password</span>
                 ) : (
@@ -115,6 +119,16 @@ export default function AdminUsers({ users, tabs, meId }: { users: U[]; tabs: Ta
                 <span className="row-actions">
                   <button className="btn ghost sm" onClick={() => setEditing(u)}><Icon name="edit" size={14} /> Edit</button>
                   <button className="btn ghost sm" onClick={() => setResetting(u)}>Reset password</button>
+                  {!u.disabled ? (
+                    <button
+                      className="btn ghost sm"
+                      disabled={pending}
+                      title="A one-time link where they choose their own password"
+                      onClick={() => start(async () => done(await makeInviteLink(u.id), undefined, u.displayName))}
+                    >
+                      Invite link
+                    </button>
+                  ) : null}
                   {u.id !== meId ? (
                     <button
                       className={`btn sm ${u.disabled ? 'ghost' : 'danger'}`}
@@ -142,6 +156,7 @@ export default function AdminUsers({ users, tabs, meId }: { users: U[]; tabs: Ta
           onDone={done}
         />
       ) : null}
+      {link ? <InviteLink path={link.path} name={link.name} onClose={() => setLink(null)} /> : null}
       {resetting ? <ResetForm user={resetting} onClose={() => setResetting(null)} onDone={done} /> : null}
     </div>
   )
@@ -153,8 +168,9 @@ function UserForm({
   user: U | null
   tabs: TabDef[]
   onClose: () => void
-  onDone: (r: { ok: boolean; message: string }, close?: () => void) => void
+  onDone: (r: { ok: boolean; message: string; link?: string }, close?: () => void, name?: string) => void
 }) {
+  const [invite, setInvite] = useState(true)
   const [username, setUsername] = useState(user?.username ?? '')
   const [displayName, setDisplayName] = useState(user?.displayName ?? '')
   const [password, setPassword] = useState(user ? '' : suggestPassword())
@@ -172,9 +188,9 @@ function UserForm({
     start(async () => {
       const r = user
         ? await updateUser(user.id, { displayName, isAdmin, perms })
-        : await createUser({ username, displayName, password, isAdmin, perms })
+        : await createUser({ username, displayName, password, isAdmin, perms, invite })
       if (!r.ok) setErr(r.message)
-      onDone(r, r.ok ? onClose : undefined)
+      onDone(r, r.ok ? onClose : undefined, displayName || username)
     })
   }
 
@@ -197,6 +213,19 @@ function UserForm({
           />
         </label>
         {!user ? (
+          <div className="field">
+            <span>How they get in</span>
+            <label className="check">
+              <input type="radio" name="how" checked={invite} onChange={() => setInvite(true)} />
+              <span><b>Invite link</b> — you send them a link; they choose their own password. Works once, for 7 days.</span>
+            </label>
+            <label className="check">
+              <input type="radio" name="how" checked={!invite} onChange={() => setInvite(false)} />
+              <span><b>Temporary password</b> — you tell them a password; they change it at first sign-in.</span>
+            </label>
+          </div>
+        ) : null}
+        {!user && !invite ? (
           <label className="field">
             <span>Temporary password (they change it at first sign-in)</span>
             <span className="inline">
@@ -220,6 +249,7 @@ function UserForm({
                 <button type="button" className="linkbtn" onClick={() => setAll('none')}>None</button>
                 <button type="button" className="linkbtn" onClick={() => setAll('view')}>View</button>
                 <button type="button" className="linkbtn" onClick={() => setAll('edit')}>Edit</button>
+                <button type="button" className="linkbtn" onClick={() => setPerms({ legere: 'edit' })} title="Only the Légère Wear tab, with edit">Légère Wear only</button>
               </span>
             </div>
             {tabs.map(t => {
@@ -252,7 +282,7 @@ function UserForm({
         {err ? <p className="login-error">{err}</p> : null}
         <div className="btnrow end">
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
-          <button className="btn" disabled={pending || (!user && (!username || !password))}>{pending ? 'Saving…' : user ? 'Save' : 'Create user'}</button>
+          <button className="btn" disabled={pending || (!user && (!username || (!invite && !password)))}>{pending ? 'Saving…' : user ? 'Save' : invite ? 'Create and make link' : 'Create user'}</button>
         </div>
       </form>
     </Modal>
@@ -296,6 +326,41 @@ function ResetForm({
           <button className="btn" disabled={pending}>{pending ? 'Saving…' : 'Reset password'}</button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+// The finished invite link, with a ready-made message (English + Indonesian) to send.
+function InviteLink({ path, name, onClose }: { path: string; name: string; onClose: () => void }) {
+  const url = typeof window !== 'undefined' ? window.location.origin + path : path
+  const first = (name || '').split(' ')[0] || 'there'
+  const message =
+    `Hi ${first}! Here is your link to the High End Point dashboard. Open it and choose your own password (it works once, within 7 days):\n${url}\n\n` +
+    `Halo ${first}! Ini tautan untuk dashboard High End Point. Buka dan buat kata sandi Anda sendiri (hanya sekali pakai, berlaku 7 hari):\n${url}`
+  const [copied, setCopied] = useState('')
+  const copy = async (text: string, what: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(what) } catch { setCopied('') }
+  }
+  return (
+    <Modal title={name ? `Invite link for ${name}` : 'Invite link'} onClose={onClose}>
+      <div className="form-grid">
+        <p className="muted">Send this to them yourself (WhatsApp is easiest). It works once, for 7 days. If it gets lost, press <b>Invite link</b> again for a new one — the old link stops working.</p>
+        <label className="field">
+          <span>Link</span>
+          <span className="inline">
+            <input className="login-input" value={url} readOnly onFocus={e => e.currentTarget.select()} />
+            <button type="button" className="btn ghost sm" onClick={() => copy(url, 'link')}>{copied === 'link' ? 'Copied ✓' : 'Copy'}</button>
+          </span>
+        </label>
+        <label className="field">
+          <span>Message to send</span>
+          <textarea className="login-input" rows={7} value={message} readOnly onFocus={e => e.currentTarget.select()} />
+        </label>
+        <div className="btnrow end">
+          <button type="button" className="btn ghost" onClick={() => copy(message, 'msg')}>{copied === 'msg' ? 'Message copied ✓' : 'Copy message'}</button>
+          <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+        </div>
+      </div>
     </Modal>
   )
 }
