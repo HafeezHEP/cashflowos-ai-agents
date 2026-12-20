@@ -24,6 +24,8 @@ export async function POST(req: Request) {
   const name = String(b.name ?? '').replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 100)
   const email = String(b.email ?? '').trim().toLowerCase()
   const phone = String(b.phone ?? '').trim()
+  // Ticked "email me tips and new products" (PDPA: only with this consent).
+  const marketingOk = b.marketing === true
   if (!name) return bad(400, t.err_name)
   if (!isEmail(email)) return bad(400, t.err_email)
 
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
   const { data: order, error } = await supabase.from('records').insert({
     category: 'shop_order', title: p.title, status: 'pending', amount: p.price,
     due_date: new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10),
-    meta: { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone: phone || undefined, lang, business: 'digital' },
+    meta: { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone: phone || undefined, lang, business: 'digital', marketing_ok: marketingOk || undefined },
   }).select('id').single()
   if (error || !order) return bad(500, t.err_generic)
 
@@ -57,7 +59,7 @@ export async function POST(req: Request) {
       await supabase.from('records').update({ status: 'failed' }).eq('id', order.id)
       return bad(502, t.err_generic)
     }
-    await supabase.from('records').update({ meta: { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone, lang, business: 'digital', bill_code: billCode } }).eq('id', order.id)
+    await supabase.from('records').update({ meta: { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone, lang, business: 'digital', marketing_ok: marketingOk || undefined, bill_code: billCode } }).eq('id', order.id)
     url = payUrl(billCode)
   }
 
