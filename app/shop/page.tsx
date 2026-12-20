@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function ShopHome() {
   const [{ lang, t, pre }, products] = await Promise.all([shopCtx(), liveProducts()])
-  const top = products.slice(0, 6)
+  const freebie = products.find(p => p.price <= 0)
+  const top = products.filter(p => p !== freebie).slice(0, 6)
   return (
     <>
       <section className="s-hero">
@@ -33,6 +34,36 @@ export default async function ShopHome() {
         ) : (
           <p className="s-empty">{t.empty}</p>
         )}
+      </section>
+
+      {freebie && (
+        <section className="s-wrap s-sec">
+          <Link href={`${pre}/p/${freebie.slug}`} className="s-free">
+            {freebie.coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={freebie.coverUrl} alt="" aria-hidden="true" />
+            )}
+            <div>
+              <p className="s-kicker">{t.free_kicker}</p>
+              <h2>{t.free_title}</h2>
+              <p className="s-muted">{t.free_sub}</p>
+              <span className="s-btn s-btn-gold">{t.free_cta} →</span>
+            </div>
+          </Link>
+        </section>
+      )}
+
+      <section className="s-wrap s-sec">
+        <div className="s-founder">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/hep-mark.png" alt="" aria-hidden="true" />
+          <div>
+            <h2>{t.founder_title}</h2>
+            <p>{t.founder_p1}</p>
+            <p>{t.founder_p2}</p>
+            <p className="s-muted">— {t.founder_sign}</p>
+          </div>
+        </div>
       </section>
 
       <section id="why" className="s-band">

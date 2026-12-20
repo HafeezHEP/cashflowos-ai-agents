@@ -40,7 +40,7 @@ export function BuyForm({ productId, lang, free, ready }: { productId: number; l
   const t = TEXT[lang]
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [f, setF] = useState({ name: '', email: '', phone: '' })
+  const [f, setF] = useState({ name: '', email: '', phone: '', marketing: false })
   if (!ready) {
     return (
       <div className="s-buy">
@@ -59,7 +59,7 @@ export function BuyForm({ productId, lang, free, ready }: { productId: number; l
     try {
       const res = await fetch('/api/shop/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), lang }),
+        body: JSON.stringify({ productId, name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), marketing: f.marketing, lang }),
       })
       const j = await res.json().catch(() => ({}))
       if (res.ok && typeof j.url === 'string') {
@@ -79,6 +79,10 @@ export function BuyForm({ productId, lang, free, ready }: { productId: number; l
       <input className="s-in" placeholder={t.f_email} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} maxLength={200} />
       {!free && <input className="s-in" placeholder={t.f_phone} type="tel" autoComplete="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} maxLength={20} />}
       <p className="s-muted s-small">{t.checkout_note}</p>
+      <label className="s-consent">
+        <input type="checkbox" checked={f.marketing} onChange={e => setF({ ...f, marketing: e.target.checked })} />
+        <span>{t.consent}</span>
+      </label>
       {err && <p className="s-err" role="alert">{err}</p>}
       <button className="s-btn s-btn-gold s-btn-block" disabled={busy}>{busy ? t.paying : free ? t.get_free : t.buy_now}</button>
       {!free && <p className="s-trust">🔒 {t.secure}</p>}
