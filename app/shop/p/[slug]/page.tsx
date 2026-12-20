@@ -4,6 +4,7 @@ import { payReady, productBySlug } from '@/lib/shop'
 import { shopCtx } from '../../ctx'
 import { Cover, kindText, priceText, promoText, shortOf, titleOf } from '../../parts'
 import { BuyForm } from '../../ShopClient'
+import { PixelEvent } from '../../Pixel'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +42,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
           </div>
           {p.promoUntil && <p className="s-promo">{promoText(p.promoUntil, lang)}</p>}
-          <BuyForm productId={p.id} lang={lang} free={free} ready={p.hasFile && (free || payReady())} />
+          <BuyForm productId={p.id} lang={lang} free={free} ready={p.hasFile && (free || payReady())} price={p.price} name={p.title} />
+          <PixelEvent event="ViewContent" data={{ content_ids: [String(p.id)], content_name: p.title, content_type: 'product', value: p.price, currency: 'MYR' }} />
           <ul className="s-ticks">
             <li>⚡ {t.instant}</li>
             {!free && <li>🔒 {t.secure}</li>}

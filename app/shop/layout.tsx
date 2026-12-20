@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { shopCtx } from './ctx'
 import { LangSwitch, VisitBeacon } from './ShopClient'
 import { GlowTracker } from './Hero3D'
+import { MetaPixel } from './Pixel'
 import './shop.css'
 
 export const metadata: Metadata = {
@@ -60,6 +61,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </footer>
       <VisitBeacon />
       <GlowTracker />
+      <MetaPixel />
     </div>
   )
 }

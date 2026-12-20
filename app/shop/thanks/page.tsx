@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { downloadToken, isRef, orderByRef, settleOrder } from '@/lib/shop'
 import { shopCtx } from '../ctx'
 import { AutoRefresh } from '../ShopClient'
+import { PixelEvent } from '../Pixel'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Thank you', robots: { index: false } }
@@ -41,6 +42,7 @@ export default async function Thanks({ searchParams }: { searchParams: Promise<R
             <h1>{t.thanks_paid_t}</h1>
             <p className="s-lead">{order.product}</p>
             <p className="s-muted">{mine ? t.thanks_paid_d : t.thanks_other_device}</p>
+            {mine && <PixelEvent event="Purchase" eventID={order.ref} onceKey={`hep_px_${order.ref}`} data={{ content_ids: [String(order.productId)], content_name: order.product, content_type: 'product', num_items: 1, value: order.amount, currency: 'MYR' }} />}
             {mine && <a className="s-btn s-btn-gold" href={`/api/shop/file?o=${order.ref}&t=${downloadToken(order.ref)}`}>{t.download}</a>}
           </>
         )}

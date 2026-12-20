@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LANG_COOKIE, TEXT, type Lang } from '@/lib/shop-text'
+import { fbqTrack } from './Pixel'
 
 /** EN | BM switch: remembers the choice for a year and redraws the page. */
 export function LangSwitch({ lang }: { lang: Lang }) {
@@ -36,7 +37,7 @@ const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/
 const PHONE_RE = /^[0-9+()\-.\s]{8,20}$/
 
 /** The product page's buy box: name, email, phone → ToyyibPay (or straight to the download for free items). */
-export function BuyForm({ productId, lang, free, ready }: { productId: number; lang: Lang; free: boolean; ready: boolean }) {
+export function BuyForm({ productId, lang, free, ready, price = 0, name = '' }: { productId: number; lang: Lang; free: boolean; ready: boolean; price?: number; name?: string }) {
   const t = TEXT[lang]
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -63,6 +64,7 @@ export function BuyForm({ productId, lang, free, ready }: { productId: number; l
       })
       const j = await res.json().catch(() => ({}))
       if (res.ok && typeof j.url === 'string') {
+        fbqTrack('InitiateCheckout', { content_ids: [String(productId)], content_name: name, content_type: 'product', num_items: 1, value: price, currency: 'MYR' })
         window.location.href = j.url
         return
       }
