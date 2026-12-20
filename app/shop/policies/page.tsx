@@ -3,18 +3,20 @@ import { shopCtx } from '../ctx'
 export const metadata = { title: 'Privacy & refund policy' }
 
 const EN = [
-  ['Who we are', 'HEP Digital is the online shop of High End Point (HEP), Malaysia. We sell digital products: e-books, templates and tools.'],
+  ['Who we are', 'HEP Digital is the online shop of High End Point (HEP), Malaysia. We sell digital products: printable kits, templates, planners and guides.'],
   ['What we collect', 'When you buy or send us a message we keep your name, email and phone number, what you bought and when. We use them only to deliver your purchase, send your receipt and download link, and answer you. We never sell or share them.'],
-  ['Payments', 'Payments are handled by ToyyibPay (FPX online banking and cards). Your bank or card details go straight to ToyyibPay and your bank; we never see or store them.'],
+  ['Email updates', 'Only if you tick the box when you buy or download, we may also email you money tips and news about new products. You can stop these at any time by sending us a message through the form on our home page, and we will remove you from the list.'],
+  ['Payments', 'Payments are handled by ToyyibPay (FPX online banking and DuitNow QR). Your bank details go straight to ToyyibPay and your bank; we never see or store them.'],
   ['Visitor counting', 'We count how many people visit each day. This uses no cookies and no personal data.'],
   ['Delivery', 'Your download is available straight after payment, on screen and by email. The link works for 30 days and up to 20 downloads.'],
   ['Refunds', 'Because digital files are delivered instantly, all sales are final. If a file is faulty or not as described, contact us within 14 days and we will fix it or refund you in full.'],
   ['Your rights', 'You can ask us at any time what we hold about you, or ask us to delete it, by sending a message through the form on our home page.'],
 ]
 const MS = [
-  ['Siapa kami', 'HEP Digital ialah kedai dalam talian High End Point (HEP), Malaysia. Kami menjual produk digital: e-book, templat dan alat.'],
+  ['Siapa kami', 'HEP Digital ialah kedai dalam talian High End Point (HEP), Malaysia. Kami menjual produk digital: kit boleh cetak, templat, perancang dan panduan.'],
   ['Maklumat yang kami simpan', 'Apabila anda membeli atau menghantar mesej, kami menyimpan nama, e-mel dan nombor telefon anda, apa yang dibeli dan bila. Ia hanya digunakan untuk menghantar pembelian, resit dan pautan muat turun, serta menjawab anda. Kami tidak sekali-kali menjual atau berkongsinya.'],
-  ['Pembayaran', 'Pembayaran dikendalikan oleh ToyyibPay (FPX dan kad). Butiran bank atau kad anda terus ke ToyyibPay dan bank anda; kami tidak melihat atau menyimpannya.'],
+  ['E-mel berita', 'Hanya jika anda menanda kotak semasa membeli atau memuat turun, kami mungkin juga menghantar tip duit dan berita produk baharu melalui e-mel. Anda boleh berhenti bila-bila masa dengan menghantar mesej melalui borang di halaman utama kami, dan kami akan keluarkan anda dari senarai.'],
+  ['Pembayaran', 'Pembayaran dikendalikan oleh ToyyibPay (FPX dan DuitNow QR). Butiran bank anda terus ke ToyyibPay dan bank anda; kami tidak melihat atau menyimpannya.'],
   ['Kiraan pelawat', 'Kami mengira bilangan pelawat setiap hari. Ia tidak menggunakan kuki atau data peribadi.'],
   ['Penghantaran', 'Muat turun anda tersedia sejurus selepas bayaran, di skrin dan melalui e-mel. Pautan sah selama 30 hari dan sehingga 20 kali muat turun.'],
   ['Bayaran balik', 'Fail digital dihantar serta-merta, jadi semua jualan adalah muktamad. Jika fail rosak atau tidak seperti yang diterangkan, hubungi kami dalam masa 14 hari dan kami akan membaikinya atau memulangkan wang anda sepenuhnya.'],
