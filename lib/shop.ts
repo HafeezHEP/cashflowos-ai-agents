@@ -54,6 +54,8 @@ export type Product = {
   bullets: string[]
   bulletsMs: string[]
   coverUrl: string | null
+  /** "Look inside" pictures of real pages (public covers bucket). */
+  gallery: string[]
   hasFile: boolean
   fileName: string | null
   live: boolean
@@ -106,6 +108,7 @@ export function toProduct(r: { id: number; title: string; status: string; amount
     bullets: lines(m.bullets),
     bulletsMs: lines(m.bullets_ms).length ? lines(m.bullets_ms) : lines(m.bullets),
     coverUrl: coverUrl(!promo && m.cover_after_path ? m.cover_after_path : m.cover_path),
+    gallery: (Array.isArray(m.gallery) ? m.gallery : []).map(coverUrl).filter((u: string | null): u is string => !!u).slice(0, 12),
     hasFile: typeof m.file_path === 'string' && !!m.file_path,
     fileName: typeof m.file_name === 'string' ? m.file_name : null,
     live: r.status === 'live',
@@ -371,7 +374,7 @@ export async function fulfilOrder(orderId: number, base: string): Promise<boolea
     // A free download is a warm lead: put the person in the Pipeline.
     await supabase.from('records').insert({
       category: 'lead', title: o.name || o.email, status: 'new', amount: 0, notes: `Downloaded the free "${o.product}" from the shop.`,
-      meta: { source: `Website: ${SHOP_SITE_TITLE}`, email: o.email, phone: o.phone || undefined, interest: o.product, business: 'digital', website_id: siteId ?? undefined },
+      meta: { source: `Website: ${SHOP_SITE_TITLE}`, email: o.email, phone: o.phone || undefined, interest: o.product, business: 'digital', website_id: siteId ?? undefined, marketing_ok: meta.marketing_ok === true || undefined },
     })
   }
 
