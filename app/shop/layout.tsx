@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { shopCtx } from './ctx'
 import { LangSwitch, VisitBeacon } from './ShopClient'
+import { GlowTracker } from './Hero3D'
 import './shop.css'
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export const viewport: Viewport = { themeColor: '#0E0F12' }
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const { lang, t, pre } = await shopCtx()
   return (
-    <div className="shop" lang={lang === 'ms' ? 'ms' : 'en'}>
+    <div className="shop shop-v2" lang={lang === 'ms' ? 'ms' : 'en'}>
       <header className="s-top">
         <div className="s-wrap s-top-in">
           <Link href={pre || '/'} className="s-brand">
@@ -58,6 +59,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </div>
       </footer>
       <VisitBeacon />
+      <GlowTracker />
     </div>
   )
 }
