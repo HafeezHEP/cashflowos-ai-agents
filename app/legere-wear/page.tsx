@@ -3,7 +3,7 @@ import { requireTab } from '@/lib/auth'
 import { can } from '@/lib/perms'
 import Stat from '@/app/_components/Stat'
 import { lwRates } from '@/lib/legere-rates'
-import { COLOURS, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
+import { COLOURS, COUNTRY_LIST, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
 import { lwBookings, lwOrders, lwProducts, lwWaitlist } from '@/lib/legere-admin'
 import { xenditReady, xenditTestMode } from '@/lib/xendit'
 import { CopyEmails, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
@@ -48,7 +48,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
           {canEdit && view === 'products' && <LwProductEditor />}
         </div>
       </div>
-      <p className="cap">Women&apos;s sportswear and the studio in Pematangsiantar. Orders from Indonesia are paid to Afrilla&apos;s Xendit and shipped from Indonesia; Malaysia and Singapore are paid to your Xendit and shipped from Malaysia.</p>
+      <p className="cap">Women&apos;s sportswear and the studio in Pematangsiantar. Orders from Indonesia are paid to Afrilla&apos;s Xendit and shipped from Indonesia; Malaysia and all other countries are paid to your Xendit and shipped from Malaysia.</p>
 
       {(['id', 'my'] as const).some(s => !xenditReady(s) || xenditTestMode(s)) && (
         <div className="os-warn">
@@ -186,7 +186,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
         const byCountry = (c: string) => waitlist.filter(w => w.meta.country === c).length
         return <>
           <div className="lwa-filter lwa-sum">
-            <span>🇮🇩 {byCountry('ID')}</span><span>🇲🇾 {byCountry('MY')}</span><span>🇸🇬 {byCountry('SG')}</span><span>Other {waitlist.length - byCountry('ID') - byCountry('MY') - byCountry('SG')}</span>
+            {COUNTRY_LIST.filter(c => c !== 'INTL').map(c => <span key={c}>{FLAG[c]} {byCountry(c)}</span>)}<span>🌍 Other {byCountry('INTL') + byCountry('OTHER')}</span>
             {canEdit && emails.length > 0 && <CopyEmails emails={emails} />}
           </div>
           {wanted.size > 0 && <p className="small">Most wanted: {[...wanted].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} (${n})`).join(' · ')}</p>}

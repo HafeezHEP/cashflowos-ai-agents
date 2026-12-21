@@ -7,7 +7,7 @@ import { deleteLwProduct, lwPhotoSlot, saveLwProduct, setLwBooking, setLwOrder }
 // Buttons and forms on the dashboard's "Légère Wear" page.
 
 type Msg = { ok: boolean; text: string } | null
-const COLOUR_OPTS: [string, string, string][] = [['sage', 'Sage', '#8FA998'], ['peach', 'Peach', '#E8B4A0'], ['mocha', 'Mocha', '#6B4E3D'], ['gold', 'Gold Beige', '#C8A87C'], ['black', 'Black', '#1F1D1B'], ['off', 'Off white', '#F5F1EB'], ['steel', 'Steel', '#7D8A96']]
+const COLOUR_OPTS: [string, string, string][] = [['sage', 'Sage', '#8FA998'], ['peach', 'Peach', '#E8B4A0'], ['mocha', 'Mocha', '#6B4E3D'], ['gold', 'Gold Beige', '#C8A87C'], ['black', 'Black', '#1F1D1B'], ['off', 'Off white (cream)', '#E9E2D6'], ['steel', 'Steel & gold', '#B9B6B0']]
 const KIND_OPTS: [string, string][] = [['set', 'Set (top + leggings)'], ['top', 'Top / bra'], ['bottom', 'Leggings / bottoms'], ['accessory', 'Accessory']]
 const SHAPE_OPTS: [string, string][] = [['set', 'Set'], ['bra', 'Sports bra'], ['leggings', 'Leggings'], ['mat', 'Mat'], ['bottle', 'Bottle'], ['tote', 'Tote bag'], ['gift', 'Gift set']]
 
@@ -117,7 +117,7 @@ export function LwProductEditor({ product }: { product?: EditLw }) {
             <label className="field"><span>Sizes — separated by commas; empty for one size</span>
               <input value={f.sizesText} onChange={e => setF(p => ({ ...p, sizesText: e.target.value }))} placeholder="XS, S, M, L, XL" /></label>
 
-            {f.bundle ? <p className="muted small">Stock: a gift set uses its items’ own stock. Change the numbers on those products instead.</p> : <div className="field"><span>Stock — how many you have in each warehouse</span>
+            {f.bundle ? <p className="muted small lwa-note">Stock: a gift set uses its items’ own stock. Change the numbers on those products instead.</p> : <div className="field"><span>Stock — how many you have in each warehouse</span>
               <div className="lwa-stockwrap">
                 <table className="lwa-stock">
                   <thead><tr><th /><th colSpan={rows.length}>🇮🇩 Indonesia</th><th colSpan={rows.length}>🇲🇾 Malaysia</th></tr>

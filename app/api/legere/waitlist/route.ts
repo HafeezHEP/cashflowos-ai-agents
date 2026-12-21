@@ -3,7 +3,8 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { isEmail } from '@/lib/email'
 import { sendMessage } from '@/lib/telegram'
 import { ipOf, limited } from '@/lib/shop'
-import { asLLang, COUNTRIES, type Country } from '@/lib/legere-text'
+import { asCountry } from '@/lib/legere'
+import { asLLang, COUNTRIES } from '@/lib/legere-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
   const name = clean(b.name, 100)
   const email = clean(b.email, 200).toLowerCase()
   const phone = clean(b.phone, 20)
-  const country: Country = (COUNTRIES as readonly string[]).includes(String(b.country)) ? (b.country as Country) : 'OTHER'
+  // The form's countries, or the shop's (product pages also send AE, SA and INTL).
+  const country = asCountry(b.country) ?? COUNTRIES.find(c => c === b.country) ?? 'OTHER'
   const lang = asLLang(b.lang)
   if (!isEmail(email) || b.consent !== true) return Response.json({ ok: false }, { status: 400 })
   if (phone && !/^[0-9+()\-.\s]{6,20}$/.test(phone)) return Response.json({ ok: false }, { status: 400 })

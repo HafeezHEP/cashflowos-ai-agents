@@ -1,4 +1,4 @@
-.lwa-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 18px; overflow-x: auto; }
+.lwa-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 18px; padding-bottom: 1px; overflow-x: auto; overflow-y: hidden; }
 .lwa-tabs a { padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--ink-soft); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; text-decoration: none; }
 .lwa-tabs a[aria-current='page'] { color: var(--ink); border-color: #8FA998; }
 .lwa-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px; }
@@ -12,6 +12,8 @@
 .lwa-dots i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
 .lwa-modal { max-width: 720px; }
 .lwa-modal input:not([type='checkbox']):not([type='file']), .lwa-modal select, .lwa-modal textarea { font: inherit; }
+.lwa-modal .field > .muted.small { font-weight: 400; line-height: 1.4; }
+.lwa-note { margin: 0 0 14px; }
 .lwa-colours { display: flex; flex-wrap: wrap; gap: 8px; }
 .lwa-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 12px 5px 8px; font-size: 13px; cursor: pointer; }
 .lwa-chip i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
