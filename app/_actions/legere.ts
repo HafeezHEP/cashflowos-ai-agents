@@ -33,7 +33,6 @@ export type LwProductInput = {
   shape: string
   colours: string[]
   sizes: string
-  idr: number
   myr: number
   live: boolean
   comingSoon: boolean
@@ -58,9 +57,7 @@ export async function saveLwProduct(input: LwProductInput): Promise<Res> {
   if (g) return g
   const en = clip(input.name?.en, 80)
   if (!en) return { ok: false, message: 'Give the product an English name.' }
-  const idr = Math.round(Number(input.idr))
   const myr = Math.round(Number(input.myr) * 100) / 100
-  if (!(idr >= 1000 && idr <= 100_000_000)) return { ok: false, message: 'Indonesian price must be at least Rp 1.000.' }
   if (!(myr >= 1 && myr <= 100_000)) return { ok: false, message: 'Malaysian price must be at least RM 1.' }
   const colours = (input.colours || []).filter(c => COLOURS[c]).slice(0, 8)
   if (!colours.length) return { ok: false, message: 'Pick at least one colour.' }
@@ -87,7 +84,7 @@ export async function saveLwProduct(input: LwProductInput): Promise<Res> {
     name, desc,
     kind: (KINDS as readonly string[]).includes(input.kind) ? input.kind : 'accessory',
     shape: SHAPES.includes(input.shape) ? input.shape : 'tote',
-    colours, sizes, idr, myr, image,
+    colours, sizes, myr, image,
     coming_soon: !!input.comingSoon, featured: !!input.featured, sample: !!input.sample, business: 'store',
     stock: { id: cleanStock(input.stock?.id, keys), my: cleanStock(input.stock?.my, keys) },
   }

@@ -2,7 +2,7 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { isEmail } from '@/lib/email'
 import { ipOf, limited } from '@/lib/shop'
 import { lwProducts } from '@/lib/legere-db'
-import { MY_EAST_STATES, MY_STATES, quoteCart, type CartLine } from '@/lib/legere'
+import { MY_EAST_STATES, MY_STATES, needsState, quoteCart, type CartLine } from '@/lib/legere'
 import { asLLang } from '@/lib/legere-text'
 import { createSession, xenditReady, type SessionItem } from '@/lib/xendit'
 import { newLwRef } from '@/lib/legere-orders'
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const a = b.address || {}
   const address = { line1: clean(a.line1, 160), line2: clean(a.line2, 160), city: clean(a.city, 80), state: clean(a.state, 80), postcode: clean(a.postcode, 12), country }
   if (!name || !isEmail(email) || !/^[0-9+()\-.\s]{8,20}$/.test(phoneRaw)) return Response.json({ ok: false, error: 'contact' }, { status: 400 })
-  if (!address.line1 || !address.city || !address.postcode || (country !== 'SG' && !address.state)) return Response.json({ ok: false, error: 'address' }, { status: 400 })
+  if (!address.line1 || !address.city || !address.postcode || (needsState(country) && !address.state)) return Response.json({ ok: false, error: 'address' }, { status: 400 })
   if (country === 'MY' && !MY_STATES.includes(address.state)) return Response.json({ ok: false, error: 'address' }, { status: 400 })
 
   const cart: CartLine[] = Array.isArray(b.cart) ? b.cart.slice(0, 20) : []

@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { requireTab } from '@/lib/auth'
 import { can } from '@/lib/perms'
 import Stat from '@/app/_components/Stat'
-import { COLOURS, FLAG, IDR_TO_MYR, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
+import { lwRates } from '@/lib/legere-rates'
+import { COLOURS, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
 import { lwBookings, lwOrders, lwProducts, lwWaitlist } from '@/lib/legere-admin'
 import { xenditReady, xenditTestMode } from '@/lib/xendit'
 import { CopyEmails, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
@@ -27,11 +28,11 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const view: View = (VIEWS.map(v => v[0]) as string[]).includes(sp.v || '') ? (sp.v as View) : 'orders'
   const side = sp.s === 'id' || sp.s === 'my' ? sp.s : 'all'
-  const [orders, bookings, products, waitlist] = await Promise.all([lwOrders(), lwBookings(), lwProducts(), lwWaitlist()])
+  const [orders, bookings, products, waitlist, rates] = await Promise.all([lwOrders(), lwBookings(), lwProducts(), lwWaitlist(), lwRates()])
 
   const since = Date.now() - 30 * 86_400_000
   const sold = ['paid', 'packed', 'shipped', 'delivered']
-  const rm = (o: { amount: number; meta: Record<string, any> }) => (o.meta.currency === 'IDR' ? o.amount * IDR_TO_MYR : o.amount)
+  const rm = (o: { amount: number; meta: Record<string, any> }) => (o.meta.currency === 'IDR' ? myrFromIdr(o.amount, rates) : o.amount)
   const sales30 = [...orders, ...bookings].filter(o => sold.includes(o.status) && Date.parse(o.meta.paid_at || o.created) >= since)
   const toShip = orders.filter(o => o.status === 'paid' || o.status === 'packed')
   const today = wibToday()

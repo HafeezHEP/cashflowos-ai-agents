@@ -1,5 +1,5 @@
 import 'server-only'
-import { asCountry, COUNTRY_COOKIE, type Country } from './legere'
+import { asCountry, countryFromIp, COUNTRY_COOKIE, type Country } from './legere'
 import { isLegereHost } from '@/app/legere/ctx'
 
 // Small helpers for Légère's API routes.
@@ -10,7 +10,7 @@ export function cookieOf(req: Request, name: string): string | undefined {
   return m ? decodeURIComponent(m[1]) : undefined
 }
 export const countryOf = (req: Request): Country =>
-  asCountry(cookieOf(req, COUNTRY_COOKIE)) ?? asCountry(req.headers.get('x-vercel-ip-country')) ?? 'MY'
+  asCountry(cookieOf(req, COUNTRY_COOKIE)) ?? countryFromIp(req.headers.get('x-vercel-ip-country')) ?? 'MY'
 
 /** Where to send people back to after paying: the brand's own address, or /legere on another host. */
 export function siteBase(req: Request): string {
@@ -23,7 +23,8 @@ export function siteBase(req: Request): string {
 export function e164(phone: string, country: Country): string {
   const d = phone.replace(/[^\d+]/g, '')
   if (d.startsWith('+')) return d
-  const cc = { ID: '62', MY: '60', SG: '65' }[country]
+  const cc = ({ ID: '62', MY: '60', SG: '65', BN: '673', AE: '971', SA: '966' } as Record<string, string>)[country]
+  if (!cc) return '+' + d.replace(/^0+/, '')     // rest of the world: we ask for the country code
   if (d.startsWith(cc)) return '+' + d
   return '+' + cc + d.replace(/^0+/, '')
 }

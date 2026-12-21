@@ -31,7 +31,7 @@ export function LwProductEditor({ product }: { product?: EditLw }) {
   const start = product ?? { ...BLANK, id: 0 }
   const [open, setOpen] = useState(false)
   const [lang, setLang] = useState<'en' | 'ms' | 'id'>('en')
-  const [f, setF] = useState({ ...start, sizesText: start.sizes.join(', '), idrText: start.idr ? String(start.idr) : '', myrText: start.myr ? String(start.myr) : '' })
+  const [f, setF] = useState({ ...start, sizesText: start.sizes.join(', '), myrText: start.myr ? String(start.myr) : '' })
   const [photo, setPhoto] = useState<File | null>(null)
   const [dropPhoto, setDropPhoto] = useState(false)
   const [busy, setBusy] = useState('')
@@ -58,7 +58,7 @@ export function LwProductEditor({ product }: { product?: EditLw }) {
       setBusy('Saving…')
       const r = await saveLwProduct({
         id: product?.id, name: f.name, desc: f.desc, kind: f.kind, shape: f.shape, colours: f.colours, sizes: f.sizesText,
-        idr: Number(f.idrText), myr: Number(f.myrText), live: f.live, comingSoon: f.comingSoon, featured: f.featured, sample: f.sample, stock: f.stock, imagePath,
+        myr: Number(f.myrText), live: f.live, comingSoon: f.comingSoon, featured: f.featured, sample: f.sample, stock: f.stock, imagePath,
       })
       setMsg({ ok: r.ok, text: r.message })
       if (r.ok) { setOpen(false); router.refresh() }
@@ -101,10 +101,9 @@ export function LwProductEditor({ product }: { product?: EditLw }) {
                 <select value={f.kind} onChange={e => setF(p => ({ ...p, kind: e.target.value }))}>{KIND_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               <label className="field"><span>Drawing (used until you add a photo)</span>
                 <select value={f.shape} onChange={e => setF(p => ({ ...p, shape: e.target.value }))}>{SHAPE_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-              <label className="field"><span>Price in Indonesia (Rp)</span>
-                <input inputMode="numeric" value={f.idrText} onChange={e => setF(p => ({ ...p, idrText: e.target.value.replace(/[^\d]/g, '') }))} placeholder="389000" /></label>
-              <label className="field"><span>Price in Malaysia (RM) — Singapore pays this too</span>
-                <input inputMode="decimal" value={f.myrText} onChange={e => setF(p => ({ ...p, myrText: e.target.value.replace(/[^\d.]/g, '') }))} placeholder="129" /></label>
+              <label className="field"><span>Price in RM (all other countries follow it)</span>
+                <input inputMode="decimal" value={f.myrText} onChange={e => setF(p => ({ ...p, myrText: e.target.value.replace(/[^\d.]/g, '') }))} placeholder="129" />
+                <span className="muted small">The Rupiah price follows this at the live exchange rate.</span></label>
             </div>
 
             <div className="field"><span>Colours</span>

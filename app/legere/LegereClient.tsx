@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COUNTRIES, LLANG_COOKIE, LLANGS, LTEXT, type Country as WCountry, type LLang } from '@/lib/legere-text'
-import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
+import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax` }
@@ -303,7 +303,7 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
     if (!f.name.trim()) return setErr(t.err_name)
     if (!EMAIL_RE.test(f.email.trim())) return setErr(t.err_email)
     if (f.phone.replace(/\D/g, '').length < 8) return setErr(t.err_phone)
-    if (!f.line1.trim() || !f.city.trim() || !f.postcode.trim() || (country !== 'SG' && !f.state.trim())) return setErr(t.err_addr)
+    if (!f.line1.trim() || !f.city.trim() || !f.postcode.trim() || (needsState(country) && !f.state.trim())) return setErr(t.err_addr)
     setErr(''); setBusy(true)
     const res = await fetch('/api/legere/checkout', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -349,7 +349,7 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
             <div><span>{t.ship_rates_t}</span><span>{q.shipping ? fmt(q.shipping) : t.free}</span></div>
             {q.freeTote && <div><span>{t.ck_tote}</span><span>{t.free}</span></div>}
             <div className="lw-total"><span>{t.total}</span><span>{fmt(q.total)}</span></div>
-            {country === 'SG' && <p className="lw-small lw-muted">{t.sg_note}</p>}
+            {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note}</p>}
             {q.problems?.length > 0 && <p className="lw-err">{t.ck_problem}</p>}
           </div>
         )}
@@ -376,6 +376,8 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
           </select>
         ) : country === 'ID' ? (
           <input className="lw-in" placeholder={t.f_state} autoComplete="address-level1" value={f.state} onChange={e => setF({ ...f, state: e.target.value })} maxLength={80} />
+        ) : country === 'INTL' ? (
+          <input className="lw-in" placeholder={t.f_country} autoComplete="country-name" value={f.state} onChange={e => setF({ ...f, state: e.target.value })} maxLength={80} />
         ) : null}
         <p className="lw-small lw-muted">{country === 'ID' ? t.ck_methods_id : t.ck_methods_my}{testMode && <> · <b>{t.ck_test}</b></>}</p>
         {!ready && <p className="lw-small lw-muted">{t.ck_not_ready}</p>}

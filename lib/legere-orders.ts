@@ -4,7 +4,8 @@ import { supabase } from './supabase'
 import { sendMessage } from './telegram'
 import { escHtml, isEmail, sendEmail } from './email'
 import { sessionStatus, type Side } from './xendit'
-import { COLOURS, IDR_TO_MYR, fmtIDR, fmtMYR, offerOf, stockKey } from './legere'
+import { lwRates } from './legere-rates'
+import { COLOURS, myrFromIdr, fmtIDR, fmtMYR, offerOf, stockKey } from './legere'
 import { LTEXT, asLLang } from './legere-text'
 
 // Légère Wear: what happens when a payment comes in (shop orders 'LW…' and studio bookings 'LB…').
@@ -65,8 +66,8 @@ export async function fulfilLw(r: Row) {
     }
   }
 
-  // Money: Cash In in RM (Rupiah converted at a rough rate; the real amount stays on the row).
-  const rm = cur === 'IDR' ? Math.round(Number(r.amount) * IDR_TO_MYR * 100) / 100 : Number(r.amount)
+  // Money: Cash In in RM (Rupiah converted at today's rate; the real amount stays on the row).
+  const rm = cur === 'IDR' ? myrFromIdr(Number(r.amount), await lwRates()) : Number(r.amount)
   const what = isOrder ? `order ${m.ref}` : `studio ${offerOf(m.offer)?.key || ''} ${m.ref}`
   const { error } = await supabase.from('records').insert({
     category: 'cash_in', title: `Légère Wear: ${what}`.slice(0, 300), amount: rm, status: 'paid', due_date: day,

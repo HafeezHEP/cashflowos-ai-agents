@@ -4,7 +4,7 @@ import { legereCtx } from '../../ctx'
 import { Cover, Price, ProductCard } from '../../parts'
 import { ProductPicker } from '../../LegereClient'
 import { lwLiveProducts, lwProductBySlug } from '@/lib/legere-db'
-import { SELLER } from '@/lib/legere'
+import { isAbroad, SELLER } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +31,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
             {p.comingSoon && <div className="lw-kicker">{t.coming}</div>}
             <h1 className="lw-h2 lw-pd-n">{p.name[lang]}</h1>
             <Price p={p} country={country} big />
-            {country === 'SG' && <p className="lw-small lw-muted">{t.sg_note}</p>}
+            {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">{t.rates_by}</a></p>}
             <p className="lw-pd-d">{p.desc[lang]}</p>
             <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />
             <p className="lw-small lw-muted">

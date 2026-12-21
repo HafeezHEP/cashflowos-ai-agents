@@ -2,38 +2,55 @@
 // studio's classes. Products are records (category 'lw_product', business 'store');
 // studio bookings are 'lw_booking'. Plain data + small helpers: no server-only imports.
 
-export type Country = 'ID' | 'MY' | 'SG'
-export const COUNTRY_LIST: Country[] = ['ID', 'MY', 'SG']
+/** Countries we sell to. 'INTL' = everywhere else (shipped from Malaysia, shown in US$). */
+export type Country = 'ID' | 'MY' | 'SG' | 'BN' | 'AE' | 'SA' | 'INTL'
+export const COUNTRY_LIST: Country[] = ['ID', 'MY', 'SG', 'BN', 'AE', 'SA', 'INTL']
 export const COUNTRY_COOKIE = 'lw_country'
-export const asCountry = (v: unknown): Country | null => (v === 'ID' || v === 'MY' || v === 'SG' ? v : null)
+export const asCountry = (v: unknown): Country | null => ((COUNTRY_LIST as unknown[]).includes(v) ? (v as Country) : null)
+/** A visitor's country from their IP (two-letter code): one we list, else "rest of the world". */
+export const countryFromIp = (v: string | null | undefined): Country | null =>
+  !v || !/^[A-Z]{2}$/.test(v) ? null : asCountry(v) ?? 'INTL'
+/** Shipped from Malaysia, charged in RM, with the local currency shown as a guide. */
+export const isAbroad = (c: Country) => c !== 'ID' && c !== 'MY'
+/** The address needs a state (MY, ID) or, for the rest of the world, the country's name. */
+export const needsState = (c: Country) => c === 'MY' || c === 'ID' || c === 'INTL'
 
 /** Which side of the partnership sells to a country (and so whose Xendit account is paid). */
-export const SELLER: Record<Country, 'id' | 'my'> = { ID: 'id', MY: 'my', SG: 'my' }
-export const FLAG: Record<Country, string> = { ID: '🇮🇩', MY: '🇲🇾', SG: '🇸🇬' }
-export const CURRENCY: Record<Country, 'IDR' | 'MYR' | 'SGD'> = { ID: 'IDR', MY: 'MYR', SG: 'SGD' }
+export const SELLER: Record<Country, 'id' | 'my'> = { ID: 'id', MY: 'my', SG: 'my', BN: 'my', AE: 'my', SA: 'my', INTL: 'my' }
+export const FLAG: Record<Country, string> = { ID: '🇮🇩', MY: '🇲🇾', SG: '🇸🇬', BN: '🇧🇳', AE: '🇦🇪', SA: '🇸🇦', INTL: '🌍' }
+export type Currency = 'IDR' | 'MYR' | 'SGD' | 'BND' | 'AED' | 'SAR' | 'USD'
+export const CURRENCY: Record<Country, Currency> = { ID: 'IDR', MY: 'MYR', SG: 'SGD', BN: 'BND', AE: 'AED', SA: 'SAR', INTL: 'USD' }
 /** First language for a visitor from each country (they can switch). */
-export const COUNTRY_LANG: Record<Country, 'id' | 'ms' | 'en'> = { ID: 'id', MY: 'ms', SG: 'en' }
+export const COUNTRY_LANG: Record<Country, 'id' | 'ms' | 'en'> = { ID: 'id', MY: 'ms', SG: 'en', BN: 'ms', AE: 'en', SA: 'en', INTL: 'en' }
 
-/** Singapore sees an approximate SGD price; the card is charged in RM. Update now and then. */
-export const MYR_TO_SGD = 0.3
+/** Foreign currency per 1 RM. Live rates replace these (lib/legere-rates.ts); these are the fallback. */
+export type Rates = Partial<Record<Currency, number>>
+export const FALLBACK_RATES: Rates = { IDR: 4400, SGD: 0.31, BND: 0.31, AED: 0.88, SAR: 0.9, USD: 0.24 }
+/** Rupiah price = the RM price at today's rate, to the nearest Rp 1.000. */
+export const idrFromMyr = (myr: number, rates: Rates) => Math.round((myr * (rates.IDR ?? FALLBACK_RATES.IDR!)) / 1000) * 1000
+/** Rupiah back to RM, for the dashboard and the books. */
+export const myrFromIdr = (idr: number, rates: Rates) => Math.round((idr / (rates.IDR ?? FALLBACK_RATES.IDR!)) * 100) / 100
 
 export const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID')
 export const fmtMYR = (n: number) => 'RM ' + (Number.isInteger(n) ? n : n.toFixed(2))
-export const fmtSGD = (n: number) => 'S$ ' + Math.round(n)
+const SYMBOL: Partial<Record<Currency, string>> = { SGD: 'S$ ', BND: 'B$ ', AED: 'AED ', SAR: 'SAR ', USD: 'US$ ' }
+export const fmtForeign = (n: number, cur: Currency) => (SYMBOL[cur] || cur + ' ') + Math.round(n)
 
-/** The price a visitor sees: { main, note } — Singapore gets "≈ S$ 39" with the RM charge as a note. */
-export function priceFor(p: { idr: number; myr: number }, c: Country): { main: string; note?: string } {
+/** The price a visitor sees: { main, note }. Abroad gets "≈ S$ 22" with the RM charge as a note. */
+export function priceFor(p: { idr: number; myr: number }, c: Country, rates: Rates = FALLBACK_RATES): { main: string; note?: string } {
   if (c === 'ID') return { main: fmtIDR(p.idr) }
   if (c === 'MY') return { main: fmtMYR(p.myr) }
-  return { main: '≈ ' + fmtSGD(p.myr * MYR_TO_SGD), note: fmtMYR(p.myr) }
+  const cur = CURRENCY[c]
+  const rate = rates[cur] ?? FALLBACK_RATES[cur] ?? 0
+  return { main: '≈ ' + fmtForeign(p.myr * rate, cur), note: fmtMYR(p.myr) }
 }
 
 // ---- Shipping (flat rates; change here, later from the dashboard) ----------------
 export const SHIPPING = {
-  ID: { fee: 20000, freeOver: 500000, toteOver: 500000 },        // Rupiah, ships from Pematangsiantar
+  ID: { fee: 20000, freeOver: 900000, toteOver: 900000 },        // Rupiah, ships from Pematangsiantar
   MY_WEST: { fee: 8, freeOver: 200 },                             // RM, ships from Malaysia
   MY_EAST: { fee: 15, freeOver: 200 },
-  SG: { fee: 30 },                                                // RM, ships from Malaysia
+  ABROAD: { SG: 30, BN: 35, AE: 70, SA: 70, INTL: 90 } as Record<string, number>, // RM flat, ships from Malaysia
 } as const
 
 // ---- Products ---------------------------------------------------------------------
@@ -131,8 +148,6 @@ export function slotPassed(date: string, slot: string, now = Date.now()): boolea
 }
 
 // ---- Orders ---------------------------------------------------------------------------
-/** Rough rate for showing Indonesian sales in the dashboard's RM totals (the order keeps the real Rupiah). */
-export const IDR_TO_MYR = 0.00028
 export const MY_EAST_STATES = ['Sabah', 'Sarawak', 'Labuan']
 export const MY_STATES = ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Pulau Pinang', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu']
 export const ORDER_STATUSES = ['pending', 'paid', 'packed', 'shipped', 'delivered', 'expired', 'cancelled'] as const
@@ -170,7 +185,7 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
   let freeTote = false
   if (country === 'ID') { shipping = subtotal >= SHIPPING.ID.freeOver ? 0 : SHIPPING.ID.fee; freeTote = subtotal >= SHIPPING.ID.toteOver }
   else if (country === 'MY') { const r = myEast ? SHIPPING.MY_EAST : SHIPPING.MY_WEST; shipping = subtotal >= r.freeOver ? 0 : r.fee }
-  else shipping = SHIPPING.SG.fee
+  else shipping = SHIPPING.ABROAD[country] ?? SHIPPING.ABROAD.INTL
   if (!lines.length) shipping = 0
   const round = (n: number) => (currency === 'IDR' ? Math.round(n) : Math.round(n * 100) / 100)
   return { side, currency, lines, subtotal: round(subtotal), shipping: round(shipping), total: round(subtotal + shipping), freeTote, problems }

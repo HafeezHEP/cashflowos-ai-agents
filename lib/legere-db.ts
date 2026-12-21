@@ -1,13 +1,18 @@
 import 'server-only'
 import { supabase, supabaseConfigured } from './supabase'
-import { toLwProduct, spaceOf, offerOf, type LwProduct, type OfferKey } from './legere'
+import { lwRates } from './legere-rates'
+import { idrFromMyr, toLwProduct, spaceOf, offerOf, type LwProduct, type OfferKey } from './legere'
 
 // Légère Wear's database reads (server only).
 
+/** All products. The Rupiah price always follows the RM price at the live rate (shop, cart and checkout alike). */
 export async function lwProducts(): Promise<LwProduct[]> {
   if (!supabaseConfigured) return []
-  const { data } = await supabase.from('records').select('id,title,status,amount,meta').eq('category', 'lw_product').order('id')
-  return (data || []).map(toLwProduct)
+  const [{ data }, rates] = await Promise.all([
+    supabase.from('records').select('id,title,status,amount,meta').eq('category', 'lw_product').order('id'),
+    lwRates(),
+  ])
+  return (data || []).map(toLwProduct).map(p => ({ ...p, idr: idrFromMyr(p.myr, rates) }))
 }
 export const lwLiveProducts = async () => (await lwProducts()).filter(p => p.status === 'live')
 export async function lwProductBySlug(slug: string): Promise<LwProduct | null> {
