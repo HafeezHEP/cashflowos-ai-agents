@@ -46,6 +46,8 @@ export const COLOURS: Record<string, Colour> = {
   sage: { key: 'sage', hex: '#8FA998', name: { en: 'Sage', ms: 'Sage', id: 'Sage' } },
   peach: { key: 'peach', hex: '#E8B4A0', name: { en: 'Peach', ms: 'Pic', id: 'Peach' } },
   mocha: { key: 'mocha', hex: '#6B4E3D', name: { en: 'Mocha', ms: 'Moka', id: 'Mocha' } },
+  gold: { key: 'gold', hex: '#C8A87C', name: { en: 'Gold Beige', ms: 'Beige Emas', id: 'Gold Beige' } },
+  black: { key: 'black', hex: '#1F1D1B', name: { en: 'Black', ms: 'Hitam', id: 'Hitam' } },
   off: { key: 'off', hex: '#E9E2D6', name: { en: 'Off-white', ms: 'Putih gading', id: 'Off-white' } },
   steel: { key: 'steel', hex: '#B9B6B0', name: { en: 'Steel & gold', ms: 'Keluli & emas', id: 'Steel & gold' } },
 }
