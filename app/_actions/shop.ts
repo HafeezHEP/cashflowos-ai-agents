@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { supabase } from '@/lib/supabase'
 import { assertTab, Forbidden } from '@/lib/auth'
 import { isEmail, sendEmail } from '@/lib/email'
-import { COVERS_BUCKET, downloadUrl, FILES_BUCKET, KINDS, orderByRef, receiptEmail, shopBase } from '@/lib/shop'
+import { COVERS_BUCKET, downloadUrl, FILES_BUCKET, KINDS, orderByRef, receiptEmail, shopBase, SHOP_REPLY_TO } from '@/lib/shop'
 
 // The dashboard's "Online Shop" page: add / edit / remove products, upload their
 // cover and file, and re-send a buyer's download email.
@@ -172,6 +172,6 @@ export async function resendDownload(ref: string): Promise<Res> {
   const fresh = { ...o.meta, paid_at: new Date().toISOString(), downloads: 0 }
   await supabase.from('records').update({ meta: fresh }).eq('id', o.id)
   const mail = receiptEmail(o, downloadUrl(base, o.ref))
-  const r = await sendEmail(o.email, mail.subject, mail.html, mail.text)
+  const r = await sendEmail(o.email, mail.subject, mail.html, mail.text, { replyTo: SHOP_REPLY_TO })
   return r.ok ? { ok: true, message: `Download link sent again to ${o.email} (good for another 30 days).` } : { ok: false, message: r.skipped ? 'Email is not set up.' : 'Could not send the email. Try again.' }
 }

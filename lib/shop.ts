@@ -26,6 +26,8 @@ export const COVERS_BUCKET = 'shop-covers'
 export const DOWNLOAD_DAYS = 30
 export const MAX_DOWNLOADS = 20
 export const SHOP_SITE_TITLE = 'HEP Digital Shop'
+// Customers who reply to a shop email reach this inbox (Resend inbox on highendpoint.com).
+export const SHOP_REPLY_TO = process.env.EMAIL_REPLY_TO?.trim() || 'hello@highendpoint.com'
 
 export type Lang = 'en' | 'ms'
 export const KINDS = ['ebook', 'template', 'tool', 'bundle'] as const
@@ -397,7 +399,7 @@ export async function fulfilOrder(orderId: number, base: string): Promise<boolea
 
   if (isEmail(o.email)) {
     const mail = receiptEmail(o, downloadUrl(base, o.ref))
-    await sendEmail(o.email, mail.subject, mail.html, mail.text).catch(() => undefined)
+    await sendEmail(o.email, mail.subject, mail.html, mail.text, { replyTo: SHOP_REPLY_TO }).catch(() => undefined)
   }
   return true
 }
