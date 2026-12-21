@@ -1,7 +1,7 @@
 import 'server-only'
 import { supabase, supabaseConfigured } from './supabase'
 import { lwRates } from './legere-rates'
-import { idrFromMyr, toLwProduct, spaceOf, offerOf, type LwProduct, type OfferKey } from './legere'
+import { idrFromMyr, toLwProduct, withBundleStock, spaceOf, offerOf, type LwProduct, type OfferKey } from './legere'
 
 // Légère Wear's database reads (server only).
 
@@ -12,7 +12,7 @@ export async function lwProducts(): Promise<LwProduct[]> {
     supabase.from('records').select('id,title,status,amount,meta').eq('category', 'lw_product').order('id'),
     lwRates(),
   ])
-  return (data || []).map(toLwProduct).map(p => ({ ...p, idr: idrFromMyr(p.myr, rates) }))
+  return withBundleStock((data || []).map(toLwProduct)).map(p => ({ ...p, idr: idrFromMyr(p.myr, rates) }))
 }
 export const lwLiveProducts = async () => (await lwProducts()).filter(p => p.status === 'live')
 export async function lwProductBySlug(slug: string): Promise<LwProduct | null> {

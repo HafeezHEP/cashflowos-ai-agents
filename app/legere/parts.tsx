@@ -53,6 +53,23 @@ export function Cover({ shape, colour, label }: { shape: Shape; colour: string; 
           <text x="150" y="226" textAnchor="middle" fontSize="9" letterSpacing="2" fill={GOLD} fontFamily="Georgia, serif">House of REVA</text>
         </g>
       )}
+      {shape === 'gift' && (
+        <g>
+          <rect x="172" y="92" width="58" height="150" rx="20" fill={COLOURS.steel.hex} />
+          <rect x="182" y="70" width="38" height="26" rx="6" fill={GOLD} />
+          <rect x="193" y="59" width="16" height="14" rx="5" fill={GOLD} />
+          <text x="201" y="172" textAnchor="middle" fontSize="8" letterSpacing="1.5" fill="#fff" fontFamily="Georgia, serif">LÉGÈRE</text>
+          <path d="M62 196 C 60 146, 88 122, 116 122 C 146 122, 162 148, 160 196 Z" fill={c} />
+          <path d="M116 122 C 146 122, 162 148, 160 196 L 126 196 C 128 166, 126 140, 116 122 Z" fill="#fff" opacity=".35" />
+          <path d="M62 192 C 90 184, 116 186, 128 196 C 104 200, 70 206, 38 214 C 36 204, 46 196, 62 192 Z" fill={c} />
+          <path d="M62 192 C 90 184, 116 186, 128 196 C 104 200, 70 206, 38 214 C 36 204, 46 196, 62 192 Z" fill="#000" opacity=".12" />
+          <circle cx="116" cy="122" r="4" fill={GOLD} />
+          <rect x="56" y="232" width="176" height="54" rx="10" fill={COLOURS.peach.hex} />
+          <ellipse cx="232" cy="259" rx="20" ry="27" fill={COLOURS.peach.hex} />
+          <ellipse cx="232" cy="259" rx="12" ry="17" fill="#fff" opacity=".35" />
+          <rect x="126" y="232" width="20" height="54" fill={GOLD} opacity=".9" />
+        </g>
+      )}
     </svg>
   )
 }

@@ -56,7 +56,7 @@ export const SHIPPING = {
 // ---- Products ---------------------------------------------------------------------
 export const KINDS = ['set', 'top', 'bottom', 'accessory'] as const
 export type Kind = (typeof KINDS)[number]
-export type Shape = 'set' | 'bra' | 'leggings' | 'mat' | 'bottle' | 'tote'
+export type Shape = 'set' | 'bra' | 'leggings' | 'mat' | 'bottle' | 'tote' | 'gift'
 export type Colour = { key: string; hex: string; name: { en: string; ms: string; id: string } }
 
 export const COLOURS: Record<string, Colour> = {
@@ -87,6 +87,8 @@ export type LwProduct = {
   sample: boolean
   image?: string              // a real photo later; drawn cover until then
   stock: { id: Record<string, number>; my: Record<string, number> } // "colour|size" → count
+  /** A gift set: one of each of these leaves the shelf. No colour = the colour the buyer picked. */
+  bundle?: { id: number; colour?: string }[]
 }
 
 const l3 = (v: any, fb = ''): L3 => ({ en: String(v?.en ?? fb), ms: String(v?.ms ?? v?.en ?? fb), id: String(v?.id ?? v?.en ?? fb) })
@@ -100,7 +102,7 @@ export function toLwProduct(r: { id: number; title: string; status: string; amou
     name: l3(m.name, r.title),
     desc: l3(m.desc),
     kind: (KINDS as readonly string[]).includes(m.kind) ? m.kind : 'accessory',
-    shape: (['set', 'bra', 'leggings', 'mat', 'bottle', 'tote'] as const).includes(m.shape) ? m.shape : 'tote',
+    shape: (['set', 'bra', 'leggings', 'mat', 'bottle', 'tote', 'gift'] as const).includes(m.shape) ? m.shape : 'tote',
     colours: Array.isArray(m.colours) ? m.colours.filter((c: string) => COLOURS[c]) : [],
     sizes: Array.isArray(m.sizes) ? m.sizes.map(String) : [],
     idr: Number(m.idr) || 0,
@@ -110,7 +112,21 @@ export function toLwProduct(r: { id: number; title: string; status: string; amou
     sample: !!m.sample,
     image: typeof m.image === 'string' ? m.image : undefined,
     stock: { id: m.stock?.id || {}, my: m.stock?.my || {} },
+    bundle: Array.isArray(m.bundle) && m.bundle.length ? m.bundle.map((b: any) => ({ id: Number(b.id), colour: b.colour ? String(b.colour) : undefined })) : undefined,
   }
+}
+
+/** What one piece takes off the shelf: itself, or each item in a gift set. */
+export type StockPart = { id: number; key: string }
+export const stockParts = (p: LwProduct, colour: string, size: string): StockPart[] =>
+  p.bundle ? p.bundle.map(b => ({ id: b.id, key: stockKey(b.colour ?? colour, '') })) : [{ id: p.id, key: stockKey(colour, size) }]
+
+/** Gift sets keep no stock of their own: as many as their scarcest item allows. */
+export function withBundleStock(products: LwProduct[]): LwProduct[] {
+  const left = (side: 'id' | 'my', x: StockPart) => Number(products.find(p => p.id === x.id)?.stock[side]?.[x.key] ?? 0)
+  const count = (p: LwProduct, side: 'id' | 'my') =>
+    Object.fromEntries(p.colours.map(c => [stockKey(c, ''), Math.min(...stockParts(p, c, '').map(x => left(side, x)))]))
+  return products.map(p => (p.bundle ? { ...p, stock: { id: count(p, 'id'), my: count(p, 'my') } } : p))
 }
 
 // ---- Studio (Pematangsiantar, times in WIB = UTC+7) ---------------------------------
@@ -154,11 +170,14 @@ export const ORDER_STATUSES = ['pending', 'paid', 'packed', 'shipped', 'delivere
 export type CartLine = { id: number; colour: string; size: string; qty: number }
 export const CART_KEY = 'lw_cart'
 export const stockKey = (colour: string, size: string) => `${colour || '-'}|${size || '-'}`
+/** The shelf places an order line used (gift sets remember theirs on the order). */
+export const lineParts = (l: { id: number; colour: string; size: string; parts?: StockPart[] }): StockPart[] =>
+  Array.isArray(l.parts) && l.parts.length ? l.parts : [{ id: l.id, key: stockKey(l.colour, l.size) }]
 export const isRefLW = (s: unknown): s is string => typeof s === 'string' && /^L[WB][A-Z0-9]{10}$/.test(s)
 
 export type Quote = {
   side: 'id' | 'my'; currency: 'IDR' | 'MYR'
-  lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number }[]
+  lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number; parts?: StockPart[] }[]
   subtotal: number; shipping: number; total: number; freeTote: boolean; problems: string[]
 }
 
@@ -168,6 +187,7 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
   const currency = side === 'id' ? 'IDR' : 'MYR'
   const problems: string[] = []
   const lines: Quote['lines'] = []
+  const taken: Record<string, number> = {} // already in this bag, so a cap and a gift set can't share the last cap
   for (const c of cart.slice(0, 20)) {
     const p = products.find(x => x.id === c.id && x.status === 'live')
     const qty = Math.max(1, Math.min(10, Math.floor(Number(c.qty) || 1)))
@@ -175,10 +195,13 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
     if (p.comingSoon) { problems.push(`soon:${p.slug}`); continue }
     if (p.colours.length && !p.colours.includes(c.colour)) { problems.push(`option:${p.slug}`); continue }
     if (p.sizes.length && !p.sizes.includes(c.size)) { problems.push(`option:${p.slug}`); continue }
-    const have = Number(p.stock[side]?.[stockKey(c.colour, c.size)] ?? 0)
-    if (have < qty) { problems.push(`stock:${p.slug}`); continue }
+    const parts = stockParts(p, c.colour, c.size)
+    const slot = (x: StockPart) => `${x.id}|${x.key}`
+    const left = (x: StockPart) => Number(products.find(y => y.id === x.id)?.stock[side]?.[x.key] ?? 0) - (taken[slot(x)] || 0)
+    if (parts.some(x => left(x) < qty)) { problems.push(`stock:${p.slug}`); continue }
+    for (const x of parts) taken[slot(x)] = (taken[slot(x)] || 0) + qty
     const unit = side === 'id' ? p.idr : p.myr
-    lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty })
+    lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty, parts: p.bundle ? parts : undefined })
   }
   const subtotal = lines.reduce((s, l) => s + l.total, 0)
   let shipping = 0

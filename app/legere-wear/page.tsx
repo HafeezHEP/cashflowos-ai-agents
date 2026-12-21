@@ -105,7 +105,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
         <div className="os-grid">
           {products.map(p => {
             const sum = (s: Record<string, number>) => Object.values(s).reduce((a, n) => a + (Number(n) || 0), 0)
-            const edit: EditLw = { id: p.id, name: p.name, desc: p.desc, kind: p.kind, shape: p.shape, colours: p.colours, sizes: p.sizes, idr: p.idr, myr: p.myr, live: p.status === 'live', comingSoon: p.comingSoon, featured: p.featured, sample: p.sample, image: p.image ?? null, stock: p.stock }
+            const edit: EditLw = { id: p.id, name: p.name, desc: p.desc, kind: p.kind, shape: p.shape, colours: p.colours, sizes: p.sizes, idr: p.idr, myr: p.myr, live: p.status === 'live', comingSoon: p.comingSoon, featured: p.featured, sample: p.sample, image: p.image ?? null, stock: p.stock, bundle: !!p.bundle }
             return (
               <div key={p.id} className="os-card">
                 {p.image
@@ -121,7 +121,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
                   <strong className="os-title">{p.name.en}</strong>
                   <span className="os-price">{fmtIDR(p.idr)} · {fmtMYR(p.myr)}</span>
                   <span className="lwa-dots">{p.colours.map(c => <i key={c} title={COLOURS[c]?.name.en} style={{ background: COLOURS[c]?.hex }} />)} <span className="muted small">{p.sizes.join(' ') || 'One size'}</span></span>
-                  <span className="muted small">Stock: 🇮🇩 {sum(p.stock.id)} · 🇲🇾 {sum(p.stock.my)}</span>
+                  <span className="muted small">{p.bundle ? 'Stock: uses its items’ own stock' : <>Stock: 🇮🇩 {sum(p.stock.id)} · 🇲🇾 {sum(p.stock.my)}</>}</span>
                   <div className="os-actions">
                     {canEdit && <LwProductEditor product={edit} />}
                     {p.status === 'live' && <a className="linkbtn" href={`/legere/shop/${p.slug}`} target="_blank" rel="noreferrer">View ↗</a>}

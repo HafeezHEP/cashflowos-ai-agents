@@ -5,7 +5,7 @@ import { sendMessage } from './telegram'
 import { escHtml, isEmail, sendEmail } from './email'
 import { sessionStatus, type Side } from './xendit'
 import { lwRates } from './legere-rates'
-import { COLOURS, myrFromIdr, fmtIDR, fmtMYR, offerOf, stockKey } from './legere'
+import { COLOURS, myrFromIdr, fmtIDR, fmtMYR, offerOf, lineParts } from './legere'
 import { LTEXT, asLLang } from './legere-text'
 
 // Légère Wear: what happens when a payment comes in (shop orders 'LW…' and studio bookings 'LB…').
@@ -56,13 +56,12 @@ export async function fulfilLw(r: Row) {
 
   // Stock out of the seller's warehouse.
   if (isOrder) {
-    for (const l of m.lines || []) {
-      const { data: p } = await supabase.from('records').select('meta').eq('id', l.id).maybeSingle()
+    for (const l of m.lines || []) for (const { id, key: k } of lineParts(l)) {
+      const { data: p } = await supabase.from('records').select('meta').eq('id', id).maybeSingle()
       if (!p) continue
       const stock = { id: {}, my: {}, ...(p.meta?.stock || {}) }
-      const k = stockKey(l.colour, l.size)
       stock[m.side] = { ...(stock[m.side] || {}), [k]: Math.max(0, Number(stock[m.side]?.[k] ?? 0) - Number(l.qty)) }
-      await supabase.from('records').update({ meta: { ...p.meta, stock } }).eq('id', l.id)
+      await supabase.from('records').update({ meta: { ...p.meta, stock } }).eq('id', id)
     }
   }
 

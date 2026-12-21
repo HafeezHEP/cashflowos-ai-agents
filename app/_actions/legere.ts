@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { supabase } from '@/lib/supabase'
 import { assertTab, Forbidden } from '@/lib/auth'
 import { COVERS_BUCKET, coverUrl } from '@/lib/shop'
-import { COLOURS, KINDS, ORDER_STATUSES, stockKey } from '@/lib/legere'
+import { COLOURS, KINDS, ORDER_STATUSES, lineParts, stockKey } from '@/lib/legere'
 import { fulfilLw, payableByRef, shippedEmail } from '@/lib/legere-orders'
 
 // The dashboard's "Légère Wear" page: products and stock, orders (pack → ship →
@@ -22,7 +22,7 @@ async function guard(): Promise<Res | null> {
 }
 const clip = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max)
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'product'
-const SHAPES = ['set', 'bra', 'leggings', 'mat', 'bottle', 'tote']
+const SHAPES = ['set', 'bra', 'leggings', 'mat', 'bottle', 'tote', 'gift']
 const COVER_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 
 export type LwProductInput = {
@@ -86,7 +86,8 @@ export async function saveLwProduct(input: LwProductInput): Promise<Res> {
     shape: SHAPES.includes(input.shape) ? input.shape : 'tote',
     colours, sizes, myr, image,
     coming_soon: !!input.comingSoon, featured: !!input.featured, sample: !!input.sample, business: 'store',
-    stock: { id: cleanStock(input.stock?.id, keys), my: cleanStock(input.stock?.my, keys) },
+    // A gift set keeps no stock of its own: it uses its items' stock.
+    stock: existing.bundle ? { id: {}, my: {} } : { id: cleanStock(input.stock?.id, keys), my: cleanStock(input.stock?.my, keys) },
   }
   const fields = { title: en, status: input.live ? 'live' : 'hidden', amount: myr, meta }
   const { error } = input.id
@@ -141,15 +142,14 @@ export async function setLwOrder(id: number, status: string, ship?: { tracking: 
     m.cancelled_at = new Date().toISOString()
     // A sold order going back: put its pieces back on the shelf it came from.
     if (sold.includes(r.status) && !m.restocked) {
-      for (const l of m.lines || []) {
-        const { data: p } = await supabase.from('records').select('meta').eq('id', l.id).single()
+      for (const l of m.lines || []) for (const { id: pid, key: k } of lineParts(l)) {
+        const { data: p } = await supabase.from('records').select('meta').eq('id', pid).single()
         if (!p) continue
         const pm = p.meta || {}
         const side = m.side === 'id' ? 'id' : 'my'
-        const k = stockKey(l.colour, l.size)
         const stock = { id: { ...(pm.stock?.id || {}) }, my: { ...(pm.stock?.my || {}) } }
         stock[side][k] = (Number(stock[side][k]) || 0) + Number(l.qty || 0)
-        await supabase.from('records').update({ meta: { ...pm, stock } }).eq('id', l.id)
+        await supabase.from('records').update({ meta: { ...pm, stock } }).eq('id', pid)
       }
       m.restocked = true
     }

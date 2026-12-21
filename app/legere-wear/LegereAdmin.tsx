@@ -7,9 +7,9 @@ import { deleteLwProduct, lwPhotoSlot, saveLwProduct, setLwBooking, setLwOrder }
 // Buttons and forms on the dashboard's "Légère Wear" page.
 
 type Msg = { ok: boolean; text: string } | null
-const COLOUR_OPTS: [string, string, string][] = [['sage', 'Sage', '#8FA998'], ['peach', 'Peach', '#E8B4A0'], ['mocha', 'Mocha', '#6B4E3D'], ['off', 'Off white', '#F5F1EB'], ['steel', 'Steel', '#7D8A96']]
+const COLOUR_OPTS: [string, string, string][] = [['sage', 'Sage', '#8FA998'], ['peach', 'Peach', '#E8B4A0'], ['mocha', 'Mocha', '#6B4E3D'], ['gold', 'Gold Beige', '#C8A87C'], ['black', 'Black', '#1F1D1B'], ['off', 'Off white', '#F5F1EB'], ['steel', 'Steel', '#7D8A96']]
 const KIND_OPTS: [string, string][] = [['set', 'Set (top + leggings)'], ['top', 'Top / bra'], ['bottom', 'Leggings / bottoms'], ['accessory', 'Accessory']]
-const SHAPE_OPTS: [string, string][] = [['set', 'Set'], ['bra', 'Sports bra'], ['leggings', 'Leggings'], ['mat', 'Mat'], ['bottle', 'Bottle'], ['tote', 'Tote bag']]
+const SHAPE_OPTS: [string, string][] = [['set', 'Set'], ['bra', 'Sports bra'], ['leggings', 'Leggings'], ['mat', 'Mat'], ['bottle', 'Bottle'], ['tote', 'Tote bag'], ['gift', 'Gift set']]
 
 export type EditLw = {
   id: number
@@ -19,6 +19,7 @@ export type EditLw = {
   idr: number; myr: number; live: boolean; comingSoon: boolean; featured: boolean; sample: boolean
   image: string | null
   stock: { id: Record<string, number>; my: Record<string, number> }
+  bundle?: boolean
 }
 const BLANK: Omit<EditLw, 'id'> = {
   name: { en: '', ms: '', id: '' }, desc: { en: '', ms: '', id: '' }, kind: 'set', shape: 'set', colours: ['sage'], sizes: ['XS', 'S', 'M', 'L', 'XL'],
@@ -116,7 +117,7 @@ export function LwProductEditor({ product }: { product?: EditLw }) {
             <label className="field"><span>Sizes — separated by commas; empty for one size</span>
               <input value={f.sizesText} onChange={e => setF(p => ({ ...p, sizesText: e.target.value }))} placeholder="XS, S, M, L, XL" /></label>
 
-            <div className="field"><span>Stock — how many you have in each warehouse</span>
+            {f.bundle ? <p className="muted small">Stock: a gift set uses its items’ own stock. Change the numbers on those products instead.</p> : <div className="field"><span>Stock — how many you have in each warehouse</span>
               <div className="lwa-stockwrap">
                 <table className="lwa-stock">
                   <thead><tr><th /><th colSpan={rows.length}>🇮🇩 Indonesia</th><th colSpan={rows.length}>🇲🇾 Malaysia</th></tr>
@@ -133,7 +134,7 @@ export function LwProductEditor({ product }: { product?: EditLw }) {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </div>}
 
             <div className="field"><span>Photo (JPG/PNG/WEBP, up to 5 MB)</span>
               {f.image && !dropPhoto && !photo && <div className="lwa-photo">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={f.image} alt="" /><button type="button" className="linkbtn" onClick={() => setDropPhoto(true)}>Remove photo</button></div>}
