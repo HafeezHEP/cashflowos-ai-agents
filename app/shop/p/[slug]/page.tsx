@@ -28,6 +28,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const body = lang === 'ms' ? p.bodyMs : p.body
   const bullets = lang === 'ms' ? p.bulletsMs : p.bullets
   const free = p.price <= 0
+  const up = p.upsell ? await productBySlug(p.upsell) : null
+  const save = up?.bundleSave ?? 0
   return (
     <section className="s-wrap s-sec s-sec-top">
       <Link href={`${pre}/products`} className="s-link s-back">← {t.back}</Link>
@@ -48,6 +50,24 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <li>⚡ {t.instant}</li>
             {!free && <li>🔒 {t.secure}</li>}
           </ul>
+          {up && (
+            <Link href={`${pre}/p/${up.slug}`} className="s-upsell">
+              {up.coverUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={up.coverUrl} alt="" loading="lazy" />
+              )}
+              <span className="s-upsell-text">
+                <b>{lang === 'ms' ? 'Ajar Matematik juga?' : 'Teach Maths too?'}</b>
+                <span>{titleOf(up, lang)}</span>
+                <span className="s-upsell-price">
+                  {priceText(up.price, t)}
+                  {up.oldPrice && <s className="s-old">{priceText(up.oldPrice, t)}</s>}
+                  {save > 0 && <em>{lang === 'ms' ? `Jimat RM${save} berbanding beli berasingan` : `Save RM${save} vs buying both`}</em>}
+                </span>
+                <span className="s-link">{lang === 'ms' ? 'Lihat pakej →' : 'See the combo →'}</span>
+              </span>
+            </Link>
+          )}
         </div>
       </div>
       {p.gallery.length > 0 && (

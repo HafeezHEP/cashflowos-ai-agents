@@ -62,6 +62,10 @@ export type Product = {
   featured: boolean
   sample: boolean
   sort: number
+  /** Slug of another product to suggest on this product's page (meta.upsell). */
+  upsell: string | null
+  /** RM saved vs buying the parts separately (meta.bundle_save), shown on the upsell box. */
+  bundleSave: number
 }
 
 const SUPA_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/+$/, '').replace(/\/rest\/v\d+$/i, '')
@@ -115,6 +119,8 @@ export function toProduct(r: { id: number; title: string; status: string; amount
     featured: m.featured === true,
     sample: m.sample === true,
     sort: Number(m.sort) || 0,
+    bundleSave: Number(m.bundle_save) > 0 ? Number(m.bundle_save) : 0,
+    upsell: typeof m.upsell === 'string' && /^[a-z0-9-]{1,80}$/.test(m.upsell) ? m.upsell : null,
   }
 }
 
@@ -135,7 +141,9 @@ export async function liveProducts(): Promise<Product[]> {
 
 export async function productBySlug(slug: string): Promise<Product | null> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null
-  return (await liveProducts()).find(p => p.slug === slug) ?? null
+  // SHOP_SHOW_DRAFTS=1 (local preview only, never on Vercel) also opens draft products.
+  const list = process.env.SHOP_SHOW_DRAFTS === '1' ? await allProducts() : await liveProducts()
+  return list.find(p => p.slug === slug) ?? null
 }
 
 // ------------------------------------------------------------

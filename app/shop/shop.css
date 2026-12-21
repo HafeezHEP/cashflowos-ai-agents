@@ -403,3 +403,12 @@ textarea.s-in { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   .shop-v2 .s-aud-c, .shop-v2 .s-card, .shop-v2 .s-spot-c, .shop-v2 .s-spot-c img, .s-aud-ic, .s-hero3d { transition: none; animation: none; }
 }
+
+/* "Teach Maths too?" combo suggestion under the buy button (meta.upsell) */
+.shop .s-upsell { display: flex; gap: 14px; align-items: center; margin-top: 6px; padding: 12px; border: 1px solid var(--gold2); border-radius: 14px; background: rgba(227, 196, 107, .08); color: inherit; text-decoration: none; transition: background .15s; }
+.shop .s-upsell:hover { background: rgba(227, 196, 107, .14); }
+.shop .s-upsell img { width: 112px; height: 84px; object-fit: cover; border-radius: 8px; flex: none; }
+.shop .s-upsell-text { display: flex; flex-direction: column; gap: 3px; font-size: 14px; min-width: 0; }
+.shop .s-upsell-text b { color: var(--gold); font-size: 15px; }
+.shop .s-upsell-price { display: flex; gap: 8px; align-items: baseline; font-weight: 700; font-size: 16px; flex-wrap: wrap; }
+.shop .s-upsell-price em { font-style: normal; font-size: 12px; color: #17181C; background: var(--gold); border-radius: 999px; padding: 2px 8px; }
