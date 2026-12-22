@@ -1,8 +1,8 @@
 import { legereCtx } from '../ctx'
-import { BookingForm } from '../LegereClient'
+import { BookingForm, WaitlistForm } from '../LegereClient'
 import { takenPlaces } from '@/lib/legere-db'
 import { xenditReady } from '@/lib/xendit'
-import { OFFERS, SLOTS, bookableDates, fmtIDR, slotPassed, wibToday } from '@/lib/legere'
+import { OFFERS, PRE_LAUNCH, SLOTS, bookableDates, fmtIDR, slotPassed, wibToday } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Studio' }
@@ -30,7 +30,7 @@ export default async function LegereStudio() {
                     <div className="lw-offer-n">{t.offers[o.key].t}</div>
                     <p>{t.offers[o.key].d}</p>
                   </div>
-                  <div className="lw-offer-p">{fmtIDR(o.idr)}</div>
+                  {!PRE_LAUNCH && <div className="lw-offer-p">{fmtIDR(o.idr)}</div>}
                 </div>
               ))}
             </div>
@@ -41,8 +41,10 @@ export default async function LegereStudio() {
             </div>
           </div>
           <div className="lw-card" id="book">
-            <p className="lw-offer">{t.book_t}</p>
-            <BookingForm lang={lang} dates={dates} taken={taken} passed={passed} payOnline={xenditReady('id')} />
+            {PRE_LAUNCH ? <WaitlistForm lang={lang} /> : <>
+              <p className="lw-offer">{t.book_t}</p>
+              <BookingForm lang={lang} dates={dates} taken={taken} passed={passed} payOnline={xenditReady('id')} />
+            </>}
           </div>
         </div>
       </div>

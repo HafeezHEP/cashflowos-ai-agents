@@ -2,7 +2,7 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { isEmail } from '@/lib/email'
 import { ipOf, limited } from '@/lib/shop'
 import { lwProducts } from '@/lib/legere-db'
-import { MY_EAST_STATES, MY_STATES, needsState, quoteCart, type CartLine } from '@/lib/legere'
+import { MY_EAST_STATES, MY_STATES, PRE_LAUNCH, needsState, quoteCart, type CartLine } from '@/lib/legere'
 import { asLLang } from '@/lib/legere-text'
 import { createSession, xenditReady, type SessionItem } from '@/lib/xendit'
 import { newLwRef } from '@/lib/legere-orders'
@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic'
 // POST /api/legere/checkout — bag + contact + address → a pending 'lw_order' and a Xendit
 // payment page on the right side's account (Indonesia: Rupiah; Malaysia/Singapore: RM).
 export async function POST(req: Request) {
+  if (PRE_LAUNCH) return Response.json({ ok: false, error: 'not_ready' }, { status: 403 })
   if (!supabaseConfigured) return Response.json({ ok: false }, { status: 503 })
   if (limited('lwc:' + ipOf(req), 6)) return Response.json({ ok: false }, { status: 429 })
   const text = await req.text().catch(() => '')

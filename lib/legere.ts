@@ -55,6 +55,9 @@ export function priceFor(p: { idr: number; myr: number }, c: Country, rates: Rat
   return { main: '≈ ' + fmtForeign(p.myr * rate, cur), note: fmtMYR(p.myr) }
 }
 
+// ---- Before launch: no prices, no bag, no bookings; only "Notify me" (the waitlist). Set to false to open the shop.
+export const PRE_LAUNCH = true
+
 // ---- Shipping (flat rates; change here, later from the dashboard) ----------------
 export const SHIPPING = {
   ID: { fee: 20000, freeOver: 900000, toteOver: 1500000 },              // Rupiah, ships from Pematangsiantar

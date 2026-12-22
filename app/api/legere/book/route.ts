@@ -4,7 +4,7 @@ import { isEmail } from '@/lib/email'
 import { sendMessage } from '@/lib/telegram'
 import { ipOf, limited } from '@/lib/shop'
 import { asLLang } from '@/lib/legere-text'
-import { bookableDates, offerOf, slotPassed, SLOTS, spaceOf, wibToday } from '@/lib/legere'
+import { PRE_LAUNCH, bookableDates, offerOf, slotPassed, SLOTS, spaceOf, wibToday } from '@/lib/legere'
 import { takenPlaces } from '@/lib/legere-db'
 import { createSession, xenditReady } from '@/lib/xendit'
 import { newLwRef } from '@/lib/legere-orders'
@@ -20,6 +20,7 @@ export const dynamic = 'force-dynamic'
 const clean = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max)
 
 export async function POST(req: Request) {
+  if (PRE_LAUNCH) return Response.json({ ok: false, error: 'not_ready' }, { status: 403 })
   if (!supabaseConfigured) return Response.json({ ok: false }, { status: 503 })
   if (limited('lwb:' + ipOf(req), 5)) return Response.json({ ok: false }, { status: 429 })
   const text = await req.text().catch(() => '')

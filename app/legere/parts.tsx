@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { COLLECTION_LOOKS, COLOURS, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
+import { COLLECTION_LOOKS, COLOURS, PRE_LAUNCH, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
 import { lwRates } from '@/lib/legere-rates'
 import type { LAll, LLang } from '@/lib/legere-text'
 
@@ -75,6 +75,7 @@ export function Cover({ shape, colour, label }: { shape: Shape; colour: string; 
 }
 
 export async function Price({ p, country, big }: { p: { idr: number; myr: number }; country: Country; big?: boolean }) {
+  if (PRE_LAUNCH) return null
   const { main, note } = priceFor(p, country, await lwRates())
   return (
     <span className={big ? 'lw-price lw-price-big' : 'lw-price'}>

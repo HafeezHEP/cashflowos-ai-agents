@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COUNTRIES, LLANG_COOKIE, LLANGS, LTEXT, type Country as WCountry, type LLang } from '@/lib/legere-text'
-import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
+import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, PRE_LAUNCH, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax` }
@@ -181,7 +181,7 @@ export function MixPicker({ lang, country, productId, tops, bottom, comingSoon, 
       {sizes(t.mix_ts, top, tc, ts, setTs)}
       {swatches(t.mix_bc, bottom.colours, bc, setBc)}
       {sizes(t.mix_bs, bottom, bc, bs, setBs)}
-      {comingSoon && (
+      {comingSoon && !PRE_LAUNCH && (
         <div className="lw-addbag">
           <button type="button" className="lw-btn lw-btn-ghost lw-btn-block" onClick={add}>{t.add_to_bag}</button>
           {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}
@@ -269,7 +269,7 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
           </div>
         )}
       </div>
-      {comingSoon && (
+      {comingSoon && !PRE_LAUNCH && (
         <div className="lw-addbag">
           <button type="button" className="lw-btn lw-btn-ghost lw-btn-block" onClick={add}>{t.add_to_bag}</button>
           {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}

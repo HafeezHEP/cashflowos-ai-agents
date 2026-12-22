@@ -4,7 +4,7 @@ import { legereCtx } from '../../ctx'
 import { Cover, Price, ProductCard } from '../../parts'
 import { MixPicker, ProductPicker } from '../../LegereClient'
 import { lwLiveProducts, lwProductBySlug } from '@/lib/legere-db'
-import { BRA_CHART, isAbroad, SELLER } from '@/lib/legere'
+import { BRA_CHART, isAbroad, PRE_LAUNCH, SELLER } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +37,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
             <Price p={p} country={country} big />
             {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">{t.rates_by}</a></p>}
             <p className="lw-pd-d">{p.desc[lang]}</p>
-            {p.mix && bottom && tops.length ? <MixPicker lang={lang} country={country} productId={p.id} tops={tops} bottom={bottom} comingSoon={p.comingSoon} bagHref={`${pre}/cart`} /> : <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />}
+            {p.mix && bottom && tops.length ? <MixPicker lang={lang} country={country} productId={p.id} tops={tops} bottom={bottom} comingSoon={p.comingSoon || PRE_LAUNCH} bagHref={`${pre}/cart`} /> : <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon || PRE_LAUNCH} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />}
             <p className="lw-small lw-muted">
               {SELLER[country] === 'id' ? t.ship_from_id : t.ship_from_my} <Link href={`${pre}/policies`} className="lw-link">{t.ship_rates_t}</Link>
             </p>

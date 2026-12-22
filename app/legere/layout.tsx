@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Playfair_Display, Montserrat } from 'next/font/google'
 import { legereCtx } from './ctx'
-import { COMPANY } from '@/lib/legere'
+import { COMPANY, PRE_LAUNCH } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
 import './legere.css'
 
@@ -34,7 +34,7 @@ export default async function LegereLayout({ children }: { children: React.React
             <Link href={`${pre}/about`}>{t.nav_about}</Link>
           </nav>
           <div className="lw-top-r">
-            <BagLink href={`${pre}/cart`} label={t.bag} />
+            {!PRE_LAUNCH && <BagLink href={`${pre}/cart`} label={t.bag} />}
             <CountrySwitch country={country} lang={lang} />
             <LangSwitch lang={lang} />
           </div>
