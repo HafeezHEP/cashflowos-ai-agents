@@ -87,7 +87,7 @@ export async function saveLwProduct(input: LwProductInput): Promise<Res> {
     colours, sizes, myr, image,
     coming_soon: !!input.comingSoon, featured: !!input.featured, sample: !!input.sample, business: 'store',
     // A gift set keeps no stock of its own: it uses its items' stock.
-    stock: existing.bundle ? { id: {}, my: {} } : { id: cleanStock(input.stock?.id, keys), my: cleanStock(input.stock?.my, keys) },
+    stock: existing.bundle || existing.mix ? { id: {}, my: {} } : { id: cleanStock(input.stock?.id, keys), my: cleanStock(input.stock?.my, keys) },
   }
   const fields = { title: en, status: input.live ? 'live' : 'hidden', amount: myr, meta }
   const { error } = input.id

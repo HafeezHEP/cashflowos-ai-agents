@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { legereCtx } from '../../ctx'
 import { Cover, Price, ProductCard } from '../../parts'
-import { ProductPicker } from '../../LegereClient'
+import { MixPicker, ProductPicker } from '../../LegereClient'
 import { lwLiveProducts, lwProductBySlug } from '@/lib/legere-db'
 import { BRA_CHART, isAbroad, SELLER } from '@/lib/legere'
 
@@ -17,7 +17,11 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
   const { lang, t, pre, country } = await legereCtx()
   const p = await lwProductBySlug((await params).slug)
   if (!p) notFound()
-  const more = (await lwLiveProducts()).filter(x => x.id !== p.id).slice(0, 3)
+  const all = await lwLiveProducts()
+  const more = all.filter(x => x.id !== p.id).slice(0, 3)
+  const piece = (id: number, name?: string) => { const x = all.find(y => y.id === id); return x ? { id, name: name || x.name[lang], colours: x.colours, sizes: x.sizes, stock: x.stock[SELLER[country]] || {} } : null }
+  const tops = p.mix ? p.mix.tops.map(t => piece(t.id, t.name[lang])).filter(x => !!x) : []
+  const bottom = p.mix ? piece(p.mix.bottom) : null
   return (
     <section className="lw-page">
       <div className="lw-wrap">
@@ -33,7 +37,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
             <Price p={p} country={country} big />
             {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">{t.rates_by}</a></p>}
             <p className="lw-pd-d">{p.desc[lang]}</p>
-            <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />
+            {p.mix && bottom && tops.length ? <MixPicker lang={lang} country={country} productId={p.id} tops={tops} bottom={bottom} comingSoon={p.comingSoon} bagHref={`${pre}/cart`} /> : <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />}
             <p className="lw-small lw-muted">
               {SELLER[country] === 'id' ? t.ship_from_id : t.ship_from_my} <Link href={`${pre}/policies`} className="lw-link">{t.ship_rates_t}</Link>
             </p>

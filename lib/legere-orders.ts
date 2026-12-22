@@ -96,7 +96,7 @@ export async function fulfilLw(r: Row) {
   if (owner) {
     const head = isOrder ? `🛍️ Légère Wear order PAID: ${money(Number(r.amount), cur)}` : `🧘‍♀️ Légère studio PAID: ${money(Number(r.amount), cur)}`
     const detail = isOrder
-      ? (m.lines || []).map((l: any) => `• ${escHtml(l.name)} ${l.colour ? COLOURS[l.colour]?.name.en : ''} ${l.size || ''} ×${l.qty}`).join('\n') + `\nShip from ${m.side === 'id' ? 'Indonesia' : 'Malaysia'} to ${m.country}${m.free_tote ? ' (+ free tote)' : ''}`
+      ? (m.lines || []).map((l: any) => `• ${escHtml(l.name)} ${l.opt ? escHtml(l.opt.en) : `${l.colour ? COLOURS[l.colour]?.name.en : ''} ${l.size || ''}`} ×${l.qty}`).join('\n') + `\nShip from ${m.side === 'id' ? 'Indonesia' : 'Malaysia'} to ${m.country}${m.free_tote ? ' (+ free tote)' : ''}`
       : `${offerOf(m.offer)?.key}${m.date ? ` · ${m.date} ${m.slot} WIB` : ''}`
     await sendMessage(owner, `${head}\n${escHtml(name)} · ${m.ref}\n${detail}`).catch(() => undefined)
   }
@@ -111,7 +111,7 @@ async function receipt(r: Row, m: Record<string, any>) {
   const cur = String(m.currency)
   const isOrder = r.category === 'lw_order'
   const rows: [string, string][] = isOrder
-    ? (m.lines || []).map((l: any) => [`${l.name}${l.colour ? ' · ' + (COLOURS[l.colour]?.name[lang] || l.colour) : ''}${l.size ? ' · ' + l.size : ''} × ${l.qty}`, money(l.total, cur)])
+    ? (m.lines || []).map((l: any) => [`${l.name}${l.opt ? ' · ' + (l.opt[lang] || l.opt.en) : `${l.colour ? ' · ' + (COLOURS[l.colour]?.name[lang] || l.colour) : ''}${l.size ? ' · ' + l.size : ''}`} × ${l.qty}`, money(l.total, cur)])
     : [[`${t.offers[m.offer]?.t || m.offer}${m.date ? ` · ${m.date} ${m.slot} WIB` : ''}`, money(Number(r.amount), cur)]]
   if (isOrder) rows.push([t.ship_rates_t, money(Number(m.shipping || 0), cur)])
   if (m.free_tote) rows.push([t.ck_tote, money(0, cur)])

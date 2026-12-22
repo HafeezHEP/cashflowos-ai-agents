@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COUNTRIES, LLANG_COOKIE, LLANGS, LTEXT, type Country as WCountry, type LLang } from '@/lib/legere-text'
-import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
+import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax` }
@@ -109,6 +109,109 @@ export function WaitlistForm({ lang, country }: { lang: LLang; country?: Country
       {err && <p className="lw-err" role="alert">{err}</p>}
       <button className="lw-btn" disabled={state === 'busy'}>{state === 'busy' ? t.f_busy : t.f_join}</button>
     </form>
+  )
+}
+
+export type MixPiece = { id: number; name: string; colours: string[]; sizes: string[]; stock: Record<string, number> }
+
+/** Mix-and-match set page: bra style, bra colour + size, leggings colour + size. One of each leaves the shelf. */
+export function MixPicker({ lang, country, productId, tops, bottom, comingSoon, bagHref }: { lang: LLang; country: Country; productId: number; tops: MixPiece[]; bottom: MixPiece; comingSoon: boolean; bagHref: string }) {
+  const t = LTEXT[lang]
+  const [topId, setTopId] = useState(tops[0]?.id || 0)
+  const top = tops.find(x => x.id === topId) || tops[0]
+  const [tc, setTc] = useState(top?.colours[0] || '')
+  const [bc, setBc] = useState(bottom.colours[0] || '')
+  const [ts, setTs] = useState('')
+  const [bs, setBs] = useState('')
+  const [f, setF] = useState({ email: '', consent: false, website: '' })
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [err, setErr] = useState('')
+  const [added, setAdded] = useState(false)
+  const left = (p: MixPiece, c: string, s: string) => Number(p.stock[stockKey(c, s)] ?? 0)
+  const pickTop = (id: number) => { const n = tops.find(x => x.id === id); setTopId(id); if (n && !n.colours.includes(tc)) setTc(n.colours[0] || ''); setAdded(false) }
+  const colour = top ? mixColour(top.id, tc, bc) : ''
+  const size = ts && bs ? `${ts}+${bs}` : ''
+  const out = !comingSoon && !!size && (left(top, tc, ts) <= 0 || left(bottom, bc, bs) <= 0)
+  const add = () => {
+    if (!size) return setErr(t.pick_sizes)
+    setErr('')
+    addToCart({ id: productId, colour, size, qty: 1 })
+    setAdded(true)
+  }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!EMAIL_RE.test(f.email.trim())) return setErr(t.err_email)
+    if (!f.consent) return setErr(t.err_consent)
+    setErr('')
+    setState('busy')
+    const res = await fetch('/api/legere/waitlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size }),
+    }).catch(() => null)
+    if (res?.ok) return setState('done')
+    setErr(t.err_generic)
+    setState('idle')
+  }
+  const swatches = (label: string, list: string[], v: string, set: (k: string) => void) => (
+    <div className="lw-opt">
+      <div className="lw-opt-l">{label}: <b>{COLOURS[v]?.name[lang]}</b></div>
+      <div className="lw-swatches" role="radiogroup" aria-label={label}>
+        {list.map(k => <button key={k} type="button" role="radio" aria-checked={v === k} aria-label={COLOURS[k]?.name[lang]} className="lw-sw" style={{ background: COLOURS[k]?.hex }} onClick={() => { set(k); setAdded(false) }} />)}
+      </div>
+    </div>
+  )
+  const sizes = (label: string, p: MixPiece, c: string, v: string, set: (k: string) => void) => (
+    <div className="lw-opt">
+      <div className="lw-opt-l">{label}</div>
+      <div className="lw-sizes" role="radiogroup" aria-label={label}>
+        {p.sizes.map(s => { const o = !comingSoon && left(p, c, s) <= 0; return <button key={s} type="button" role="radio" aria-checked={v === s} className="lw-size" disabled={o} title={o ? t.sold_out : undefined} onClick={() => { set(s); setAdded(false) }}>{s}</button> })}
+      </div>
+    </div>
+  )
+  if (!top) return null
+  return (
+    <div className="lw-picker">
+      <div className="lw-opt">
+        <div className="lw-opt-l">{t.mix_top}</div>
+        <div className="lw-sizes" role="radiogroup" aria-label={t.mix_top}>
+          {tops.map(x => <button key={x.id} type="button" role="radio" aria-checked={x.id === top.id} className="lw-size" style={{ width: 'auto', padding: '0 14px' }} onClick={() => pickTop(x.id)}>{x.name}</button>)}
+        </div>
+      </div>
+      {swatches(t.mix_tc, top.colours, tc, setTc)}
+      {sizes(t.mix_ts, top, tc, ts, setTs)}
+      {swatches(t.mix_bc, bottom.colours, bc, setBc)}
+      {sizes(t.mix_bs, bottom, bc, bs, setBs)}
+      {comingSoon && (
+        <div className="lw-addbag">
+          <button type="button" className="lw-btn lw-btn-ghost lw-btn-block" onClick={add}>{t.add_to_bag}</button>
+          {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}
+          <p className="lw-small lw-muted">{t.soon_bag}</p>
+        </div>
+      )}
+      {!comingSoon ? (
+        <div className="lw-addbag">
+          {out ? <button className="lw-btn lw-btn-block" disabled>{t.sold_out}</button>
+            : <button type="button" className="lw-btn lw-btn-block" onClick={add}>{t.add_to_bag}</button>}
+          {err && <p className="lw-err" role="alert">{err}</p>}
+          {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}
+        </div>
+      ) : state === 'done' ? (
+        <div className="lw-done lw-done-left" role="status"><div className="lw-done-t">{t.notify_done}</div></div>
+      ) : (
+        <form className="lw-notify" onSubmit={submit} noValidate>
+          <div className="lw-notify-t">{t.notify_t}</div>
+          <p>{t.notify_d}</p>
+          <input className="lw-in" placeholder={t.f_email} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} maxLength={200} />
+          <label className="lw-consent">
+            <input type="checkbox" checked={f.consent} onChange={e => setF({ ...f, consent: e.target.checked })} />
+            <span>{t.f_consent}</span>
+          </label>
+          <input className="lw-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={e => setF({ ...f, website: e.target.value })} />
+          {err && <p className="lw-err" role="alert">{err}</p>}
+          <button className="lw-btn lw-btn-block" disabled={state === 'busy'}>{state === 'busy' ? t.f_busy : t.notify_btn}</button>
+        </form>
+      )}
+    </div>
   )
 }
 
@@ -335,10 +438,10 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
             const ql = lineName(l)
             return (
               <div key={i} className={`lw-cline ${ql ? '' : 'is-bad'}`}>
-                <span className="lw-cdot" style={{ background: COLOURS[l.colour]?.hex || '#ddd' }} />
+                <span className="lw-cdot" style={{ background: COLOURS[l.colour]?.hex || COLOURS[l.colour.split('.')[1]?.split('+')[0]]?.hex || '#ddd' }} />
                 <div className="lw-cline-n">
                   <b>{ql?.name || '—'}</b>
-                  <small>{[COLOURS[l.colour]?.name[lang], l.size].filter(Boolean).join(' · ')}{!ql && ` · ${t.sold_out}`}</small>
+                  <small>{ql?.opt ? ql.opt[lang] : [COLOURS[l.colour]?.name[lang], l.size].filter(Boolean).join(' · ')}{!ql && ` · ${t.sold_out}`}</small>
                 </div>
                 <div className="lw-qty">
                   <button type="button" onClick={() => setQty(i, l.qty - 1)} aria-label="-">−</button>

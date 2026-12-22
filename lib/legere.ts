@@ -57,9 +57,9 @@ export function priceFor(p: { idr: number; myr: number }, c: Country, rates: Rat
 
 // ---- Shipping (flat rates; change here, later from the dashboard) ----------------
 export const SHIPPING = {
-  ID: { fee: 20000, freeOver: 900000, toteOver: 900000 },        // Rupiah, ships from Pematangsiantar
-  MY_WEST: { fee: 8, freeOver: 200 },                             // RM, ships from Malaysia
-  MY_EAST: { fee: 15, freeOver: 200 },
+  ID: { fee: 20000, freeOver: 900000, toteOver: 1500000 },              // Rupiah, ships from Pematangsiantar
+  MY_WEST: { fee: 8, freeOver: 200, toteOver: 399 },             // RM, ships from Malaysia
+  MY_EAST: { fee: 15, freeOver: 200, toteOver: 399 },
   ABROAD: { SG: 30, BN: 35, AE: 70, SA: 70, INTL: 90 } as Record<string, number>, // RM flat, ships from Malaysia
 } as const
 
@@ -101,6 +101,8 @@ export type LwProduct = {
   stock: { id: Record<string, number>; my: Record<string, number> } // "colour|size" → count
   /** A gift set: one of each of these leaves the shelf. No colour = the colour the buyer picked. */
   bundle?: { id: number; colour?: string }[]
+  /** A mix-and-match set: the buyer picks one of these tops and the bottom, each in its own colour and size. */
+  mix?: { tops: { id: number; name: L3 }[]; bottom: number }
 }
 
 const l3 = (v: any, fb = ''): L3 => ({ en: String(v?.en ?? fb), ms: String(v?.ms ?? v?.en ?? fb), id: String(v?.id ?? v?.en ?? fb) })
@@ -127,13 +129,31 @@ export function toLwProduct(r: { id: number; title: string; status: string; amou
     image: typeof m.image === 'string' ? m.image : undefined,
     stock: { id: m.stock?.id || {}, my: m.stock?.my || {} },
     bundle: Array.isArray(m.bundle) && m.bundle.length ? m.bundle.map((b: any) => ({ id: Number(b.id), colour: b.colour ? String(b.colour) : undefined })) : undefined,
+    mix: Array.isArray(m.mix?.tops) && m.mix.tops.length && m.mix.bottom ? { tops: m.mix.tops.map((x: any) => ({ id: Number(x.id), name: l3(x.name) })), bottom: Number(m.mix.bottom) } : undefined,
   }
 }
 
 /** What one piece takes off the shelf: itself, or each item in a gift set. */
 export type StockPart = { id: number; key: string }
-export const stockParts = (p: LwProduct, colour: string, size: string): StockPart[] =>
-  p.bundle ? p.bundle.map(b => ({ id: b.id, key: stockKey(b.colour ?? colour, '') })) : [{ id: p.id, key: stockKey(colour, size) }]
+export const stockParts = (p: LwProduct, colour: string, size: string): StockPart[] => {
+  if (p.mix) { const x = parseMix(colour, size); return x ? [{ id: x.top, key: stockKey(x.topColour, x.topSize) }, { id: p.mix.bottom, key: stockKey(x.bottomColour, x.bottomSize) }] : [] }
+  return p.bundle ? p.bundle.map(b => ({ id: b.id, key: stockKey(b.colour ?? colour, '') })) : [{ id: p.id, key: stockKey(colour, size) }]
+}
+
+/** A mix-and-match set line: colour "946.sage+peach" (top id, top colour + bottom colour), size "M+L". */
+export const mixColour = (top: number, topColour: string, bottomColour: string) => `${top}.${topColour}+${bottomColour}`
+export function parseMix(colour: string, size: string) {
+  const c = /^(\d+)\.([a-z]+)\+([a-z]+)$/.exec(colour || ''); const z = /^([A-Z]{1,3})\+([A-Z]{1,3})$/.exec(size || '')
+  return c && z ? { top: Number(c[1]), topColour: c[2], bottomColour: c[3], topSize: z[1], bottomSize: z[2] } : null
+}
+/** "Cross-Back · Sage M + Leggings · Peach L", in the buyer's language. */
+export function mixLabel(p: LwProduct, products: LwProduct[], colour: string, size: string): L3 | null {
+  const x = p.mix && parseMix(colour, size); if (!x || !p.mix) return null
+  const top = p.mix.tops.find(t => t.id === x.top); const bottom = products.find(b => b.id === p.mix!.bottom)
+  if (!top) return null
+  const one = (k: keyof L3) => `${top.name[k]} · ${COLOURS[x.topColour]?.name[k] || x.topColour} ${x.topSize} + ${bottom?.name[k] || ''} · ${COLOURS[x.bottomColour]?.name[k] || x.bottomColour} ${x.bottomSize}`
+  return { en: one('en'), ms: one('ms'), id: one('id') }
+}
 
 /** Gift sets keep no stock of their own: as many as their scarcest item allows. */
 export function withBundleStock(products: LwProduct[]): LwProduct[] {
@@ -191,7 +211,7 @@ export const isRefLW = (s: unknown): s is string => typeof s === 'string' && /^L
 
 export type Quote = {
   side: 'id' | 'my'; currency: 'IDR' | 'MYR'
-  lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number; parts?: StockPart[] }[]
+  lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number; parts?: StockPart[]; opt?: L3 }[]
   subtotal: number; shipping: number; total: number; freeTote: boolean; problems: string[]
   soon?: boolean // preview: the bag holds pieces that are not on sale yet
 }
@@ -210,21 +230,29 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
     if (!p) { problems.push('gone'); continue }
     if (p.comingSoon && !preview) { problems.push(`soon:${p.slug}`); continue }
     if (p.comingSoon) soon = true
-    if (p.colours.length && !p.colours.includes(c.colour)) { problems.push(`option:${p.slug}`); continue }
-    if (p.sizes.length && !p.sizes.includes(c.size)) { problems.push(`option:${p.slug}`); continue }
+    let opt: L3 | undefined
+    if (p.mix) {
+      const x = parseMix(c.colour, c.size); const top = x && products.find(y => y.id === x.top); const bottom = products.find(y => y.id === p.mix!.bottom)
+      const fits = (q: LwProduct | undefined, col: string, sz: string) => !!q && q.colours.includes(col) && q.sizes.includes(sz)
+      if (!x || !p.mix.tops.some(t => t.id === x.top) || !fits(top || undefined, x.topColour, x.topSize) || !fits(bottom, x.bottomColour, x.bottomSize)) { problems.push(`option:${p.slug}`); continue }
+      opt = mixLabel(p, products, c.colour, c.size) || undefined
+    } else {
+      if (p.colours.length && !p.colours.includes(c.colour)) { problems.push(`option:${p.slug}`); continue }
+      if (p.sizes.length && !p.sizes.includes(c.size)) { problems.push(`option:${p.slug}`); continue }
+    }
     const parts = stockParts(p, c.colour, c.size)
     const slot = (x: StockPart) => `${x.id}|${x.key}`
     const left = (x: StockPart) => Number(products.find(y => y.id === x.id)?.stock[side]?.[x.key] ?? 0) - (taken[slot(x)] || 0)
     if (!p.comingSoon && parts.some(x => left(x) < qty)) { problems.push(`stock:${p.slug}`); continue }
     for (const x of parts) taken[slot(x)] = (taken[slot(x)] || 0) + qty
     const unit = side === 'id' ? p.idr : p.myr
-    lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty, parts: p.bundle ? parts : undefined })
+    lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty, parts: p.bundle || p.mix ? parts : undefined, opt })
   }
   const subtotal = lines.reduce((s, l) => s + l.total, 0)
   let shipping = 0
   let freeTote = false
   if (country === 'ID') { shipping = subtotal >= SHIPPING.ID.freeOver ? 0 : SHIPPING.ID.fee; freeTote = subtotal >= SHIPPING.ID.toteOver }
-  else if (country === 'MY') { const r = myEast ? SHIPPING.MY_EAST : SHIPPING.MY_WEST; shipping = subtotal >= r.freeOver ? 0 : r.fee }
+  else if (country === 'MY') { const r = myEast ? SHIPPING.MY_EAST : SHIPPING.MY_WEST; shipping = subtotal >= r.freeOver ? 0 : r.fee; freeTote = subtotal >= r.toteOver }
   else shipping = SHIPPING.ABROAD[country] ?? SHIPPING.ABROAD.INTL
   if (!lines.length) shipping = 0
   const round = (n: number) => (currency === 'IDR' ? Math.round(n) : Math.round(n * 100) / 100)
