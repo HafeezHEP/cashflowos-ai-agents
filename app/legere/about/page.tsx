@@ -17,7 +17,11 @@ export default async function LegereAbout() {
         </div>
         <aside className="lw-founder">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="lw-founder-poster" src="https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/about-portrait-20261222.jpg" alt="Légère Wear · House of REVA" />
+          <div className="lw-poster">
+            <img src="https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/about-arch-20261222.jpg" alt="" aria-hidden="true" />
+            <div className="lw-poster-t">Légère Wear</div>
+            <div className="lw-poster-s">House of REVA</div>
+          </div>
           <div className="lw-kicker">{t.founder_k}</div>
           <div className="lw-founder-n">{t.founder_n}</div>
           <p>{t.founder_d}</p>

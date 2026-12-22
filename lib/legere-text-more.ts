@@ -54,7 +54,7 @@ const en = {
     'We built Légère Wear around three spaces, because women never arrive with just one weight to carry: Ruang Wear for confidence, Ruang Gerak for movement, and Ruang Ringan for the weights that are not on the bar.',
   ],
   founder_k: 'Founder', founder_n: 'Afrilla Hanum Rangkuti',
-  founder_d: '"Not everyone comes to the gym to exercise." Afrilla started Légère Wear in Pematangsiantar to give women one place to feel beautiful, move, and set down what they carry.',
+  founder_d: '"Not everyone comes to the gym for exercise." Afrilla started Légère Wear in Pematangsiantar to give women one place to feel beautiful, move, and set down what they carry.',
   follow: 'Follow us', ig: '@legerewear',
   policies: 'Shipping & returns',
   pol_t: 'Shipping, returns & privacy',

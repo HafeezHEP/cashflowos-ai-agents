@@ -190,7 +190,10 @@ textarea.lw-in { resize: vertical; }
 .lw-about .lw-quote { font-family: var(--lw-serif), Georgia, serif; font-style: italic; color: var(--sage-d); font-size: 20px; padding-left: 18px; border-left: 2px solid var(--gold); }
 .lw-founder { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 30px; text-align: center; }
 .lw-founder img { width: 200px; height: auto; margin: 0 auto 10px; display: block; }
-.lw-founder img.lw-founder-poster { width: 100%; max-width: 320px; border-radius: 12px; mix-blend-mode: normal; margin-bottom: 18px; }
+.lw-poster { max-width: 320px; margin: 0 auto 18px; background: #F5F2EB; border-radius: 12px; overflow: hidden; padding-bottom: 26px; }
+.lw-founder .lw-poster img { width: 100%; margin: 0; mix-blend-mode: normal; }
+.lw-poster-t { font-family: var(--lw-serif), Georgia, serif; font-size: 34px; line-height: 1.1; color: var(--ink); margin-top: 4px; }
+.lw-poster-s { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--mocha); margin-top: 8px; }
 .lw-founder-n { font-family: var(--lw-serif), Georgia, serif; font-size: 24px; color: var(--mocha); margin: 4px 0 10px; }
 .lw-founder p { font-size: 14px; }
 .lw-pol { margin-top: 30px; }
