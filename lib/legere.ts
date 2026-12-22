@@ -26,7 +26,6 @@ export const COMPANY = {
 /** Sports bra measurements in cm (flat, ±1 cm): front length, back length, strap width. */
 export const BRA_CHART = { sizes: ['S', 'M', 'L', 'XL'], rows: [[28, 29, 30, 31], [27, 28, 29, 30], [4.5, 4.5, 5, 5]] }
 /** The coming modest collection: shown on the home and shop pages, not sold yet (no product records). */
-export const COLLECTION_LOOKS = ['Zip Jacket', 'Long Sleeve Top', 'Half Zip Pullover', 'Tunic Sport', 'Oversized Tee', 'Rashguard', 'Crop Hoodie', 'Wrap Top', 'Tank + Inner', 'Legging Set', 'Flare Pants', 'Jogger', 'Wide Leg', 'Cargo Sport', 'Skirt Legging']
 export const FLAG: Record<Country, string> = { ID: '🇮🇩', MY: '🇲🇾', SG: '🇸🇬', BN: '🇧🇳', AE: '🇦🇪', SA: '🇸🇦', INTL: '🌍' }
 export type Currency = 'IDR' | 'MYR' | 'SGD' | 'BND' | 'AED' | 'SAR' | 'USD'
 export const CURRENCY: Record<Country, Currency> = { ID: 'IDR', MY: 'MYR', SG: 'SGD', BN: 'BND', AE: 'AED', SA: 'SAR', INTL: 'USD' }

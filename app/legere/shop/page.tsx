@@ -31,7 +31,7 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
           {items.map(p => <ProductCard key={p.id} p={p} lang={lang} country={country} pre={pre} comingText={t.coming} />)}
         </div>
         {items.some(p => p.sample) && <p className="lw-center lw-small lw-muted">{t.sample_note}</p>}
-        <ComingCollection t={t} pre={pre} />
+        <ComingCollection t={t} pre={pre} lang={lang} />
         <div className="lw-band">
           <div>
             <div className="lw-band-t">{t.shop_cta_t}</div>

@@ -74,7 +74,7 @@ export default async function LegereHome() {
       )}
 
       <section className="lw-home-coll">
-        <div className="lw-wrap"><ComingCollection t={t} pre={pre} /></div>
+        <div className="lw-wrap"><ComingCollection t={t} pre={pre} lang={lang} /></div>
       </section>
 
       <section className="lw-spaces">

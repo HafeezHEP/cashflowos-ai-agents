@@ -14,7 +14,8 @@ export async function lwProducts(): Promise<LwProduct[]> {
   ])
   return withBundleStock((data || []).map(toLwProduct)).map(p => ({ ...p, idr: idrFromMyr(p.myr, rates) }))
 }
-export const lwLiveProducts = async () => (await lwProducts()).filter(p => p.status === 'live')
+/** Live products. On a local preview (LW_PREVIEW_HIDDEN=1) hidden ones show too, to check them before they go live. */
+export const lwLiveProducts = async () => (await lwProducts()).filter(p => p.status === 'live' || process.env.LW_PREVIEW_HIDDEN === '1')
 export async function lwProductBySlug(slug: string): Promise<LwProduct | null> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null
   return (await lwLiveProducts()).find(p => p.slug === slug) || null

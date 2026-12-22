@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import { COLLECTION_LOOKS, COLOURS, PRE_LAUNCH, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
+import { COLOURS, PRE_LAUNCH, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
 import { lwRates } from '@/lib/legere-rates'
+import { HOME_LOOKS, langImage, lookSrc } from '@/lib/legere-looks'
 import type { LAll, LLang } from '@/lib/legere-text'
 
 const GOLD = '#C8A87C'
@@ -75,7 +76,7 @@ export function Cover({ shape, colour, label }: { shape: Shape; colour: string; 
 }
 
 export async function Price({ p, country, big }: { p: { idr: number; myr: number }; country: Country; big?: boolean }) {
-  if (PRE_LAUNCH) return null
+  if (PRE_LAUNCH || !p.myr) return null // no price set yet: show none
   const { main, note } = priceFor(p, country, await lwRates())
   return (
     <span className={big ? 'lw-price lw-price-big' : 'lw-price'}>
@@ -89,7 +90,7 @@ export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduc
     <Link href={`${pre}/shop/${p.slug}`} className="lw-pcard">
       <div className="lw-pcard-img">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {p.image ? <img src={p.image} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
+        {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
         {p.comingSoon && <span className="lw-badge">{comingText}</span>}
       </div>
       <div className="lw-pcard-b">
@@ -105,20 +106,22 @@ export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduc
   )
 }
 
-/** The coming modest collection: one picture, the 15 looks, and a waitlist button. Not for sale yet. */
-export function ComingCollection({ t, pre }: { t: LAll; pre: string }) {
+/** The coming OOTD Gym collection: four looks, and links to the lookbook and the waitlist. Not for sale yet. */
+export function ComingCollection({ t, pre, lang }: { t: LAll; pre: string; lang: LLang }) {
   return (
     <div className="lw-coll">
-      <a className="lw-coll-img" href="https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/collection-ootd-gym-20261222.jpg" target="_blank" rel="noopener">
+      <Link href={`${pre}/ootd`} className="lw-coll-grid" aria-label={t.col_all}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/collection-ootd-gym-20261222.jpg" alt={`Koleksi Légère · ${t.col_t}`} loading="lazy" />
-      </a>
+        {HOME_LOOKS.map(k => <img key={k} src={lookSrc(k, lang)} alt="" loading="lazy" />)}
+      </Link>
       <div>
         <div className="lw-kicker">{t.col_k}</div>
         <h2 className="lw-h2"><em>Koleksi Légère</em><br />{t.col_t}</h2>
         <p className="lw-lead">{t.col_d}</p>
-        <ul className="lw-coll-looks">{COLLECTION_LOOKS.map(l => <li key={l}>{l}</li>)}</ul>
-        <Link href={`${pre || '/'}#join`} className="lw-btn">{t.col_cta}</Link>
+        <div className="lw-coll-btns">
+          <Link href={`${pre}/ootd`} className="lw-btn">{t.col_all}</Link>
+          <Link href={`${pre || '/'}#join`} className="lw-btn lw-btn-ghost">{t.col_cta}</Link>
+        </div>
       </div>
     </div>
   )

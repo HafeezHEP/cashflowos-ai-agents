@@ -1,11 +1,12 @@
 import { legereCtx } from '../ctx'
 import { COMPANY } from '@/lib/legere'
+import { DETAIL_IMGS, lookSrc } from '@/lib/legere-looks'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'About' }
 
 export default async function LegereAbout() {
-  const { t } = await legereCtx()
+  const { t, lang } = await legereCtx()
   return (
     <section className="lw-page">
       <div className="lw-wrap lw-about">
@@ -28,6 +29,22 @@ export default async function LegereAbout() {
           <p className="lw-small">{t.studio_city}</p>
           <a className="lw-link" href={`https://wa.me/${COMPANY.wa}`} target="_blank" rel="noopener noreferrer">{t.wa_l}: {COMPANY.phone}</a>
         </aside>
+      </div>
+      <div className="lw-wrap lw-det">
+        <div className="lw-center">
+          <div className="lw-kicker">{t.det_k}</div>
+          <h2 className="lw-h2">{t.det_t}</h2>
+          <p className="lw-lead">{t.det_d}</p>
+        </div>
+        <div className="lw-det-grid">
+          {DETAIL_IMGS.map((k, i) => (
+            <figure key={k} className={i === 0 ? 'lw-det-big' : undefined}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={lookSrc(k, lang)} alt={t.det_items[i]?.t || ''} loading="lazy" />
+              <figcaption><b>{t.det_items[i]?.t}</b>{t.det_items[i]?.d}</figcaption>
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   )

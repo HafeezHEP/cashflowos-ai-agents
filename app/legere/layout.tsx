@@ -30,6 +30,7 @@ export default async function LegereLayout({ children }: { children: React.React
           </Link>
           <nav className="lw-nav">
             <Link href={`${pre}/shop`}>{t.nav_shop}</Link>
+            <Link href={`${pre}/ootd`}>{t.nav_ootd}</Link>
             <Link href={`${pre}/studio`}>{t.nav_studio}</Link>
             <Link href={`${pre}/about`}>{t.nav_about}</Link>
           </nav>
@@ -47,6 +48,7 @@ export default async function LegereLayout({ children }: { children: React.React
           <img className="lw-foot-logo" src="/legere/wordmark.png" alt="Légère Wear, House of REVA" />
           <nav className="lw-foot-nav">
             <Link href={`${pre}/shop`}>{t.nav_shop}</Link>
+            <Link href={`${pre}/ootd`}>{t.nav_ootd}</Link>
             <Link href={`${pre}/studio`}>{t.nav_studio}</Link>
             <Link href={`${pre}/about`}>{t.nav_about}</Link>
             <Link href={`${pre}/policies`}>{t.policies}</Link>

@@ -1,3 +1,4 @@
+import { langImage } from '@/lib/legere-looks'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { legereCtx } from '../../ctx'
@@ -29,7 +30,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
         <div className="lw-pd">
           <div className="lw-pd-img">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.image ? <img src={p.image} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
+            {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
           </div>
           <div className="lw-pd-b">
             {p.comingSoon && <div className="lw-kicker">{t.coming}</div>}
