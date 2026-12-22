@@ -190,6 +190,7 @@ textarea.lw-in { resize: vertical; }
 .lw-about .lw-quote { font-family: var(--lw-serif), Georgia, serif; font-style: italic; color: var(--sage-d); font-size: 20px; padding-left: 18px; border-left: 2px solid var(--gold); }
 .lw-founder { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 30px; text-align: center; }
 .lw-founder img { width: 200px; height: auto; margin: 0 auto 10px; display: block; }
+.lw-founder img.lw-founder-poster { width: 100%; max-width: 320px; border-radius: 12px; mix-blend-mode: normal; margin-bottom: 18px; }
 .lw-founder-n { font-family: var(--lw-serif), Georgia, serif; font-size: 24px; color: var(--mocha); margin: 4px 0 10px; }
 .lw-founder p { font-size: 14px; }
 .lw-pol { margin-top: 30px; }

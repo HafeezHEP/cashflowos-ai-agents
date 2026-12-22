@@ -48,7 +48,7 @@ const en = {
   book_btn: 'Request booking', book_busy: 'Sending…',
   book_done_t: 'Booking requested', book_done_d: 'We will confirm on WhatsApp and send the payment link. Your place is held for you until then.',
   err_name: 'Please enter your name.', err_wa: 'Please enter a WhatsApp number.', err_slot: 'Please pick a day and time.', err_full: 'Sorry, that time just filled up. Please pick another.',
-  about_k: 'About us', about_t: 'A house, not just a shop',
+  about_k: 'About us', about_t: 'House of REVA, not just a shop',
   about_p: [
     'Légère is French for "light, soft, not heavy". Wear is what you put on. House of REVA is our home: REVA, "the one that flows", a house of light clothing that helps women feel alive and moving again.',
     'We built Légère Wear around three spaces, because women never arrive with just one weight to carry: Ruang Wear for confidence, Ruang Gerak for movement, and Ruang Ringan for the weights that are not on the bar.',
@@ -144,7 +144,7 @@ const ms: LMore = {
   book_btn: 'Hantar tempahan', book_busy: 'Menghantar…',
   book_done_t: 'Tempahan dihantar', book_done_d: 'Kami akan sahkan melalui WhatsApp dan hantar pautan bayaran. Tempat anda disimpan sehingga itu.',
   err_name: 'Sila masukkan nama anda.', err_wa: 'Sila masukkan nombor WhatsApp.', err_slot: 'Sila pilih hari dan masa.', err_full: 'Maaf, masa itu baru sahaja penuh. Sila pilih yang lain.',
-  about_k: 'Tentang kami', about_t: 'Sebuah rumah, bukan sekadar kedai',
+  about_k: 'Tentang kami', about_t: 'House of REVA, bukan sekadar kedai',
   about_p: [
     'Légère ialah bahasa Perancis untuk "ringan, lembut, tidak berat". Wear ialah pakaian. House of REVA ialah rumah kami: REVA, "yang mengalir", rumah pakaian ringan yang membuat wanita kembali hidup dan bergerak.',
     'Kami membina Légère Wear di sekitar tiga ruang, kerana wanita tidak pernah datang dengan hanya satu beban: Ruang Wear untuk keyakinan, Ruang Gerak untuk bergerak, dan Ruang Ringan untuk beban yang bukan pada barbel.',
@@ -239,7 +239,7 @@ const id: LMore = {
   book_btn: 'Kirim booking', book_busy: 'Mengirim…',
   book_done_t: 'Booking terkirim', book_done_d: 'Kami akan konfirmasi lewat WhatsApp dan mengirim link pembayaran. Tempatmu kami simpan sampai saat itu.',
   err_name: 'Masukkan nama kamu.', err_wa: 'Masukkan nomor WhatsApp.', err_slot: 'Pilih hari dan jam.', err_full: 'Maaf, jam itu baru saja penuh. Pilih jam lain ya.',
-  about_k: 'Tentang kami', about_t: 'Sebuah rumah, bukan sekadar toko',
+  about_k: 'Tentang kami', about_t: 'House of REVA, bukan sekadar toko',
   about_p: [
     'Légère adalah bahasa Prancis untuk "ringan, lembut, tidak berat". Wear artinya pakaian. House of REVA adalah rumah kami: REVA, "yang bergerak, yang mengalir", rumah pakaian ringan yang membuat perempuan kembali hidup dan mengalir.',
     'Kami membangun Légère Wear dengan tiga ruang, karena perempuan tidak datang dengan satu masalah: Ruang Wear untuk percaya diri, Ruang Gerak untuk bergerak, dan Ruang Ringan untuk beban yang bukan di barbel.',
