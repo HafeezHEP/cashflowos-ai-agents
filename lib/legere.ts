@@ -17,6 +17,16 @@ export const needsState = (c: Country) => c === 'MY' || c === 'ID' || c === 'INT
 
 /** Which side of the partnership sells to a country (and so whose Xendit account is paid). */
 export const SELLER: Record<Country, 'id' | 'my'> = { ID: 'id', MY: 'my', SG: 'my', BN: 'my', AE: 'my', SA: 'my', INTL: 'my' }
+/** The company behind Légère Wear, as registered with SSM (shown in the footer, policies and terms). */
+export const COMPANY = {
+  name: 'High End Point Sdn Bhd', ssm: '202401027256 (1573105-H)',
+  address: 'B-03-01, Pangsapuri Seri Angsana, Persiaran Lestari Putra 3, Taman Lestari Putra, 43300 Seri Kembangan, Selangor, Malaysia',
+  phone: '+60 11-2690 0567', wa: '601126900567',
+}
+/** Sports bra measurements in cm (flat, ±1 cm): front length, back length, strap width. */
+export const BRA_CHART = { sizes: ['S', 'M', 'L', 'XL'], rows: [[28, 29, 30, 31], [27, 28, 29, 30], [4.5, 4.5, 5, 5]] }
+/** The coming modest collection: shown on the home and shop pages, not sold yet (no product records). */
+export const COLLECTION_LOOKS = ['Zip Jacket', 'Long Sleeve Top', 'Half Zip Pullover', 'Tunic Sport', 'Oversized Tee', 'Rashguard', 'Crop Hoodie', 'Wrap Top', 'Tank + Inner', 'Legging Set', 'Flare Pants', 'Jogger', 'Wide Leg', 'Cargo Sport', 'Skirt Legging']
 export const FLAG: Record<Country, string> = { ID: '🇮🇩', MY: '🇲🇾', SG: '🇸🇬', BN: '🇧🇳', AE: '🇦🇪', SA: '🇸🇦', INTL: '🌍' }
 export type Currency = 'IDR' | 'MYR' | 'SGD' | 'BND' | 'AED' | 'SAR' | 'USD'
 export const CURRENCY: Record<Country, Currency> = { ID: 'IDR', MY: 'MYR', SG: 'SGD', BN: 'BND', AE: 'AED', SA: 'SAR', INTL: 'USD' }
@@ -83,6 +93,8 @@ export type LwProduct = {
   idr: number
   myr: number
   comingSoon: boolean         // true until stock is in: "Notify me" instead of "Add to cart"
+  details: { en: string[]; ms: string[]; id: string[] } // fabric, size, care: shown as a list on the product page
+  chart?: 'bra'               // show the sports-bra measurement chart
   featured: boolean
   sample: boolean
   image?: string              // a real photo later; drawn cover until then
@@ -108,6 +120,8 @@ export function toLwProduct(r: { id: number; title: string; status: string; amou
     idr: Number(m.idr) || 0,
     myr: Number(m.myr ?? r.amount) || 0,
     comingSoon: m.coming_soon !== false,
+    details: (() => { const a = (v: any) => (Array.isArray(v) ? v.map(String) : []); const en = a(m.details?.en); return { en, ms: a(m.details?.ms).length ? a(m.details?.ms) : en, id: a(m.details?.id).length ? a(m.details?.id) : en } })(),
+    chart: m.chart === 'bra' ? 'bra' : undefined,
     featured: !!m.featured,
     sample: !!m.sample,
     image: typeof m.image === 'string' ? m.image : undefined,
@@ -179,26 +193,29 @@ export type Quote = {
   side: 'id' | 'my'; currency: 'IDR' | 'MYR'
   lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number; parts?: StockPart[] }[]
   subtotal: number; shipping: number; total: number; freeTote: boolean; problems: string[]
+  soon?: boolean // preview: the bag holds pieces that are not on sale yet
 }
 
 /** Price a cart for a country: checks each line against the catalogue and the seller's stock. */
-export function quoteCart(cart: CartLine[], products: LwProduct[], country: Country, myEast = false): Quote {
+export function quoteCart(cart: CartLine[], products: LwProduct[], country: Country, myEast = false, preview = false): Quote {
   const side = SELLER[country]
   const currency = side === 'id' ? 'IDR' : 'MYR'
   const problems: string[] = []
   const lines: Quote['lines'] = []
   const taken: Record<string, number> = {} // already in this bag, so a cap and a gift set can't share the last cap
+  let soon = false // preview only: coming-soon pieces are priced but can't be paid for
   for (const c of cart.slice(0, 20)) {
     const p = products.find(x => x.id === c.id && x.status === 'live')
     const qty = Math.max(1, Math.min(10, Math.floor(Number(c.qty) || 1)))
     if (!p) { problems.push('gone'); continue }
-    if (p.comingSoon) { problems.push(`soon:${p.slug}`); continue }
+    if (p.comingSoon && !preview) { problems.push(`soon:${p.slug}`); continue }
+    if (p.comingSoon) soon = true
     if (p.colours.length && !p.colours.includes(c.colour)) { problems.push(`option:${p.slug}`); continue }
     if (p.sizes.length && !p.sizes.includes(c.size)) { problems.push(`option:${p.slug}`); continue }
     const parts = stockParts(p, c.colour, c.size)
     const slot = (x: StockPart) => `${x.id}|${x.key}`
     const left = (x: StockPart) => Number(products.find(y => y.id === x.id)?.stock[side]?.[x.key] ?? 0) - (taken[slot(x)] || 0)
-    if (parts.some(x => left(x) < qty)) { problems.push(`stock:${p.slug}`); continue }
+    if (!p.comingSoon && parts.some(x => left(x) < qty)) { problems.push(`stock:${p.slug}`); continue }
     for (const x of parts) taken[slot(x)] = (taken[slot(x)] || 0) + qty
     const unit = side === 'id' ? p.idr : p.myr
     lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty, parts: p.bundle ? parts : undefined })
@@ -211,5 +228,5 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
   else shipping = SHIPPING.ABROAD[country] ?? SHIPPING.ABROAD.INTL
   if (!lines.length) shipping = 0
   const round = (n: number) => (currency === 'IDR' ? Math.round(n) : Math.round(n * 100) / 100)
-  return { side, currency, lines, subtotal: round(subtotal), shipping: round(shipping), total: round(subtotal + shipping), freeTote, problems }
+  return { side, currency, lines, subtotal: round(subtotal), shipping: round(shipping), total: round(subtotal + shipping), freeTote, problems, soon }
 }

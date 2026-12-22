@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { COLOURS, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
+import { COLLECTION_LOOKS, COLOURS, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
 import { lwRates } from '@/lib/legere-rates'
-import type { LLang } from '@/lib/legere-text'
+import type { LAll, LLang } from '@/lib/legere-text'
 
 const GOLD = '#C8A87C'
 
@@ -101,5 +101,24 @@ export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduc
         )}
       </div>
     </Link>
+  )
+}
+
+/** The coming modest collection: one picture, the 15 looks, and a waitlist button. Not for sale yet. */
+export function ComingCollection({ t, pre }: { t: LAll; pre: string }) {
+  return (
+    <div className="lw-coll">
+      <a className="lw-coll-img" href="https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/collection-ootd-gym-20261222.jpg" target="_blank" rel="noopener">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/collection-ootd-gym-20261222.jpg" alt={`Koleksi Légère · ${t.col_t}`} loading="lazy" />
+      </a>
+      <div>
+        <div className="lw-kicker">{t.col_k}</div>
+        <h2 className="lw-h2"><em>Koleksi Légère</em><br />{t.col_t}</h2>
+        <p className="lw-lead">{t.col_d}</p>
+        <ul className="lw-coll-looks">{COLLECTION_LOOKS.map(l => <li key={l}>{l}</li>)}</ul>
+        <Link href={`${pre || '/'}#join`} className="lw-btn">{t.col_cta}</Link>
+      </div>
+    </div>
   )
 }

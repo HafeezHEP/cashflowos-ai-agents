@@ -193,6 +193,18 @@ textarea.lw-in { resize: vertical; }
 .lw-founder-n { font-family: var(--lw-serif), Georgia, serif; font-size: 24px; color: var(--mocha); margin: 4px 0 10px; }
 .lw-founder p { font-size: 14px; }
 .lw-pol { margin-top: 30px; }
+.lw-home-coll { padding: 88px 0 0; }
+.lw-coll { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; margin: 56px 0 0; }
+.lw-coll-img img { width: 100%; height: auto; border-radius: 18px; display: block; }
+.lw-coll-looks { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 14px 0 22px; }
+.lw-coll-looks li { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; color: var(--ink-2); background: #fff; }
+@media (max-width: 800px) { .lw-coll { grid-template-columns: 1fr; gap: 22px; } }
+.lw-foot-co { flex-basis: 100%; margin: 4px 0 0; color: var(--ink-2); line-height: 1.6; }
+.lw-pd-x { margin-top: 18px; }
+.lw-pd-x ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.lw-chart { border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.lw-chart th, .lw-chart td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: center; }
+.lw-chart tbody th { text-align: left; font-weight: 500; color: var(--ink-2); }
 .lw-pol h2 { font-family: var(--lw-serif), Georgia, serif; font-weight: 400; color: var(--mocha); font-size: 22px; margin: 0 0 8px; }
 .lw-space { display: block; color: inherit; transition: transform .2s; }
 .lw-space:hover { transform: translateY(-3px); }

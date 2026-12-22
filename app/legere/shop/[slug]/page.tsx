@@ -4,7 +4,7 @@ import { legereCtx } from '../../ctx'
 import { Cover, Price, ProductCard } from '../../parts'
 import { ProductPicker } from '../../LegereClient'
 import { lwLiveProducts, lwProductBySlug } from '@/lib/legere-db'
-import { isAbroad, SELLER } from '@/lib/legere'
+import { BRA_CHART, isAbroad, SELLER } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,6 +37,22 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
             <p className="lw-small lw-muted">
               {SELLER[country] === 'id' ? t.ship_from_id : t.ship_from_my} <Link href={`${pre}/policies`} className="lw-link">{t.ship_rates_t}</Link>
             </p>
+            {p.details[lang].length > 0 && (
+              <div className="lw-pd-x">
+                <div className="lw-opt-l">{t.details_t}</div>
+                <ul>{p.details[lang].map(d => <li key={d}>{d}</li>)}</ul>
+              </div>
+            )}
+            {p.chart === 'bra' && (
+              <div className="lw-pd-x">
+                <div className="lw-opt-l">{t.chart_t}</div>
+                <table className="lw-chart">
+                  <thead><tr><th />{BRA_CHART.sizes.map(s => <th key={s}>{s}</th>)}</tr></thead>
+                  <tbody>{BRA_CHART.rows.map((r, i) => <tr key={i}><th>{t.chart_rows[i]}</th>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
+                </table>
+                <p className="lw-small lw-muted">{t.chart_note}</p>
+              </div>
+            )}
             {p.sample && <p className="lw-small lw-muted">{t.sample_note}</p>}
           </div>
         </div>

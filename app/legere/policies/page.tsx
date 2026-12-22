@@ -1,10 +1,12 @@
+import Link from 'next/link'
 import { legereCtx } from '../ctx'
+import { COMPANY } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Shipping & returns' }
 
 export default async function LegerePolicies() {
-  const { t } = await legereCtx()
+  const { t, pre } = await legereCtx()
   const block = (h: string, ps: string[], id?: string) => (
     <div className="lw-pol" id={id}>
       <h2>{h}</h2>
@@ -19,6 +21,13 @@ export default async function LegerePolicies() {
         {block(t.pol_ret_t, t.pol_ret, 'returns')}
         {block(t.pol_studio_t, t.pol_studio, 'studio')}
         {block(t.pol_priv_t, t.privacy_body, 'privacy')}
+        <div className="lw-pol" id="contact">
+          <h2>{t.contact_t}</h2>
+          <p>{t.co_brand} <b>{COMPANY.name}</b> ({COMPANY.ssm})</p>
+          <p>{t.co_addr_l}: {COMPANY.address}</p>
+          <p>{t.wa_l}: <a className="lw-link" href={`https://wa.me/${COMPANY.wa}`} target="_blank" rel="noopener noreferrer">{COMPANY.phone}</a></p>
+          <p><Link href={`${pre}/terms`} className="lw-link">{t.terms_t}</Link></p>
+        </div>
       </div>
     </section>
   )

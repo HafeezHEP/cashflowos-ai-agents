@@ -166,6 +166,13 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
           </div>
         )}
       </div>
+      {comingSoon && (
+        <div className="lw-addbag">
+          <button type="button" className="lw-btn lw-btn-ghost lw-btn-block" onClick={add}>{t.add_to_bag}</button>
+          {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}
+          <p className="lw-small lw-muted">{t.soon_bag}</p>
+        </div>
+      )}
       {!comingSoon ? (
         <div className="lw-addbag">
           {size && size !== '-' && left(colour, size) <= 0 || (!sizes.length && left(colour, '-') <= 0)
@@ -380,9 +387,9 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
           <input className="lw-in" placeholder={t.f_country} autoComplete="country-name" value={f.state} onChange={e => setF({ ...f, state: e.target.value })} maxLength={80} />
         ) : null}
         <p className="lw-small lw-muted">{country === 'ID' ? t.ck_methods_id : t.ck_methods_my}{testMode && <> · <b>{t.ck_test}</b></>}</p>
-        {!ready && <p className="lw-small lw-muted">{t.ck_not_ready}</p>}
+        {q?.soon ? <p className="lw-small lw-muted">{t.ck_soon}</p> : !ready && <p className="lw-small lw-muted">{t.ck_not_ready}</p>}
         {err && <p className="lw-err" role="alert">{err}</p>}
-        <button className="lw-btn" disabled={busy || !q?.lines?.length || !ready}>{busy ? t.ck_paying : `${t.ck_pay}${q?.total ? ' · ' + fmt(q.total) : ''}`}</button>
+        <button className="lw-btn" disabled={busy || !q?.lines?.length || !ready || !!q?.soon}>{q?.soon ? t.ck_soon_btn : busy ? t.ck_paying : `${t.ck_pay}${q?.total ? ' · ' + fmt(q.total) : ''}`}</button>
         <p className="lw-trust">🔒 Xendit</p>
       </form>
     </div>

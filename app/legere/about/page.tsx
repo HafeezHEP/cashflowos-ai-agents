@@ -1,4 +1,5 @@
 import { legereCtx } from '../ctx'
+import { COMPANY } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'About' }
@@ -21,7 +22,7 @@ export default async function LegereAbout() {
           <div className="lw-founder-n">{t.founder_n}</div>
           <p>{t.founder_d}</p>
           <p className="lw-small">{t.studio_city}</p>
-          <a className="lw-link" href="https://instagram.com/legerewear" target="_blank" rel="noopener noreferrer">{t.follow}: {t.ig}</a>
+          <a className="lw-link" href={`https://wa.me/${COMPANY.wa}`} target="_blank" rel="noopener noreferrer">{t.wa_l}: {COMPANY.phone}</a>
         </aside>
       </div>
     </section>

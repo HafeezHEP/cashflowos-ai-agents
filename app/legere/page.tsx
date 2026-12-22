@@ -1,7 +1,7 @@
 import { legereCtx } from './ctx'
 import Link from 'next/link'
 import { WaitlistForm } from './LegereClient'
-import { ProductCard } from './parts'
+import { ComingCollection, ProductCard } from './parts'
 import { lwLiveProducts } from '@/lib/legere-db'
 
 export const dynamic = 'force-dynamic'
@@ -72,6 +72,10 @@ export default async function LegereHome() {
           </div>
         </section>
       )}
+
+      <section className="lw-home-coll">
+        <div className="lw-wrap"><ComingCollection t={t} pre={pre} /></div>
+      </section>
 
       <section className="lw-spaces">
         <div className="lw-wrap">

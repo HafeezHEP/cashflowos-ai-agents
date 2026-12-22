@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
-import { ProductCard } from '../parts'
+import { ComingCollection, ProductCard } from '../parts'
 import { lwLiveProducts } from '@/lib/legere-db'
 import { KINDS, type Kind } from '@/lib/legere'
 
@@ -31,6 +31,7 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
           {items.map(p => <ProductCard key={p.id} p={p} lang={lang} country={country} pre={pre} comingText={t.coming} />)}
         </div>
         {items.some(p => p.sample) && <p className="lw-center lw-small lw-muted">{t.sample_note}</p>}
+        <ComingCollection t={t} pre={pre} />
         <div className="lw-band">
           <div>
             <div className="lw-band-t">{t.shop_cta_t}</div>

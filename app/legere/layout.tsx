@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Playfair_Display, Montserrat } from 'next/font/google'
 import { legereCtx } from './ctx'
+import { COMPANY } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
 import './legere.css'
 
@@ -49,9 +50,10 @@ export default async function LegereLayout({ children }: { children: React.React
             <Link href={`${pre}/studio`}>{t.nav_studio}</Link>
             <Link href={`${pre}/about`}>{t.nav_about}</Link>
             <Link href={`${pre}/policies`}>{t.policies}</Link>
-            <a href="https://instagram.com/legerewear" target="_blank" rel="noopener noreferrer">Instagram {t.ig}</a>
+            <Link href={`${pre}/terms`}>{t.terms}</Link>
           </nav>
           <span className="lw-muted">© {new Date().getFullYear()} Légère Wear. {t.rights}</span>
+          <p className="lw-foot-co">{t.co_brand} <b>{COMPANY.name}</b> ({COMPANY.ssm}) · {COMPANY.address} · {t.wa_l} <a href={`https://wa.me/${COMPANY.wa}`} target="_blank" rel="noopener noreferrer">{COMPANY.phone}</a></p>
         </div>
       </footer>
     </div>
