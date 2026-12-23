@@ -31,7 +31,7 @@ export function WhatsAppFab({ wa, label }: { wa: string; label: string }) {
   )
 }
 
-/* ---- Wishlist: saved on this device (no account needed) ---- */
+/* ---- Wishlist: saved on this device, and on the account when logged in ---- */
 const WISH_KEY = 'lw_wish'
 const WISH_EVT = 'lw-wish'
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -41,6 +41,8 @@ export function readWish(): string[] {
 function writeWish(v: string[]) {
   try { localStorage.setItem(WISH_KEY, JSON.stringify(v)) } catch { /* private mode */ }
   window.dispatchEvent(new Event(WISH_EVT))
+  // Logged in: keep the account's copy the same, so the list follows them to other devices.
+  if (/(?:^|;\s*)lw_in=\d/.test(document.cookie)) fetch('/api/legere/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'wish', wish: v }) }).catch(() => undefined)
 }
 function useWish(): [string[], (slug: string) => void] {
   const [w, setW] = useState<string[]>([])

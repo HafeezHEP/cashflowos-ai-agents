@@ -15,7 +15,7 @@ export default async function LegereCart() {
     <section className="lw-page">
       <div className="lw-wrap">
         <h1 className="lw-h2 lw-center">{t.cart_t}</h1>
-        <CartCheckout lang={lang} country={country} myStates={MY_STATES} testMode={xenditTestMode(side)} ready={xenditReady(side)} />
+        <CartCheckout lang={lang} country={country} myStates={MY_STATES} testMode={xenditTestMode(side)} ready={xenditReady(side)} accountHref={`${pre}/account`} />
       </div>
     </section>
   )

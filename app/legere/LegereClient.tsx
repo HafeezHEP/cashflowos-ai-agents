@@ -390,7 +390,7 @@ export function BookingForm({ lang, dates, taken, passed, payOnline }: { lang: L
 }
 
 /** The bag page: lines, totals for the visitor's country, then contact + address → Xendit. */
-export function CartCheckout({ lang, country, myStates, testMode, ready }: { lang: LLang; country: Country; myStates: string[]; testMode: boolean; ready: boolean }) {
+export function CartCheckout({ lang, country, myStates, testMode, ready, accountHref }: { lang: LLang; country: Country; myStates: string[]; testMode: boolean; ready: boolean; accountHref: string }) {
   const t = LTEXT[lang]
   const [cart, setCart] = useState<CartLine[] | null>(null)
   const [q, setQ] = useState<any>(null)
@@ -402,6 +402,19 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
   const [codeErr, setCodeErr] = useState('')
   const east = ['Sabah', 'Sarawak', 'Labuan'].includes(f.state)
   useEffect(() => { setCart(readCart()) }, [])
+  // Logged in: fill in the saved details (only empty boxes, and the address only for the same country).
+  const [acct, setAcct] = useState<string | null>(null)
+  useEffect(() => {
+    fetch('/api/legere/account', { cache: 'no-store' }).then(r => r.json()).then(j => {
+      if (!j?.in) return
+      setAcct(j.email)
+      const a = j.address && j.address.country === country ? j.address : null
+      setF(p => ({
+        name: p.name || j.name || '', email: p.email || j.email || '', phone: p.phone || j.phone || '',
+        line1: p.line1 || a?.line1 || '', line2: p.line2 || a?.line2 || '', city: p.city || a?.city || '', state: p.state || a?.state || '', postcode: p.postcode || a?.postcode || '',
+      }))
+    }).catch(() => undefined)
+  }, [country])
   useEffect(() => {
     if (!cart) return
     fetch('/api/legere/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cart, myEast: east, code: code?.code, email: code?.email }) })
@@ -491,6 +504,7 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
       </div>
       <form className="lw-card lw-form" onSubmit={pay} noValidate>
         <p className="lw-offer">{t.checkout_t}</p>
+        <p className="lw-ck-acct">{acct ? <>{t.ac_ck_in} <b>{acct}</b></> : <a className="lw-link" href={accountHref}>{t.ac_ck_hint} →</a>}</p>
         <div className="lw-opt-l">{t.ck_contact}</div>
         <input className="lw-in" placeholder={t.f_name_req} autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} maxLength={100} />
         <div className="lw-row">

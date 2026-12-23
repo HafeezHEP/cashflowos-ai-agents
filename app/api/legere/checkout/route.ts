@@ -6,8 +6,9 @@ import { MY_EAST_STATES, MY_STATES, PRE_LAUNCH, needsState, quoteCart, type Cart
 import { asLLang } from '@/lib/legere-text'
 import { createSession, xenditReady, type SessionItem } from '@/lib/xendit'
 import { newLwRef } from '@/lib/legere-orders'
-import { clean, countryOf, e164, orderCookie, siteBase } from '@/lib/legere-http'
+import { clean, cookieOf, countryOf, e164, orderCookie, siteBase } from '@/lib/legere-http'
 import { checkLwCode } from '@/lib/legere-codes'
+import { ACCT_COOKIE, emailFromSession, updateAccount } from '@/lib/legere-account'
 
 export const dynamic = 'force-dynamic'
 
@@ -69,5 +70,8 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, error: 'gateway' }, { status: 502 })
   }
   await supabase.from('records').update({ meta: { ...meta, session_id: s.id } }).eq('id', order.id)
+  // Logged in: remember these details for next time.
+  const acct = emailFromSession(cookieOf(req, ACCT_COOKIE))
+  if (acct && acct === email) await updateAccount(acct, { name, phone: phoneRaw, address }).catch(() => undefined)
   return new Response(JSON.stringify({ ok: true, url: s.url }), { headers: { 'Content-Type': 'application/json', 'Set-Cookie': orderCookie(ref) } })
 }

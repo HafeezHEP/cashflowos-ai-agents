@@ -5,6 +5,7 @@ import { legereCtx } from './ctx'
 import { COMPANY, PRE_LAUNCH, waFor } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
 import { AnnounceBar, WhatsAppFab, WishNav } from './LegerePlus'
+import { AccountNav, WishSync } from './LegereAccount'
 import './legere.css'
 
 const serif = Playfair_Display({ subsets: ['latin'], weight: ['400', '500'], style: ['normal', 'italic'], variable: '--lw-serif' })
@@ -38,6 +39,7 @@ export default async function LegereLayout({ children }: { children: React.React
           </nav>
           <div className="lw-top-r">
             <WishNav href={`${pre}/wishlist`} lang={lang} />
+            <AccountNav href={`${pre}/account`} lang={lang} />
             {!PRE_LAUNCH && <BagLink href={`${pre}/cart`} label={t.bag} />}
             <CountrySwitch country={country} lang={lang} />
             <LangSwitch lang={lang} />
@@ -63,6 +65,7 @@ export default async function LegereLayout({ children }: { children: React.React
         </div>
       </footer>
       <WhatsAppFab wa={waFor(country)} label={t.wa_chat} />
+      <WishSync />
     </div>
   )
 }
