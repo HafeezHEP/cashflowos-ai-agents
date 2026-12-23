@@ -6,8 +6,8 @@ export const LLANG_COOKIE = 'lw_lang'
 export const LLANGS: LLang[] = ['en', 'ms', 'id']
 export const asLLang = (v: unknown): LLang => (v === 'ms' || v === 'id' ? v : 'en')
 
-/** The early-bird discount promised to people on the waitlist (percent). */
-export const EARLY_BIRD_PCT = 15
+import { EARLY_BIRD_PCT } from './legere-early'
+export { EARLY_BIRD_PCT }
 
 export const COUNTRIES = ['MY', 'ID', 'SG', 'BN', 'OTHER'] as const
 export type Country = (typeof COUNTRIES)[number]
@@ -176,5 +176,6 @@ const id: LText = {
 }
 
 import { LMORE, type LMore } from './legere-text-more'
-export type LAll = LText & LMore
-export const LTEXT: Record<LLang, LAll> = { en: { ...en, ...LMORE.en }, ms: { ...ms, ...LMORE.ms }, id: { ...id, ...LMORE.id } }
+import { LPLUS, type LPlus } from './legere-text-plus'
+export type LAll = LText & LMore & LPlus
+export const LTEXT: Record<LLang, LAll> = { en: { ...en, ...LMORE.en, ...LPLUS.en }, ms: { ...ms, ...LMORE.ms, ...LPLUS.ms }, id: { ...id, ...LMORE.id, ...LPLUS.id } }

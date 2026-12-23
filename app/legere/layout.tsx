@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Playfair_Display, Montserrat } from 'next/font/google'
 import { legereCtx } from './ctx'
-import { COMPANY, PRE_LAUNCH } from '@/lib/legere'
+import { COMPANY, PRE_LAUNCH, waFor } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
+import { AnnounceBar, WhatsAppFab } from './LegerePlus'
 import './legere.css'
 
 const serif = Playfair_Display({ subsets: ['latin'], weight: ['400', '500'], style: ['normal', 'italic'], variable: '--lw-serif' })
@@ -22,6 +23,7 @@ export default async function LegereLayout({ children }: { children: React.React
   const { lang, t, pre, country } = await legereCtx()
   return (
     <div className={`lw ${serif.variable} ${sans.variable}`} lang={lang}>
+      <AnnounceBar items={t.ann} pre={pre} label={t.ann_l} />
       <header className="lw-top">
         <div className="lw-wrap lw-top-in">
           <Link href={pre || '/'} className="lw-logo" aria-label="Légère Wear, House of REVA">
@@ -51,6 +53,7 @@ export default async function LegereLayout({ children }: { children: React.React
             <Link href={`${pre}/ootd`}>{t.nav_ootd}</Link>
             <Link href={`${pre}/studio`}>{t.nav_studio}</Link>
             <Link href={`${pre}/about`}>{t.nav_about}</Link>
+            <Link href={`${pre}/help`}>{t.nav_help}</Link>
             <Link href={`${pre}/policies`}>{t.policies}</Link>
             <Link href={`${pre}/terms`}>{t.terms}</Link>
           </nav>
@@ -58,6 +61,7 @@ export default async function LegereLayout({ children }: { children: React.React
           <p className="lw-foot-co">{t.co_brand} <b>{COMPANY.name}</b> ({COMPANY.ssm}) · {COMPANY.address} · {t.wa_l} <a href={`https://wa.me/${COMPANY.wa}`} target="_blank" rel="noopener noreferrer">{COMPANY.phone}</a></p>
         </div>
       </footer>
+      <WhatsAppFab wa={waFor(country)} label={t.wa_chat} />
     </div>
   )
 }

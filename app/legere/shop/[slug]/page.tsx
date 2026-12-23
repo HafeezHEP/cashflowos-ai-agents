@@ -1,4 +1,5 @@
-import { langImage } from '@/lib/legere-looks'
+import { langImage, LOOKS, lookSrc } from '@/lib/legere-looks'
+import { attrsOf, SUPPORTS } from '@/lib/legere-attrs'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { legereCtx } from '../../ctx'
@@ -19,7 +20,12 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
   const p = await lwProductBySlug((await params).slug)
   if (!p) notFound()
   const all = await lwLiveProducts()
-  const more = all.filter(x => x.id !== p.id).slice(0, 3)
+  const a = attrsOf(p.slug)
+  // Complete the look: pieces worn with this one in the OOTD lookbook (live ones only).
+  const looks = LOOKS.filter(l => l.items.includes(p.slug))
+  const withSlugs = [...new Set(looks.flatMap(l => l.items))].filter(s => s !== p.slug)
+  const ctl = withSlugs.map(s => all.find(x => x.slug === s)).filter((x): x is NonNullable<typeof x> => !!x).slice(0, 4)
+  const more = all.filter(x => x.id !== p.id && !ctl.some(c => c.id === x.id)).slice(0, 3)
   const piece = (id: number, name?: string) => { const x = all.find(y => y.id === id); return x ? { id, name: name || x.name[lang], colours: x.colours, sizes: x.sizes, stock: x.stock[SELLER[country]] || {} } : null }
   const tops = p.mix ? p.mix.tops.map(t => piece(t.id, t.name[lang])).filter(x => !!x) : []
   const bottom = p.mix ? piece(p.mix.bottom) : null
@@ -48,6 +54,21 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
                 <ul>{p.details[lang].map(d => <li key={d}>{d}</li>)}</ul>
               </div>
             )}
+            {(a.fit || a.support || a.cover?.length) && (
+              <div className="lw-pd-x">
+                <div className="lw-opt-l">{t.fit_t}</div>
+                {a.cover?.length ? <div className="lw-chips">{a.cover.map(c => <span key={c} className="lw-chip">{t.cover[c]}</span>)}</div> : null}
+                {a.fit && <p className="lw-small"><b>{t.fit_name[a.fit]}.</b> {t.fit[a.fit]}</p>}
+                {a.support && (
+                  <div className="lw-sup">
+                    <span className="lw-small"><b>{t.sup_t}:</b> {t.sup[a.support]}</span>
+                    <span className="lw-sup-bar" aria-hidden="true">{SUPPORTS.map((x, i) => <i key={x} className={i <= SUPPORTS.indexOf(a.support!) ? 'on' : ''} />)}</span>
+                    <span className="lw-small lw-muted">{t.sup_d[a.support]}</span>
+                  </div>
+                )}
+                <p className="lw-small"><Link href={`${pre}/help`} className="lw-link">{t.hg_t} →</Link></p>
+              </div>
+            )}
             {p.chart === 'bra' && (
               <div className="lw-pd-x">
                 <div className="lw-opt-l">{t.chart_t}</div>
@@ -58,9 +79,33 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
                 <p className="lw-small lw-muted">{t.chart_note}</p>
               </div>
             )}
+            {a.care && (
+              <div className="lw-pd-x">
+                <div className="lw-opt-l">{t.care_t}</div>
+                <ul>{t.care[a.care].map(d => <li key={d}>{d}</li>)}</ul>
+              </div>
+            )}
             {p.sample && <p className="lw-small lw-muted">{t.sample_note}</p>}
           </div>
         </div>
+        {ctl.length > 0 && (
+          <div className="lw-ctl">
+            <div className="lw-ctl-h">
+              <div>
+                <h2 className="lw-h2">{t.ctl_t}</h2>
+                <p className="lw-small lw-muted">{t.ctl_d}</p>
+              </div>
+              <Link href={`${pre}/ootd`} className="lw-ctl-look">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={lookSrc(looks[0].img, lang)} alt="" loading="lazy" />
+                <span className="lw-link">{t.ctl_see} →</span>
+              </Link>
+            </div>
+            <div className="lw-pgrid lw-pgrid-4">
+              {ctl.map(x => <ProductCard key={x.id} p={x} lang={lang} country={country} pre={pre} comingText={t.coming} />)}
+            </div>
+          </div>
+        )}
         {more.length > 0 && (
           <div className="lw-more">
             <div className="lw-pgrid lw-pgrid-3">

@@ -60,8 +60,8 @@ const en = {
   pol_t: 'Shipping, returns & privacy',
   pol_ship_t: 'Shipping',
   pol_ship: [
-    'Indonesia: shipped from Pematangsiantar by local courier. Rp 20.000 flat; free over Rp 900.000. Free House of REVA tote over Rp 1.500.000.',
-    'Malaysia: shipped from Malaysia. West Malaysia RM8, East Malaysia RM15; free over RM200. Free House of REVA tote over RM399.',
+    'Indonesia: shipped from Pematangsiantar by local courier. Rp 20.000 flat; free over Rp 1.450.000. Free House of REVA tote over Rp 1.500.000.',
+    'Malaysia: shipped from Malaysia. West Malaysia RM8, East Malaysia RM15; free over RM330. Free House of REVA tote over RM399.',
     'Singapore, Brunei, UAE, Saudi Arabia and other countries: shipped from Malaysia. Flat rate: Singapore RM30, Brunei RM35, UAE and Saudi Arabia RM70, elsewhere RM90. Prices are shown in your currency at today\'s rate as a guide and charged in RM by card.',
     'You get a tracking number by email when your order ships.',
   ],
@@ -169,8 +169,8 @@ const ms: LMore = {
   pol_t: 'Penghantaran, pemulangan & privasi',
   pol_ship_t: 'Penghantaran',
   pol_ship: [
-    'Indonesia: dihantar dari Pematangsiantar melalui kurier tempatan. Rp 20.000 kadar tetap; percuma melebihi Rp 900.000. Beg tote House of REVA percuma melebihi Rp 1.500.000.',
-    'Malaysia: dihantar dari Malaysia. Semenanjung RM8, Sabah & Sarawak RM15; percuma melebihi RM200. Beg tote House of REVA percuma melebihi RM399.',
+    'Indonesia: dihantar dari Pematangsiantar melalui kurier tempatan. Rp 20.000 kadar tetap; percuma melebihi Rp 1.450.000. Beg tote House of REVA percuma melebihi Rp 1.500.000.',
+    'Malaysia: dihantar dari Malaysia. Semenanjung RM8, Sabah & Sarawak RM15; percuma melebihi RM330. Beg tote House of REVA percuma melebihi RM399.',
     'Singapura, Brunei, UAE, Arab Saudi dan negara lain: dihantar dari Malaysia. Kadar tetap: Singapura RM30, Brunei RM35, UAE dan Arab Saudi RM70, negara lain RM90. Harga dipaparkan dalam mata wang anda pada kadar hari ini sebagai panduan dan dicaj dalam RM melalui kad.',
     'Anda akan menerima nombor penjejakan melalui e-mel apabila pesanan dihantar.',
   ],
@@ -277,8 +277,8 @@ const id: LMore = {
   pol_t: 'Pengiriman, retur & privasi',
   pol_ship_t: 'Pengiriman',
   pol_ship: [
-    'Indonesia: dikirim dari Pematangsiantar lewat kurir lokal. Ongkir Rp 20.000; gratis di atas Rp 900.000. Gratis tote bag House of REVA di atas Rp 1.500.000.',
-    'Malaysia: dikirim dari Malaysia. Semenanjung RM8, Malaysia Timur RM15; gratis di atas RM200. Gratis tote bag House of REVA di atas RM399.',
+    'Indonesia: dikirim dari Pematangsiantar lewat kurir lokal. Ongkir Rp 20.000; gratis di atas Rp 1.450.000. Gratis tote bag House of REVA di atas Rp 1.500.000.',
+    'Malaysia: dikirim dari Malaysia. Semenanjung RM8, Malaysia Timur RM15; gratis di atas RM330. Gratis tote bag House of REVA di atas RM399.',
     'Singapura, Brunei, UEA, Arab Saudi dan negara lain: dikirim dari Malaysia. Ongkir tetap: Singapura RM30, Brunei RM35, UEA dan Arab Saudi RM70, negara lain RM90. Harga ditampilkan dalam mata uangmu dengan kurs hari ini sebagai perkiraan dan ditagih dalam RM lewat kartu.',
     'Nomor resi dikirim lewat email saat pesanan dikirim.',
   ],

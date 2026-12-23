@@ -23,6 +23,9 @@ export const COMPANY = {
   address: 'B-03-01, Pangsapuri Seri Angsana, Persiaran Lestari Putra 3, Taman Lestari Putra, 43300 Seri Kembangan, Selangor, Malaysia',
   phone: '+60 11-2690 0567', wa: '601126900567',
 }
+/** WhatsApp chat number per seller (digits only). Indonesia: Afrilla's number goes here; until then it uses the Malaysian one. */
+export const WA_ID = ''
+export const waFor = (c: Country) => (SELLER[c] === 'id' && WA_ID ? WA_ID : COMPANY.wa)
 /** Sports bra measurements in cm (flat, ±1 cm): front length, back length, strap width. */
 export const BRA_CHART = { sizes: ['S', 'M', 'L', 'XL'], rows: [[28, 29, 30, 31], [27, 28, 29, 30], [4.5, 4.5, 5, 5]] }
 /** The coming modest collection: shown on the home and shop pages, not sold yet (no product records). */
@@ -59,9 +62,9 @@ export const PRE_LAUNCH = true
 
 // ---- Shipping (flat rates; change here, later from the dashboard) ----------------
 export const SHIPPING = {
-  ID: { fee: 20000, freeOver: 900000, toteOver: 1500000 },              // Rupiah, ships from Pematangsiantar
-  MY_WEST: { fee: 8, freeOver: 200, toteOver: 399 },             // RM, ships from Malaysia
-  MY_EAST: { fee: 15, freeOver: 200, toteOver: 399 },
+  ID: { fee: 20000, freeOver: 1450000, toteOver: 1500000 },              // Rupiah, ships from Pematangsiantar
+  MY_WEST: { fee: 8, freeOver: 330, toteOver: 399 },             // RM, ships from Malaysia
+  MY_EAST: { fee: 15, freeOver: 330, toteOver: 399 },
   ABROAD: { SG: 30, BN: 35, AE: 70, SA: 70, INTL: 90 } as Record<string, number>, // RM flat, ships from Malaysia
 } as const
 
