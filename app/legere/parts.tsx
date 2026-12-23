@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { COLOURS, FEW_LEFT, PRE_LAUNCH, priceFor, SELLER, type Country, type LwProduct, type Shape } from '@/lib/legere'
-import { WishHeart } from './LegerePlus'
+import { Stars, WishHeart } from './LegerePlus'
 import { lwRates } from '@/lib/legere-rates'
 import { HOME_LOOKS, langImage, lookSrc } from '@/lib/legere-looks'
 import { LTEXT, type LAll, type LLang } from '@/lib/legere-text'
@@ -86,7 +86,7 @@ export async function Price({ p, country, big }: { p: { idr: number; myr: number
   )
 }
 
-export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduct; lang: LLang; country: Country; pre: string; comingText: string }) {
+export function ProductCard({ p, lang, country, pre, comingText, rating }: { p: LwProduct; lang: LLang; country: Country; pre: string; comingText: string; rating?: { avg: number; count: number } }) {
   const t = LTEXT[lang]
   const total = Object.values(p.stock[SELLER[country]] || {}).reduce((a, n) => a + Math.max(0, Number(n) || 0), 0)
   const stockBadge = p.comingSoon || PRE_LAUNCH ? '' : total <= 0 ? t.sold_badge : total <= FEW_LEFT ? t.few_badge : ''
@@ -101,6 +101,7 @@ export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduc
       </div>
       <div className="lw-pcard-b">
         <div className="lw-pcard-n">{p.name[lang]}</div>
+        {rating && rating.count > 0 && <div className="lw-pcard-r"><Stars n={rating.avg} size={12} /> <span>({rating.count})</span></div>}
         <Price p={p} country={country} />
         {p.colours.length > 1 && (
           <span className="lw-dots" aria-hidden="true">

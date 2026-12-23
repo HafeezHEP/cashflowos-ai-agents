@@ -36,3 +36,15 @@
 .lwa-items { min-width: 210px; }
 .lwa-orders td { vertical-align: top; }
 .lwa-orders td:nth-child(6) { min-width: 160px; }
+
+/* Reviews */
+.lwa-reviews { display: grid; gap: 12px; }
+.lwa-review { border: 1px solid var(--line, #e5e5e5); border-radius: 12px; padding: 14px 16px; background: var(--card, #fff); }
+.lwa-review.pending { border-color: #C8A87C; box-shadow: 0 0 0 2px rgba(200,168,124,.15); }
+.lwa-review.hidden { opacity: .6; }
+.lwa-review-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lwa-review p { margin: 8px 0; white-space: pre-wrap; }
+.lwa-stars { color: #C8A87C; letter-spacing: 1px; }
+.lwa-stars span { color: #ddd; }
+.lwa-review-ph { display: flex; gap: 8px; }
+.lwa-review-ph img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }

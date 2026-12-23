@@ -8,6 +8,7 @@ import { COVERS_BUCKET, coverUrl } from '@/lib/shop'
 import { COLOURS, KINDS, ORDER_STATUSES, lineParts, stockKey } from '@/lib/legere'
 import { sendRestockEmails } from '@/lib/legere-restock'
 import { sendLwLaunchCodes } from '@/lib/legere-codes'
+import { reviewEmail } from '@/lib/legere-reviews'
 import { fulfilLw, payableByRef, shippedEmail } from '@/lib/legere-orders'
 
 // The dashboard's "Légère Wear" page: products and stock, orders (pack → ship →
@@ -167,6 +168,13 @@ export async function setLwOrder(id: number, status: string, ship?: { tracking: 
     const told = await sendRestockEmails().catch(() => 0)
     if (told) note += ` ${told} back-in-stock email${told === 1 ? '' : 's'} sent.`
   }
+  // Delivered: ask the buyer for a review, once.
+  if (status === 'delivered' && !m.review_asked) {
+    if (await reviewEmail(m, r.title).catch(() => false)) {
+      await supabase.from('records').update({ meta: { ...m, review_asked: new Date().toISOString() } }).eq('id', id)
+      note += ' The buyer got the review email.'
+    }
+  }
   revalidatePath(PAGE)
   return { ok: true, message: `Order ${m.ref} → ${status}.${note}` }
 }
@@ -206,4 +214,23 @@ export async function sendLwLaunchEmails(): Promise<Res> {
   revalidatePath(PAGE)
   if (!r.sent && !r.left) return { ok: true, message: 'Everyone on the waitlist already has their launch email.' }
   return { ok: r.sent > 0, message: r.sent ? `Sent ${r.sent} launch email${r.sent === 1 ? '' : 's'}.${r.left ? ` ${r.left} still to send: press again.` : ' Everyone has theirs now.'}` : 'No emails went out. Check the email setup (Resend) and try again.' }
+}
+
+/** Reviews: approve (shows on the product page), hide, or delete for good (photos too). */
+export async function setLwReview(id: number, action: 'approved' | 'hidden' | 'delete'): Promise<Res> {
+  const g = await guard(); if (g) return g
+  const { data: r } = await supabase.from('records').select('id,meta').eq('id', id).eq('category', 'lw_review').single()
+  if (!r) return { ok: false, message: 'That review no longer exists.' }
+  if (action === 'delete') {
+    const photos = ((r.meta?.photos || []) as string[]).filter(p => p.startsWith('legere-reviews/'))
+    if (photos.length) await supabase.storage.from(COVERS_BUCKET).remove(photos)
+    const { error } = await supabase.from('records').delete().eq('id', id)
+    if (error) return { ok: false, message: 'Could not delete. Try again.' }
+  } else {
+    const { error } = await supabase.from('records').update({ status: action }).eq('id', id)
+    if (error) return { ok: false, message: 'Could not save. Try again.' }
+  }
+  revalidatePath(PAGE)
+  revalidatePath('/legere/shop', 'layout')
+  return { ok: true, message: action === 'approved' ? 'Approved: it shows on the product page now.' : action === 'hidden' ? 'Hidden from the website.' : 'Deleted.' }
 }

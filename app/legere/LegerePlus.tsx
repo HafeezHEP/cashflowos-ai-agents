@@ -157,3 +157,84 @@ export function WishList({ items, lang, country, shopHref }: { items: WishItem[]
     </>
   )
 }
+
+/* ---- Reviews ---- */
+export function Stars({ n, size = 14 }: { n: number; size?: number }) {
+  return (
+    <span className="lw-stars" style={{ fontSize: size }} aria-label={`${n} / 5`}>
+      {[1, 2, 3, 4, 5].map(i => <i key={i} className={n >= i - 0.25 ? 'on' : n >= i - 0.75 ? 'half' : ''}>★</i>)}
+    </span>
+  )
+}
+
+export type ReviewItem = { id: number; name: string; img: string; done: boolean }
+
+/** One card per piece in the order: stars, words, name, up to 2 photos. */
+export function ReviewForm({ items, lang, orderRef, k, firstName }: { items: ReviewItem[]; lang: LLang; orderRef: string; k: string; firstName: string }) {
+  return <div className="lw-rvf">{items.map(i => <ReviewOne key={i.id} item={i} lang={lang} orderRef={orderRef} k={k} firstName={firstName} />)}</div>
+}
+
+function ReviewOne({ item, lang, orderRef, k, firstName }: { item: ReviewItem; lang: LLang; orderRef: string; k: string; firstName: string }) {
+  const t = LTEXT[lang]
+  const [stars, setStars] = useState(0)
+  const [text, setText] = useState('')
+  const [name, setName] = useState(firstName)
+  const [files, setFiles] = useState<File[]>([])
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>(item.done ? 'done' : 'idle')
+  const [err, setErr] = useState('')
+  const pick = (list: FileList | null) => {
+    const ok = [...(list || [])].filter(f => /^image\/(jpeg|png|webp)$/.test(f.type) && f.size <= 5 * 1024 * 1024)
+    if ((list?.length || 0) > ok.length) setErr(t.rv_photo_bad); else setErr('')
+    setFiles([...files, ...ok].slice(0, 2))
+  }
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!stars) return setErr(t.rv_need_stars)
+    setErr(''); setState('busy')
+    try {
+      const photos: string[] = []
+      for (const f of files) {
+        const s = await fetch('/api/legere/review/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: orderRef, k, type: f.type, size: f.size }) }).then(r => r.json())
+        if (!s?.ok) throw new Error('slot')
+        const body = new FormData(); body.append('cacheControl', '3600'); body.append('', f)
+        const up = await fetch(s.url, { method: 'PUT', body, headers: { 'x-upsert': 'false' } })
+        if (!up.ok) throw new Error('upload')
+        photos.push(s.path)
+      }
+      const res = await fetch('/api/legere/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: orderRef, k, productId: item.id, stars, text, name, photos }) })
+      if (res.ok || res.status === 409) return setState('done')
+      throw new Error('save')
+    } catch { setErr(t.err_generic); setState('idle') }
+  }
+  return (
+    <div className="lw-card lw-rv-card">
+      <div className="lw-rv-head">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {item.img && <img src={item.img} alt="" />}
+        <b>{item.name}</b>
+      </div>
+      {state === 'done' ? <p className="lw-ok">✓ {t.rv_done}</p> : (
+        <form onSubmit={send} noValidate className="lw-form">
+          <div className="lw-rv-pick" role="radiogroup" aria-label={t.rv_stars}>
+            {[1, 2, 3, 4, 5].map(i => <button key={i} type="button" role="radio" aria-checked={stars === i} aria-label={`${i}`} className={stars >= i ? 'on' : ''} onClick={() => setStars(i)}>★</button>)}
+          </div>
+          <textarea className="lw-in" rows={4} placeholder={t.rv_text_ph} value={text} onChange={e => setText(e.target.value)} maxLength={1200} />
+          <input className="lw-in" placeholder={t.rv_name_ph} value={name} onChange={e => setName(e.target.value)} maxLength={40} />
+          <label className="lw-rv-photo">
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { pick(e.target.files); e.target.value = '' }} disabled={files.length >= 2} />
+            <span>📷 {t.rv_photo} ({files.length}/2)</span>
+          </label>
+          {files.length > 0 && <div className="lw-rv-thumbs">{files.map((f, i) => (
+            <span key={i}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={URL.createObjectURL(f)} alt="" />
+              <button type="button" aria-label="×" onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
+            </span>))}</div>}
+          {err && <p className="lw-err" role="alert">{err}</p>}
+          <button className="lw-btn lw-btn-block" disabled={state === 'busy'}>{state === 'busy' ? t.f_busy : t.rv_send}</button>
+          <p className="lw-small lw-muted">{t.rv_note}</p>
+        </form>
+      )}
+    </div>
+  )
+}

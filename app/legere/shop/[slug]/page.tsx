@@ -1,6 +1,7 @@
 import { langImage, LOOKS, lookSrc } from '@/lib/legere-looks'
 import { attrsOf, SUPPORTS } from '@/lib/legere-attrs'
-import { WishHeart } from '../../LegerePlus'
+import { Stars, WishHeart } from '../../LegerePlus'
+import { lwProductReviews } from '@/lib/legere-reviews'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { legereCtx } from '../../ctx'
@@ -20,7 +21,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
   const { lang, t, pre, country } = await legereCtx()
   const p = await lwProductBySlug((await params).slug)
   if (!p) notFound()
-  const all = await lwLiveProducts()
+  const [all, rv] = await Promise.all([lwLiveProducts(), lwProductReviews(p.id)])
   const a = attrsOf(p.slug)
   // Complete the look: pieces worn with this one in the OOTD lookbook (live ones only).
   const looks = LOOKS.filter(l => l.items.includes(p.slug))
@@ -42,6 +43,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
           <div className="lw-pd-b">
             {p.comingSoon && <div className="lw-kicker">{t.coming}</div>}
             <h1 className="lw-h2 lw-pd-n">{p.name[lang]}</h1>
+            {rv.count > 0 && <a href="#reviews" className="lw-pd-r"><Stars n={rv.avg} /> <span>{rv.avg.toFixed(1)} · {(rv.count === 1 ? t.rv_one : t.rv_count.replace('{n}', String(rv.count)))}</span></a>}
             <WishHeart slug={p.slug} lang={lang} big />
             <Price p={p} country={country} big />
             {!PRE_LAUNCH && !p.comingSoon && (p.kind === 'top' || p.kind === 'bottom') && <p className="lw-sethint">✦ {t.set_hint}</p>}
@@ -91,6 +93,23 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
             {p.sample && <p className="lw-small lw-muted">{t.sample_note}</p>}
           </div>
         </div>
+        {rv.count > 0 && (
+          <div className="lw-rvs" id="reviews">
+            <div className="lw-rvs-h">
+              <h2 className="lw-h2">{t.rv_list_t}</h2>
+              <span><Stars n={rv.avg} size={18} /> <b>{rv.avg.toFixed(1)}</b> · {(rv.count === 1 ? t.rv_one : t.rv_count.replace('{n}', String(rv.count)))}</span>
+            </div>
+            <div className="lw-rvs-list">
+              {rv.list.map(r => (
+                <div key={r.id} className="lw-rv">
+                  <div className="lw-rv-top"><Stars n={r.stars} /><span className="lw-small lw-muted">{r.name}{r.size ? ` · ${t.rv_size} ${r.size}` : ''} · ✓ {t.rv_verified}</span></div>
+                  {r.text && <p>{r.text}</p>}
+                  {r.photos.length > 0 && <div className="lw-rv-ph">{r.photos.map(u => <a key={u} href={u} target="_blank" rel="noopener">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt="" loading="lazy" /></a>)}</div>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {ctl.length > 0 && (
           <div className="lw-ctl">
             <div className="lw-ctl-h">

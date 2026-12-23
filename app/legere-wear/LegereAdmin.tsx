@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { deleteLwProduct, lwPhotoSlot, saveLwProduct, sendLwLaunchEmails, setLwBooking, setLwOrder } from '@/app/_actions/legere'
+import { deleteLwProduct, lwPhotoSlot, saveLwProduct, sendLwLaunchEmails, setLwBooking, setLwOrder, setLwReview } from '@/app/_actions/legere'
 
 // Buttons and forms on the dashboard's "Légère Wear" page.
 
@@ -245,5 +245,27 @@ export function LwLaunchEmails({ waiting, open }: { waiting: number; open: boole
       {waiting > 0 && <button type="button" className="btn sm" disabled={busy} onClick={go}>{busy ? 'Sending…' : `🎟️ Send launch email + 15% codes (${waiting})`}</button>}
       {msg && <span className={`small ${msg.ok ? '' : 'lwa-bad'}`}> {msg.text}</span>}
     </span>
+  )
+}
+
+/** Approve / hide / delete one review. */
+export function LwReviewActions({ id, status, canEdit }: { id: number; status: string; canEdit: boolean }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<Msg>(null)
+  if (!canEdit) return null
+  const go = async (a: 'approved' | 'hidden' | 'delete') => {
+    if (a === 'delete' && !confirm('Delete this review and its photos for good? This cannot be undone.')) return
+    setBusy(true); setMsg(null)
+    const r = await setLwReview(id, a)
+    setBusy(false); setMsg({ ok: r.ok, text: r.message }); router.refresh()
+  }
+  return (
+    <div className="btnrow">
+      {status !== 'approved' && <button type="button" className="btn sm" disabled={busy} onClick={() => go('approved')}>✓ Approve</button>}
+      {status !== 'hidden' && <button type="button" className="btn ghost sm" disabled={busy} onClick={() => go('hidden')}>Hide</button>}
+      <button type="button" className="btn ghost sm" disabled={busy} onClick={() => go('delete')}>Delete</button>
+      {msg && !msg.ok && <span className="small lwa-bad">{msg.text}</span>}
+    </div>
   )
 }

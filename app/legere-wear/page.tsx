@@ -6,13 +6,14 @@ import { lwRates } from '@/lib/legere-rates'
 import { PRE_LAUNCH, COLOURS, COUNTRY_LIST, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
 import { lwBookings, lwOrders, lwProducts, lwWaitlist } from '@/lib/legere-admin'
 import { xenditReady, xenditTestMode } from '@/lib/xendit'
-import { CopyEmails, LwLaunchEmails, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
+import { lwAllReviews } from '@/lib/legere-reviews'
+import { CopyEmails, LwLaunchEmails, LwReviewActions, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
 import '../online-shop/online-shop.css'
 import './legere-admin.css'
 
 export const dynamic = 'force-dynamic'
 
-const VIEWS = [['orders', 'Orders'], ['products', 'Products & stock'], ['studio', 'Studio'], ['waitlist', 'Waitlist']] as const
+const VIEWS = [['orders', 'Orders'], ['products', 'Products & stock'], ['studio', 'Studio'], ['waitlist', 'Waitlist'], ['reviews', 'Reviews']] as const
 type View = (typeof VIEWS)[number][0]
 const money = (n: number, cur: string) => (cur === 'IDR' ? fmtIDR(n) : fmtMYR(n))
 const when = (iso: string) => new Date(iso).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' })
@@ -28,7 +29,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const view: View = (VIEWS.map(v => v[0]) as string[]).includes(sp.v || '') ? (sp.v as View) : 'orders'
   const side = sp.s === 'id' || sp.s === 'my' ? sp.s : 'all'
-  const [orders, bookings, products, waitlist, rates] = await Promise.all([lwOrders(), lwBookings(), lwProducts(), lwWaitlist(), lwRates()])
+  const [orders, bookings, products, waitlist, rates, reviews] = await Promise.all([lwOrders(), lwBookings(), lwProducts(), lwWaitlist(), lwRates(), lwAllReviews()])
 
   const since = Date.now() - 30 * 86_400_000
   const sold = ['paid', 'packed', 'shipped', 'delivered']
@@ -66,7 +67,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
       </div>
 
       <nav className="lwa-tabs" aria-label="Légère sections">
-        {VIEWS.map(([k, l]) => <Link key={k} href={href(k)} aria-current={view === k ? 'page' : undefined}>{l}</Link>)}
+        {VIEWS.map(([k, l]) => <Link key={k} href={href(k)} aria-current={view === k ? 'page' : undefined}>{l}{k === 'reviews' && reviews.some(r => r.status === 'pending') ? ` (${reviews.filter(r => r.status === 'pending').length})` : ''}</Link>)}
       </nav>
 
       {view === 'orders' && <>
@@ -212,6 +213,29 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
           <p className="muted small">Everyone here also appears in CRM → Pipeline (business: Store). Each person has their own 15% code (one use, only with their email). It is emailed to them with the launch email.</p>
         </>
       })()}
+
+      {view === 'reviews' && (
+        reviews.length ? (
+          <div className="lwa-reviews">
+            {reviews.map(r => {
+              const p = products.find(x => x.id === r.productId)
+              return (
+                <div key={r.id} className={`lwa-review ${r.status}`}>
+                  <div className="lwa-review-h">
+                    <span className="lwa-stars">{'★'.repeat(r.stars)}<span>{'★'.repeat(5 - r.stars)}</span></span>
+                    <b>{p?.name.en || `Product #${r.productId}`}</b>
+                    <span className={`pill ${r.status === 'approved' ? 'paid' : r.status === 'pending' ? 'pending' : 'draft'}`}>{r.status === 'approved' ? 'Showing' : r.status === 'pending' ? 'Waiting for you' : 'Hidden'}</span>
+                  </div>
+                  <p>{r.text || <i className="muted">(no words, stars only)</i>}</p>
+                  {r.photos.length > 0 && <div className="lwa-review-ph">{r.photos.map(u => <a key={u} href={u} target="_blank" rel="noreferrer">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt="" /></a>)}</div>}
+                  <p className="small muted">{r.name} · {FLAG[r.country as Country] || r.country}{r.size ? ` · size ${r.size}` : ''} · order {r.ref} · {when(r.created)}</p>
+                  <LwReviewActions id={r.id} status={r.status} canEdit={canEdit} />
+                </div>
+              )
+            })}
+          </div>
+        ) : <p className="empty">No reviews yet. Buyers get a review email when you mark their order Delivered.</p>
+      )}
     </>
   )
 }

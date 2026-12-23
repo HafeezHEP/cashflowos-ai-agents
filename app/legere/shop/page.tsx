@@ -1,3 +1,4 @@
+import { lwReviewStats } from '@/lib/legere-reviews'
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
 import { ComingCollection, ProductCard } from '../parts'
@@ -16,7 +17,7 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const kind = (KINDS as readonly string[]).includes(sp.k || '') ? (sp.k as Kind) : null
   const q = (sp.q || '').trim().slice(0, 60)
-  const all = await lwLiveProducts()
+  const [all, ratings] = await Promise.all([lwLiveProducts(), lwReviewStats()])
   const sizes = ['S', 'M', 'L', 'XL'].filter(s => all.some(p => p.sizes.includes(s)))
   const size = sizes.includes(sp.sz || '') ? sp.sz! : ''
   const colours = Object.keys(COLOURS).filter(k => all.some(p => p.colours.includes(k)))
@@ -96,7 +97,7 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
         </p>
         {items.length ? (
           <div className="lw-pgrid">
-            {items.map(p => <ProductCard key={p.id} p={p} lang={lang} country={country} pre={pre} comingText={t.coming} />)}
+            {items.map(p => <ProductCard key={p.id} p={p} lang={lang} country={country} pre={pre} comingText={t.coming} rating={ratings[p.id]} />)}
           </div>
         ) : <p className="lw-center lw-muted">{t.s_none}</p>}
         {items.some(p => p.sample) && <p className="lw-center lw-small lw-muted">{t.sample_note}</p>}

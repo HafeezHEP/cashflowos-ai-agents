@@ -91,6 +91,11 @@ const en = {
   code_ok: 'Your 15% waitlist discount is on.', code_need_email: 'Type the email you joined the waitlist with first.',
   code_bad: "We can't find this code. Check it, and use the email you joined the waitlist with.", code_used: 'This code was already used.', code_email: 'This code belongs to a different email. Use the email you joined the waitlist with.',
   disc_set: 'Top + bottom 10%', disc_code: 'Waitlist 15%', disc_best: 'The top + bottom 10% saves you more, so we used that one.',
+  // Reviews
+  rv_t: 'How do you like it?', rv_d: 'Tell other women how it fits and feels. Your review shows on the website after we check it.', rv_bad: 'This review link does not work. Please use the link in your email, or chat with us on WhatsApp.',
+  rv_stars: 'Your rating', rv_need_stars: 'Tap the stars to give your rating.', rv_text_ph: 'How does it fit and feel? Would you recommend it?', rv_name_ph: 'Name shown with your review',
+  rv_photo: 'Add a photo of you wearing it (optional)', rv_photo_bad: 'Photos must be JPG, PNG or WEBP, up to 5 MB.', rv_send: 'Send review', rv_note: 'We check every review before it goes on the website.',
+  rv_done: 'Thank you! Your review will show after we check it.', rv_list_t: 'Reviews', rv_count: '{n} reviews', rv_one: '1 review', rv_size: 'size', rv_verified: 'Verified buyer',
   back_t: 'Sold out in this choice', back_d: "Leave your email and we will tell you as soon as it is back.", back_btn: "Tell me when it's back", back_done: "Done. We will email you when it is back in stock.",
 }
 
@@ -183,6 +188,10 @@ const ms: LPlus = {
   code_ok: 'Diskaun 15% senarai menunggu anda sudah aktif.', code_need_email: 'Taip dahulu e-mel yang anda guna untuk senarai menunggu.',
   code_bad: 'Kod ini tidak dijumpai. Semak semula, dan guna e-mel yang anda daftar untuk senarai menunggu.', code_used: 'Kod ini sudah digunakan.', code_email: 'Kod ini milik e-mel lain. Guna e-mel yang anda daftar untuk senarai menunggu.',
   disc_set: 'Atasan + bawahan 10%', disc_code: 'Senarai menunggu 15%', disc_best: 'Diskaun atasan + bawahan 10% lebih jimat, jadi kami guna yang itu.',
+  rv_t: 'Bagaimana pendapat anda?', rv_d: 'Kongsi dengan wanita lain bagaimana saiz dan rasanya. Ulasan anda dipaparkan di laman web selepas kami semak.', rv_bad: 'Pautan ulasan ini tidak berfungsi. Sila guna pautan dalam e-mel anda, atau hubungi kami di WhatsApp.',
+  rv_stars: 'Penilaian anda', rv_need_stars: 'Tekan bintang untuk memberi penilaian.', rv_text_ph: 'Bagaimana saiz dan rasanya? Adakah anda akan mengesyorkannya?', rv_name_ph: 'Nama yang dipaparkan bersama ulasan',
+  rv_photo: 'Tambah gambar anda memakainya (pilihan)', rv_photo_bad: 'Gambar mesti JPG, PNG atau WEBP, sehingga 5 MB.', rv_send: 'Hantar ulasan', rv_note: 'Kami menyemak setiap ulasan sebelum dipaparkan di laman web.',
+  rv_done: 'Terima kasih! Ulasan anda akan dipaparkan selepas kami semak.', rv_list_t: 'Ulasan', rv_count: '{n} ulasan', rv_one: '1 ulasan', rv_size: 'saiz', rv_verified: 'Pembeli disahkan',
   back_t: 'Habis dijual untuk pilihan ini', back_d: 'Tinggalkan e-mel anda dan kami akan beritahu sebaik sahaja ia ada semula.', back_btn: 'Beritahu saya bila ada semula', back_done: 'Siap. Kami akan e-mel anda bila stok ada semula.',
 }
 
@@ -273,6 +282,10 @@ const id: LPlus = {
   code_ok: 'Diskon 15% daftar tunggu kamu sudah aktif.', code_need_email: 'Ketik dulu email yang kamu pakai untuk daftar tunggu.',
   code_bad: 'Kode ini tidak ditemukan. Cek lagi, dan pakai email yang kamu daftarkan di daftar tunggu.', code_used: 'Kode ini sudah dipakai.', code_email: 'Kode ini milik email lain. Pakai email yang kamu daftarkan di daftar tunggu.',
   disc_set: 'Atasan + bawahan 10%', disc_code: 'Daftar tunggu 15%', disc_best: 'Diskon atasan + bawahan 10% lebih hemat, jadi kami pakai yang itu.',
+  rv_t: 'Bagaimana menurutmu?', rv_d: 'Ceritakan ke perempuan lain bagaimana ukuran dan rasanya. Ulasanmu tampil di website setelah kami cek.', rv_bad: 'Link ulasan ini tidak berfungsi. Pakai link di emailmu, atau chat kami di WhatsApp.',
+  rv_stars: 'Penilaianmu', rv_need_stars: 'Ketuk bintang untuk memberi penilaian.', rv_text_ph: 'Bagaimana ukuran dan rasanya? Apakah kamu merekomendasikannya?', rv_name_ph: 'Nama yang tampil di ulasanmu',
+  rv_photo: 'Tambahkan foto saat kamu memakainya (opsional)', rv_photo_bad: 'Foto harus JPG, PNG atau WEBP, maksimal 5 MB.', rv_send: 'Kirim ulasan', rv_note: 'Kami mengecek setiap ulasan sebelum tampil di website.',
+  rv_done: 'Terima kasih! Ulasanmu akan tampil setelah kami cek.', rv_list_t: 'Ulasan', rv_count: '{n} ulasan', rv_one: '1 ulasan', rv_size: 'ukuran', rv_verified: 'Pembeli terverifikasi',
   back_t: 'Habis untuk pilihan ini', back_d: 'Tinggalkan emailmu dan kami kabari begitu tersedia lagi.', back_btn: 'Kabari saya saat tersedia', back_done: 'Beres. Kami akan email kamu saat stok tersedia lagi.',
 }
 
