@@ -64,6 +64,8 @@ export type Product = {
   live: boolean
   featured: boolean
   sample: boolean
+  /** Free sample PDF (a few real pages) in the private files bucket; null when there is none. */
+  samplePath: string | null
   sort: number
   /** Slug of another product to suggest on this product's page (meta.upsell). */
   upsell: string | null
@@ -121,6 +123,7 @@ export function toProduct(r: { id: number; title: string; status: string; amount
     live: r.status === 'live',
     featured: m.featured === true,
     sample: m.sample === true,
+    samplePath: typeof m.sample_pdf === 'string' && /^samples\/[a-z0-9-]+\.pdf$/.test(m.sample_pdf) ? m.sample_pdf : null,
     sort: Number(m.sort) || 0,
     bundleSave: Number(m.bundle_save) > 0 ? Number(m.bundle_save) : 0,
     upsell: typeof m.upsell === 'string' && /^[a-z0-9-]{1,80}$/.test(m.upsell) ? m.upsell : null,
@@ -407,6 +410,35 @@ export async function fulfilOrder(orderId: number, base: string): Promise<boolea
     await sendEmail(o.email, mail.subject, mail.html, mail.text, { replyTo: SHOP_REPLY_TO }).catch(() => undefined)
   }
   return true
+}
+
+/** The "free sample pages" email: a link the person can open again later. */
+export function sampleEmail(o: { name: string; product: string; lang: Lang; link: string; productUrl: string }) {
+  const ms = o.lang === 'ms'
+  const hello = o.name ? (ms ? `Hai ${o.name},` : `Hi ${o.name},`) : (ms ? 'Hai,' : 'Hello,')
+  const subject = ms ? `Contoh percuma anda: ${o.product}` : `Your free sample: ${o.product}`
+  const lead = ms
+    ? 'Ini halaman contoh percuma anda. Cetak dan cuba dengan murid atau anak anda.'
+    : 'Here are your free sample pages. Print them and try them with your pupils or children.'
+  const more = ms ? 'Suka? Dapatkan pakej penuh di sini:' : 'Like them? Get the full pack here:'
+  const btn = ms ? 'Muat turun contoh' : 'Download the sample'
+  const btn2 = ms ? 'Lihat pakej penuh' : 'See the full pack'
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#0E0F12;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0E0F12;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#17181C;border-radius:16px;overflow:hidden;border:1px solid #2A2B30">
+<tr><td style="padding:20px 26px;border-bottom:1px solid #2A2B30;color:#E3C46B;font-size:16px;font-weight:800;letter-spacing:.12em">HIGH END POINT</td></tr>
+<tr><td style="padding:26px">
+<p style="margin:0 0 12px;color:#F4F1EA;font-size:15px">${escHtml(hello)}</p>
+<p style="margin:0 0 8px;color:#C9C5BB;font-size:15px;line-height:1.55">${escHtml(lead)}</p>
+<p style="margin:0 0 20px;color:#F4F1EA;font-size:15px;font-weight:600">${escHtml(o.product)}</p>
+<p style="margin:0 0 26px;text-align:center"><a href="${escHtml(o.link)}" style="display:inline-block;background:#E3C46B;color:#17181C;text-decoration:none;font-weight:800;font-size:15px;padding:13px 28px;border-radius:999px">${btn}</a></p>
+<p style="margin:0 0 10px;color:#C9C5BB;font-size:14px;text-align:center">${escHtml(more)}</p>
+<p style="margin:0;text-align:center"><a href="${escHtml(o.productUrl)}" style="color:#E3C46B;font-weight:700;font-size:14px">${btn2} →</a></p>
+</td></tr>
+<tr><td style="padding:14px 26px;color:#6E6B64;font-size:11px;border-top:3px solid #A50016">High End Point · shop.highendpoint.com</td></tr>
+</table></td></tr></table></body></html>`
+  const text = [hello, '', lead, '', o.product, '', `${btn}: ${o.link}`, '', `${more} ${o.productUrl}`, '', 'High End Point'].join('\n')
+  return { subject, html, text }
 }
 
 export function receiptEmail(o: Pick<Order, 'name' | 'product' | 'amount' | 'ref' | 'lang'>, link: string) {

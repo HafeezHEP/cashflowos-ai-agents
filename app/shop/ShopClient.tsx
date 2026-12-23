@@ -36,8 +36,8 @@ export function VisitBeacon() {
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/
 const PHONE_RE = /^[0-9+()\-.\s]{8,20}$/
 
-/** The product page's buy box: name, email, phone → ToyyibPay (or straight to the download for free items). */
-export function BuyForm({ productId, lang, free, ready, price = 0, name = '' }: { productId: number; lang: Lang; free: boolean; ready: boolean; price?: number; name?: string }) {
+/** The product page's buy box: name, email (+ phone only when ToyyibPay takes the payment) → payment page, or straight to the download for free items. */
+export function BuyForm({ productId, lang, free, ready, needPhone = false, price = 0, name = '' }: { productId: number; lang: Lang; free: boolean; ready: boolean; needPhone?: boolean; price?: number; name?: string }) {
   const t = TEXT[lang]
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -54,7 +54,7 @@ export function BuyForm({ productId, lang, free, ready, price = 0, name = '' }: 
     e.preventDefault()
     if (!f.name.trim()) return setErr(t.err_name)
     if (!EMAIL_RE.test(f.email.trim())) return setErr(t.err_email)
-    if (!free && !PHONE_RE.test(f.phone.trim())) return setErr(t.err_phone)
+    if (needPhone && !PHONE_RE.test(f.phone.trim())) return setErr(t.err_phone)
     setErr('')
     setBusy(true)
     try {
@@ -79,7 +79,7 @@ export function BuyForm({ productId, lang, free, ready, price = 0, name = '' }: 
       <div className="s-buy-h">{t.checkout_title}</div>
       <input className="s-in" placeholder={t.f_name} autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} maxLength={100} />
       <input className="s-in" placeholder={t.f_email} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} maxLength={200} />
-      {!free && <input className="s-in" placeholder={t.f_phone} type="tel" autoComplete="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} maxLength={20} />}
+      {needPhone && <input className="s-in" placeholder={t.f_phone} type="tel" autoComplete="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} maxLength={20} />}
       <p className="s-muted s-small">{t.checkout_note}</p>
       <label className="s-consent">
         <input type="checkbox" checked={f.marketing} onChange={e => setF({ ...f, marketing: e.target.checked })} />
@@ -88,6 +88,59 @@ export function BuyForm({ productId, lang, free, ready, price = 0, name = '' }: 
       {err && <p className="s-err" role="alert">{err}</p>}
       <button className="s-btn s-btn-gold s-btn-block" disabled={busy}>{busy ? t.paying : free ? t.get_free : t.buy_now}</button>
       {!free && <p className="s-trust">🔒 {t.secure}</p>}
+    </form>
+  )
+}
+
+/** "Free sample pages" box under the buy form: name + email → a lead, an email with the link, and the PDF opens. */
+export function SampleForm({ productId, lang, name = '' }: { productId: number; lang: Lang; name?: string }) {
+  const t = TEXT[lang]
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  const [err, setErr] = useState('')
+  const [f, setF] = useState({ name: '', email: '', marketing: false, website: '' })
+  if (!open) {
+    return <button type="button" className="s-btn s-btn-line s-btn-block s-sample-btn" onClick={() => setOpen(true)}>📄 {t.sample_btn}</button>
+  }
+  if (done) return <p className="s-sample s-sample-done" role="status">✅ {t.sample_done}</p>
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!f.name.trim()) return setErr(t.err_name)
+    if (!EMAIL_RE.test(f.email.trim())) return setErr(t.err_email)
+    setErr('')
+    setBusy(true)
+    try {
+      const res = await fetch('/api/shop/sample', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, name: f.name.trim(), email: f.email.trim(), marketing: f.marketing, website: f.website, lang }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (res.ok && typeof j.url === 'string') {
+        fbqTrack('Lead', { content_ids: [String(productId)], content_name: name, content_category: 'free_sample' })
+        setDone(true)
+        window.location.href = j.url
+        return
+      }
+      setErr(j.error || t.err_generic)
+    } catch {
+      setErr(t.err_generic)
+    }
+    setBusy(false)
+  }
+  return (
+    <form className="s-buy s-sample" onSubmit={submit} noValidate>
+      <div className="s-buy-h">{t.sample_title}</div>
+      <p className="s-muted s-small">{t.sample_note}</p>
+      <input className="s-in" placeholder={t.f_name} autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} maxLength={100} />
+      <input className="s-in" placeholder={t.f_email} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} maxLength={200} />
+      <input className="s-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={e => setF({ ...f, website: e.target.value })} />
+      <label className="s-consent">
+        <input type="checkbox" checked={f.marketing} onChange={e => setF({ ...f, marketing: e.target.checked })} />
+        <span>{t.consent}</span>
+      </label>
+      {err && <p className="s-err" role="alert">{err}</p>}
+      <button className="s-btn s-btn-gold s-btn-block" disabled={busy}>{busy ? '…' : t.sample_get}</button>
     </form>
   )
 }

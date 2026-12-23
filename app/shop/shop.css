@@ -412,3 +412,8 @@ textarea.s-in { resize: vertical; }
 .shop .s-upsell-text b { color: var(--gold); font-size: 15px; }
 .shop .s-upsell-price { display: flex; gap: 8px; align-items: baseline; font-weight: 700; font-size: 16px; flex-wrap: wrap; }
 .shop .s-upsell-price em { font-style: normal; font-size: 12px; color: #17181C; background: var(--gold); border-radius: 999px; padding: 2px 8px; }
+
+/* Free sample box under the buy form */
+.s-sample-btn { margin-top: 10px; }
+.s-sample { margin-top: 10px; }
+.s-sample-done { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5; }

@@ -37,9 +37,11 @@ export async function POST(req: Request) {
   const p = row ? toProduct(row) : null
   if (!p || !p.live || !p.hasFile) return bad(404, 'This product is not available.')
   const free = p.price <= 0
+  // Which gateway takes this payment. Only ToyyibPay needs a phone number; CHIP does not.
+  const gateway = free ? null : await activeGateway(toyyibReady())
   if (!free) {
-    if (!/^[0-9+()\-.\s]{8,20}$/.test(phone)) return bad(400, t.err_phone)
-    if (!payReady()) return bad(503, t.coming_soon_note)
+    if (!payReady() || !gateway) return bad(503, t.coming_soon_note)
+    if (gateway === 'toyyibpay' && !/^[0-9+()\-.\s]{8,20}$/.test(phone)) return bad(400, t.err_phone)
   }
 
   const ref = newRef()
@@ -57,7 +59,6 @@ export async function POST(req: Request) {
     url = `${base}/thanks?o=${ref}`
   } else {
     const meta = { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone, lang, business: 'digital', marketing_ok: marketingOk || undefined }
-    const gateway = await activeGateway(toyyibReady())
     if (gateway === 'chip') {
       const chip = await createPurchase({
         ref, product: p.title, amount: p.price, name, email,

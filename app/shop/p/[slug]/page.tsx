@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { payReady, productBySlug } from '@/lib/shop'
+import { payReady, productBySlug, toyyibReady } from '@/lib/shop'
+import { activeGateway } from '@/lib/chip'
 import { shopCtx } from '../../ctx'
 import { Cover, kindText, priceText, promoText, shortOf, titleOf } from '../../parts'
-import { BuyForm } from '../../ShopClient'
+import { BuyForm, SampleForm } from '../../ShopClient'
 import { PixelEvent } from '../../Pixel'
 
 export const dynamic = 'force-dynamic'
@@ -44,11 +45,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
           </div>
           {p.promoUntil && <p className="s-promo">{promoText(p.promoUntil, lang)}</p>}
-          <BuyForm productId={p.id} lang={lang} free={free} ready={p.hasFile && (free || payReady())} price={p.price} name={p.title} />
+          <BuyForm productId={p.id} lang={lang} free={free} ready={p.hasFile && (free || payReady())} needPhone={!free && (await activeGateway(toyyibReady())) === 'toyyibpay'} price={p.price} name={p.title} />
+          {!free && p.samplePath && <SampleForm productId={p.id} lang={lang} name={p.title} />}
           <PixelEvent event="ViewContent" data={{ content_ids: [String(p.id)], content_name: p.title, content_type: 'product', value: p.price, currency: 'MYR' }} />
           <ul className="s-ticks">
             <li>⚡ {t.instant}</li>
-            {!free && <li>🔒 {t.secure}</li>}
           </ul>
           {up && (
             <Link href={`${pre}/p/${up.slug}`} className="s-upsell">
