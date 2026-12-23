@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { supabase, supabaseConfigured } from './supabase'
 import { sendMessage } from './telegram'
 import { escHtml, isEmail, sendEmail } from './email'
+import { chipReady, purchaseStatus } from './chip'
 
 // ============================================================
 // HEP Digital Shop (shop.highendpoint.com) — the brain.
@@ -151,7 +152,9 @@ export async function productBySlug(slug: string): Promise<Product | null> {
 // ------------------------------------------------------------
 // Settings
 // ------------------------------------------------------------
-export const payReady = () => !!process.env.TOYYIBPAY_SECRET_KEY?.trim() && !!process.env.TOYYIBPAY_CATEGORY_CODE?.trim()
+export const toyyibReady = () => !!process.env.TOYYIBPAY_SECRET_KEY?.trim() && !!process.env.TOYYIBPAY_CATEGORY_CODE?.trim()
+/** True when at least one payment gateway (ToyyibPay or CHIP, lib/chip.ts) has its keys. */
+export const payReady = () => toyyibReady() || chipReady()
 const tpBase = () => (process.env.TOYYIBPAY_SANDBOX?.trim() === '1' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com')
 
 /** The shop's public address, for links in emails and ToyyibPay's return/callback. */
@@ -200,6 +203,7 @@ export type Order = {
   phone: string
   lang: Lang
   billCode: string | null
+  chipId: string | null
   paidAt: string | null
   downloads: number
   created: string
@@ -217,6 +221,7 @@ const toOrder = (r: any): Order => ({
   phone: String(r.meta?.phone ?? ''),
   lang: r.meta?.lang === 'ms' ? 'ms' : 'en',
   billCode: r.meta?.bill_code ?? null,
+  chipId: r.meta?.chip_id ?? null,
   paidAt: r.meta?.paid_at ?? null,
   downloads: Number(r.meta?.downloads) || 0,
   created: r.created_at,
@@ -341,12 +346,12 @@ export async function billStatus(billCode: string, ref: string, amount: number):
   }
 }
 
-/** Check a pending order with ToyyibPay and, if it was paid, deliver it. */
+/** Check a pending order with its gateway (ToyyibPay or CHIP) and, if it was paid, deliver it. */
 export async function settleOrder(ref: string, base: string): Promise<Order['status'] | null> {
   const o = await orderByRef(ref)
   if (!o) return null
-  if (o.status === 'paid' || !o.billCode) return o.status
-  const st = await billStatus(o.billCode, o.ref, o.amount)
+  if (o.status === 'paid' || (!o.billCode && !o.chipId)) return o.status
+  const st = o.chipId ? await purchaseStatus(o.chipId, o.ref, o.amount) : await billStatus(o.billCode!, o.ref, o.amount)
   if (st === 'paid') {
     await fulfilOrder(o.id, base)
     return 'paid'

@@ -1,12 +1,14 @@
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { isEmail } from '@/lib/email'
-import { createBill, fulfilOrder, ipOf, limited, newRef, payReady, payUrl, shopBase, toProduct } from '@/lib/shop'
+import { apiBase, createBill, fulfilOrder, ipOf, limited, newRef, payReady, payUrl, shopBase, toProduct, toyyibReady } from '@/lib/shop'
+import { activeGateway, createPurchase } from '@/lib/chip'
 import { asLang, TEXT } from '@/lib/shop-text'
 
 export const dynamic = 'force-dynamic'
 
 // POST /api/shop/checkout  { productId, name, email, phone, lang }
-// Makes a 'pending' order, opens a ToyyibPay bill and answers { url } to send the
+// Makes a 'pending' order, opens a CHIP purchase or ToyyibPay bill (lib/chip.ts
+// activeGateway) and answers { url } to send the
 // buyer to. Free products skip payment and are delivered at once. The price always
 // comes from the database, never from the browser.
 const bad = (status: number, error: string) => Response.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -54,13 +56,28 @@ export async function POST(req: Request) {
     await fulfilOrder(order.id, base)
     url = `${base}/thanks?o=${ref}`
   } else {
-    const billCode = await createBill({ ref, product: p.title, amount: p.price, name, email, phone, base })
-    if (!billCode) {
-      await supabase.from('records').update({ status: 'failed' }).eq('id', order.id)
-      return bad(502, t.err_generic)
+    const meta = { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone, lang, business: 'digital', marketing_ok: marketingOk || undefined }
+    const gateway = await activeGateway(toyyibReady())
+    if (gateway === 'chip') {
+      const chip = await createPurchase({
+        ref, product: p.title, amount: p.price, name, email,
+        returnUrl: `${base}/thanks?o=${ref}`, callbackUrl: `${apiBase(base)}/api/shop/chip-callback`,
+      })
+      if (!chip) {
+        await supabase.from('records').update({ status: 'failed' }).eq('id', order.id)
+        return bad(502, t.err_generic)
+      }
+      await supabase.from('records').update({ meta: { ...meta, gateway: 'chip', chip_id: chip.id } }).eq('id', order.id)
+      url = chip.url
+    } else {
+      const billCode = await createBill({ ref, product: p.title, amount: p.price, name, email, phone, base })
+      if (!billCode) {
+        await supabase.from('records').update({ status: 'failed' }).eq('id', order.id)
+        return bad(502, t.err_generic)
+      }
+      await supabase.from('records').update({ meta: { ...meta, gateway: 'toyyibpay', bill_code: billCode } }).eq('id', order.id)
+      url = payUrl(billCode)
     }
-    await supabase.from('records').update({ meta: { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone, lang, business: 'digital', marketing_ok: marketingOk || undefined, bill_code: billCode } }).eq('id', order.id)
-    url = payUrl(billCode)
   }
 
   // This browser placed the order, so it may show the download button on the thank-you page.

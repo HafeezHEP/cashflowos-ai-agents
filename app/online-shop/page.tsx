@@ -45,7 +45,7 @@ export default async function OnlineShop() {
 
       {(!payReady() || !emailReady()) && (
         <div className="os-warn">
-          {!payReady() && <p>💳 <strong>Payments are not switched on yet.</strong> Buyers see &ldquo;Coming soon&rdquo; until your ToyyibPay keys are added. Free products work already.</p>}
+          {!payReady() && <p>💳 <strong>Payments are not switched on yet.</strong> Buyers see &ldquo;Coming soon&rdquo; until your ToyyibPay or CHIP keys are added. Free products work already.</p>}
           {!emailReady() && <p>✉️ <strong>Email is not set up</strong>, so buyers only get their download on screen.</p>}
         </div>
       )}
