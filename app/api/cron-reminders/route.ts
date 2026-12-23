@@ -8,6 +8,7 @@ import { dueAt, finishPatch, forLabel, safeLink, type ReminderLike } from '@/lib
 import { appointmentEmail, emailReady, isEmail, sendEmail } from '@/lib/email'
 import { isBusinessKey } from '@/lib/business-names'
 import { socialNudge } from '@/lib/social'
+import { weeklyReport } from '@/lib/weekly-report'
 
 // Every 5 minutes (Supabase pg_cron job "hep-reminders", see supabase/round1-reminders.sql).
 //  (a) Reminders whose date + time (Malaysia) has passed and that were not sent yet:
@@ -176,5 +177,17 @@ export async function GET(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, sends, ...out, social_nudge })
+  // ---------- (d) weekly report: Monday 9 AM, once a week (lib/weekly-report.ts) ----------
+  let weekly_report = 'capped'
+  if (sends < MAX_SENDS) {
+    try {
+      weekly_report = await weeklyReport({ owner, telegramReady, send: tg })
+      if (weekly_report === 'sent' || weekly_report === 'failed') sends++
+    } catch (e) {
+      console.error('[WEEKLY] report threw:', e)
+      weekly_report = 'error'
+    }
+  }
+
+  return Response.json({ ok: true, sends, ...out, social_nudge, weekly_report })
 }
