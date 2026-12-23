@@ -25,7 +25,7 @@ const httpsOnly = (u: string) => u.replace(/^http:\/\/(localhost|127\.0\.0\.1)\b
 /** Create a hosted payment page. Returns its id and link, or null on failure. */
 export async function createSession(side: Side, s: {
   ref: string; amount: number; currency: 'IDR' | 'MYR'; country: 'ID' | 'MY'; description: string; locale: string
-  customer: { name: string; email?: string; phone?: string }; items: SessionItem[]; successUrl: string; cancelUrl: string
+  customer: { name: string; email?: string; phone?: string }; items?: SessionItem[]; successUrl: string; cancelUrl: string
 }): Promise<{ id: string; url: string } | null> {
   if (mock()) return { id: 'ps-mock' + s.ref.toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(20, '0').slice(0, 20), url: s.successUrl }
   const [given, ...rest] = s.customer.name.trim().split(/\s+/)

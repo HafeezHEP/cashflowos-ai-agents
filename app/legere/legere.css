@@ -358,3 +358,10 @@ textarea.lw-in { resize: vertical; }
 .lw-wish-h { margin-bottom: 32px; }
 .lw-wish-empty { text-align: center; padding: 40px 0 60px; display: grid; gap: 18px; justify-items: center; }
 .lw-wish-form { max-width: 480px; margin: 48px auto 0; }
+
+/* ---- Launch offers ---- */
+.lw-disc span:last-child { color: var(--sage-d); }
+.lw-code { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.lw-code .lw-row { grid-template-columns: 1fr auto; }
+.lw-code .lw-link { background: none; border-top: 0; border-left: 0; border-right: 0; padding: 0; margin-left: 6px; font: inherit; cursor: pointer; }
+.lw-sethint { color: var(--sage-d); font-size: 13px; margin: 4px 0 10px; }

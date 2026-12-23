@@ -7,6 +7,7 @@ import { assertTab, Forbidden } from '@/lib/auth'
 import { COVERS_BUCKET, coverUrl } from '@/lib/shop'
 import { COLOURS, KINDS, ORDER_STATUSES, lineParts, stockKey } from '@/lib/legere'
 import { sendRestockEmails } from '@/lib/legere-restock'
+import { sendLwLaunchCodes } from '@/lib/legere-codes'
 import { fulfilLw, payableByRef, shippedEmail } from '@/lib/legere-orders'
 
 // The dashboard's "Légère Wear" page: products and stock, orders (pack → ship →
@@ -195,4 +196,14 @@ export async function setLwBooking(id: number, action: 'paid' | 'attended' | 'no
   await supabase.from('records').update({ status: 'cancelled', meta: { ...m, cancelled_at: new Date().toISOString() } }).eq('id', id)
   revalidatePath(PAGE)
   return { ok: true, message: r.status === 'paid' ? 'Cancelled. The place is free again. Refund from Xendit if needed.' : 'Cancelled. The place is free again.' }
+}
+
+/** The launch email: each waitlist person gets their own 15% code. Sends a batch per click. */
+export async function sendLwLaunchEmails(): Promise<Res> {
+  const g = await guard(); if (g) return g
+  const r = await sendLwLaunchCodes()
+  if (r.error) return { ok: false, message: r.error }
+  revalidatePath(PAGE)
+  if (!r.sent && !r.left) return { ok: true, message: 'Everyone on the waitlist already has their launch email.' }
+  return { ok: r.sent > 0, message: r.sent ? `Sent ${r.sent} launch email${r.sent === 1 ? '' : 's'}.${r.left ? ` ${r.left} still to send: press again.` : ' Everyone has theirs now.'}` : 'No emails went out. Check the email setup (Resend) and try again.' }
 }

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { deleteLwProduct, lwPhotoSlot, saveLwProduct, setLwBooking, setLwOrder } from '@/app/_actions/legere'
+import { deleteLwProduct, lwPhotoSlot, saveLwProduct, sendLwLaunchEmails, setLwBooking, setLwOrder } from '@/app/_actions/legere'
 
 // Buttons and forms on the dashboard's "Légère Wear" page.
 
@@ -226,4 +226,24 @@ export function LwBookingActions({ id, status, attendance, canEdit }: { id: numb
 export function CopyEmails({ emails }: { emails: string[] }) {
   const [done, setDone] = useState(false)
   return <button type="button" className="btn ghost sm" onClick={async () => { await navigator.clipboard.writeText(emails.join(', ')); setDone(true); setTimeout(() => setDone(false), 2000) }}>{done ? '✓ Copied' : `Copy ${emails.length} emails`}</button>
+}
+
+/** Sends the launch email with each waitlist person's own 15% code (only once the shop is open). */
+export function LwLaunchEmails({ waiting, open }: { waiting: number; open: boolean }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<Msg>(null)
+  if (!open) return <span className="small muted">🎟️ Launch email with 15% codes: ready, sends once the shop is open</span>
+  const go = async () => {
+    if (!confirm(`Email the launch message with their own 15% code to ${waiting} waitlist ${waiting === 1 ? 'person' : 'people'}?`)) return
+    setBusy(true); setMsg(null)
+    const r = await sendLwLaunchEmails()
+    setBusy(false); setMsg({ ok: r.ok, text: r.message }); router.refresh()
+  }
+  return (
+    <span>
+      {waiting > 0 && <button type="button" className="btn sm" disabled={busy} onClick={go}>{busy ? 'Sending…' : `🎟️ Send launch email + 15% codes (${waiting})`}</button>}
+      {msg && <span className={`small ${msg.ok ? '' : 'lwa-bad'}`}> {msg.text}</span>}
+    </span>
+  )
 }

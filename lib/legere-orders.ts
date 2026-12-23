@@ -7,6 +7,7 @@ import { sessionStatus, type Side } from './xendit'
 import { lwRates } from './legere-rates'
 import { COLOURS, myrFromIdr, fmtIDR, fmtMYR, offerOf, lineParts } from './legere'
 import { LTEXT, asLLang } from './legere-text'
+import { markLwCodeUsed } from './legere-codes'
 
 // Légère Wear: what happens when a payment comes in (shop orders 'LW…' and studio bookings 'LB…').
 
@@ -65,6 +66,9 @@ export async function fulfilLw(r: Row) {
     }
   }
 
+  // The waitlist code is spent once the order is paid.
+  if (isOrder && m.code && m.discount_kind === 'code') await markLwCodeUsed(String(m.code), String(m.ref)).catch(e => console.error('[LEGERE] code:', e))
+
   // Money: Cash In in RM (Rupiah converted at today's rate; the real amount stays on the row).
   const rm = cur === 'IDR' ? myrFromIdr(Number(r.amount), await lwRates()) : Number(r.amount)
   const what = isOrder ? `order ${m.ref}` : `studio ${offerOf(m.offer)?.key || ''} ${m.ref}`
@@ -113,6 +117,7 @@ async function receipt(r: Row, m: Record<string, any>) {
   const rows: [string, string][] = isOrder
     ? (m.lines || []).map((l: any) => [`${l.name}${l.opt ? ' · ' + (l.opt[lang] || l.opt.en) : `${l.colour ? ' · ' + (COLOURS[l.colour]?.name[lang] || l.colour) : ''}${l.size ? ' · ' + l.size : ''}`} × ${l.qty}`, money(l.total, cur)])
     : [[`${t.offers[m.offer]?.t || m.offer}${m.date ? ` · ${m.date} ${m.slot} WIB` : ''}`, money(Number(r.amount), cur)]]
+  if (isOrder && Number(m.discount) > 0) rows.push([m.discount_kind === 'code' ? t.disc_code : t.disc_set, '− ' + money(Number(m.discount), cur)])
   if (isOrder) rows.push([t.ship_rates_t, money(Number(m.shipping || 0), cur)])
   if (m.free_tote) rows.push([t.ck_tote, money(0, cur)])
   const total = money(Number(r.amount), cur)

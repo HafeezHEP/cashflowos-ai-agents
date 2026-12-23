@@ -221,14 +221,24 @@ export type Quote = {
   lines: { id: number; slug: string; name: string; colour: string; size: string; qty: number; unit: number; total: number; parts?: StockPart[]; opt?: L3 }[]
   subtotal: number; shipping: number; total: number; freeTote: boolean; problems: string[]
   soon?: boolean // preview: the bag holds pieces that are not on sale yet
+  /** Money off (already taken out of total): the bigger of "top + bottom 10%" and the waitlist 15%. */
+  discount: number; discountKind?: 'set' | 'code'
 }
 
+// ---- Launch offers -----------------------------------------------------------------
+/** Any top + any bottom in the same bag: this much off that pair. Sets (already cheaper) don't count. */
+export const SET_OFF = 0.1
+/** The waitlist's personal first-order code. Never added to the set discount: the bigger one wins. */
+export const CODE_OFF = 0.15
+export const isLwCode = (s: unknown): s is string => typeof s === 'string' && /^REVA-[A-Z0-9]{6}$/.test(s)
+
 /** Price a cart for a country: checks each line against the catalogue and the seller's stock. */
-export function quoteCart(cart: CartLine[], products: LwProduct[], country: Country, myEast = false, preview = false): Quote {
+export function quoteCart(cart: CartLine[], products: LwProduct[], country: Country, myEast = false, preview = false, opts: { code?: boolean } = {}): Quote {
   const side = SELLER[country]
   const currency = side === 'id' ? 'IDR' : 'MYR'
   const problems: string[] = []
   const lines: Quote['lines'] = []
+  const tops: number[] = [], bottoms: number[] = [] // unit prices, for the top + bottom pairs
   const taken: Record<string, number> = {} // already in this bag, so a cap and a gift set can't share the last cap
   let soon = false // preview only: coming-soon pieces are priced but can't be paid for
   for (const c of cart.slice(0, 20)) {
@@ -253,15 +263,25 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
     if (!p.comingSoon && parts.some(x => left(x) < qty)) { problems.push(`stock:${p.slug}`); continue }
     for (const x of parts) taken[slot(x)] = (taken[slot(x)] || 0) + qty
     const unit = side === 'id' ? p.idr : p.myr
+    if (p.kind === 'top' || p.kind === 'bottom') for (let i = 0; i < qty; i++) (p.kind === 'top' ? tops : bottoms).push(unit)
     lines.push({ id: p.id, slug: p.slug, name: p.name.en, colour: c.colour, size: c.size, qty, unit, total: unit * qty, parts: p.bundle || p.mix ? parts : undefined, opt })
   }
   const subtotal = lines.reduce((s, l) => s + l.total, 0)
+  const round = (n: number) => (currency === 'IDR' ? Math.round(n) : Math.round(n * 100) / 100)
+  // Pair the dearest top with the dearest bottom, and so on: 10% off each pair.
+  tops.sort((a, b) => b - a); bottoms.sort((a, b) => b - a)
+  let paired = 0
+  for (let i = 0; i < Math.min(tops.length, bottoms.length); i++) paired += tops[i] + bottoms[i]
+  const setSave = round(paired * SET_OFF)
+  const codeSave = opts.code ? round(subtotal * CODE_OFF) : 0
+  const discount = Math.max(setSave, codeSave)
+  const discountKind = discount <= 0 ? undefined : codeSave >= setSave ? 'code' as const : 'set' as const
+  const goods = subtotal - discount // free shipping and the free tote go by what is paid for the goods
   let shipping = 0
   let freeTote = false
-  if (country === 'ID') { shipping = subtotal >= SHIPPING.ID.freeOver ? 0 : SHIPPING.ID.fee; freeTote = subtotal >= SHIPPING.ID.toteOver }
-  else if (country === 'MY') { const r = myEast ? SHIPPING.MY_EAST : SHIPPING.MY_WEST; shipping = subtotal >= r.freeOver ? 0 : r.fee; freeTote = subtotal >= r.toteOver }
+  if (country === 'ID') { shipping = goods >= SHIPPING.ID.freeOver ? 0 : SHIPPING.ID.fee; freeTote = goods >= SHIPPING.ID.toteOver }
+  else if (country === 'MY') { const r = myEast ? SHIPPING.MY_EAST : SHIPPING.MY_WEST; shipping = goods >= r.freeOver ? 0 : r.fee; freeTote = goods >= r.toteOver }
   else shipping = SHIPPING.ABROAD[country] ?? SHIPPING.ABROAD.INTL
   if (!lines.length) shipping = 0
-  const round = (n: number) => (currency === 'IDR' ? Math.round(n) : Math.round(n * 100) / 100)
-  return { side, currency, lines, subtotal: round(subtotal), shipping: round(shipping), total: round(subtotal + shipping), freeTote, problems, soon }
+  return { side, currency, lines, subtotal: round(subtotal), shipping: round(shipping), total: round(goods + shipping), freeTote, problems, soon, discount, discountKind }
 }

@@ -397,13 +397,23 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
   const [f, setF] = useState({ name: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', postcode: '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [codeIn, setCodeIn] = useState('')
+  const [code, setCode] = useState<{ code: string; email: string } | null>(null) // the code they pressed Apply on
+  const [codeErr, setCodeErr] = useState('')
   const east = ['Sabah', 'Sarawak', 'Labuan'].includes(f.state)
   useEffect(() => { setCart(readCart()) }, [])
   useEffect(() => {
     if (!cart) return
-    fetch('/api/legere/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cart, myEast: east }) })
+    fetch('/api/legere/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cart, myEast: east, code: code?.code, email: code?.email }) })
       .then(r => r.json()).then(setQ).catch(() => setQ(null))
-  }, [cart, east])
+  }, [cart, east, code])
+  const applyCode = () => {
+    const c = codeIn.trim().toUpperCase()
+    if (!c) return
+    if (!EMAIL_RE.test(f.email.trim())) return setCodeErr(t.code_need_email)
+    setCodeErr(''); setCode({ code: c, email: f.email.trim() })
+  }
+  const codeMsg = !code || !q ? '' : q.codeState === 'ok' ? '' : q.codeState === 'used' ? t.code_used : q.codeState === 'email' ? t.code_email : t.code_bad
   const fmt = (n: number) => (q?.currency === 'IDR' ? 'Rp ' + Math.round(n).toLocaleString('id-ID') : 'RM ' + (Number.isInteger(n) ? n : n.toFixed(2)))
   const setQty = (i: number, qty: number) => {
     const c = [...(cart || [])]
@@ -419,11 +429,11 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
     setErr(''); setBusy(true)
     const res = await fetch('/api/legere/checkout', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cart, lang, name: f.name, email: f.email, phone: f.phone, address: { line1: f.line1, line2: f.line2, city: f.city, state: f.state, postcode: f.postcode } }),
+      body: JSON.stringify({ cart, lang, name: f.name, email: f.email, phone: f.phone, code: q?.codeState === 'ok' ? code?.code : undefined, address: { line1: f.line1, line2: f.line2, city: f.city, state: f.state, postcode: f.postcode } }),
     }).catch(() => null)
     const j = await res?.json().catch(() => ({}))
     if (res?.ok && typeof j?.url === 'string') { window.location.href = j.url; return }
-    setErr(j?.error === 'not_ready' ? t.ck_not_ready : j?.error === 'cart' ? t.ck_problem : j?.error === 'address' ? t.err_addr : t.err_generic)
+    setErr(j?.error === 'code' ? (j.why === 'used' ? t.code_used : j.why === 'email' ? t.code_email : t.code_bad) : j?.error === 'not_ready' ? t.ck_not_ready : j?.error === 'cart' ? t.ck_problem : j?.error === 'address' ? t.err_addr : t.err_generic)
     setBusy(false)
   }
   if (!cart) return null
@@ -458,10 +468,23 @@ export function CartCheckout({ lang, country, myStates, testMode, ready }: { lan
         {q && (
           <div className="lw-totals">
             <div><span>{t.subtotal}</span><span>{fmt(q.subtotal)}</span></div>
+            {q.discount > 0 && <div className="lw-disc"><span>{q.discountKind === 'code' ? t.disc_code : t.disc_set}</span><span>− {fmt(q.discount)}</span></div>}
             <div><span>{t.ship_rates_t}</span><span>{q.shipping ? fmt(q.shipping) : t.free}</span></div>
             {q.freeTote && <div><span>{t.ck_tote}</span><span>{t.free}</span></div>}
             <div className="lw-total"><span>{t.total}</span><span>{fmt(q.total)}</span></div>
             {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note}</p>}
+            <div className="lw-code">
+              <label className="lw-opt-l" htmlFor="lw-code">{t.code_l}</label>
+              {code && q?.codeState === 'ok' ? (
+                <p className="lw-ok">✓ {code.code} · {q.discountKind === 'code' ? t.code_ok : t.disc_best} <button type="button" className="lw-link" onClick={() => { setCode(null); setCodeIn('') }}>{t.code_rm}</button></p>
+              ) : (
+                <div className="lw-row">
+                  <input id="lw-code" className="lw-in" placeholder={t.code_ph} value={codeIn} onChange={e => { setCodeIn(e.target.value.toUpperCase()); setCodeErr('') }} maxLength={12} autoComplete="off" />
+                  <button type="button" className="lw-btn lw-btn-ghost" onClick={applyCode}>{t.code_apply}</button>
+                </div>
+              )}
+              {(codeErr || codeMsg) && <p className="lw-err" role="alert">{codeErr || codeMsg}</p>}
+            </div>
             {q.problems?.length > 0 && <p className="lw-err">{t.ck_problem}</p>}
           </div>
         )}

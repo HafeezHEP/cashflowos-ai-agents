@@ -44,6 +44,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
             <h1 className="lw-h2 lw-pd-n">{p.name[lang]}</h1>
             <WishHeart slug={p.slug} lang={lang} big />
             <Price p={p} country={country} big />
+            {!PRE_LAUNCH && !p.comingSoon && (p.kind === 'top' || p.kind === 'bottom') && <p className="lw-sethint">✦ {t.set_hint}</p>}
             {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">{t.rates_by}</a></p>}
             <p className="lw-pd-d">{p.desc[lang]}</p>
             {p.mix && bottom && tops.length ? <MixPicker lang={lang} country={country} productId={p.id} tops={tops} bottom={bottom} comingSoon={p.comingSoon || PRE_LAUNCH} bagHref={`${pre}/cart`} /> : <ProductPicker lang={lang} country={country} productId={p.id} colours={p.colours} sizes={p.sizes} comingSoon={p.comingSoon || PRE_LAUNCH} stock={p.stock[SELLER[country]] || {}} bagHref={`${pre}/cart`} />}

@@ -85,6 +85,12 @@ const en = {
   wish_n_t: 'Tell me when these launch', wish_n_d: 'Leave your email and we will tell you when your saved pieces are ready, with your 15% early bird code.',
   wish_n_done: "Done. We will email you when your saved pieces launch.",
   few_left: 'Only {n} left', few_badge: 'Few left', sold_badge: 'Sold out',
+  // Launch offers
+  set_hint: 'Buy any top with any bottom and save 10%.',
+  code_l: 'Waitlist code', code_ph: 'e.g. REVA-7K2M9P', code_apply: 'Apply', code_rm: 'Remove',
+  code_ok: 'Your 15% waitlist discount is on.', code_need_email: 'Type the email you joined the waitlist with first.',
+  code_bad: "We can't find this code. Check it, and use the email you joined the waitlist with.", code_used: 'This code was already used.', code_email: 'This code belongs to a different email. Use the email you joined the waitlist with.',
+  disc_set: 'Top + bottom 10%', disc_code: 'Waitlist 15%', disc_best: 'The top + bottom 10% saves you more, so we used that one.',
   back_t: 'Sold out in this choice', back_d: "Leave your email and we will tell you as soon as it is back.", back_btn: "Tell me when it's back", back_done: "Done. We will email you when it is back in stock.",
 }
 
@@ -172,6 +178,11 @@ const ms: LPlus = {
   wish_n_t: 'Beritahu saya bila ini dilancarkan', wish_n_d: 'Tinggalkan e-mel anda dan kami akan beritahu bila pakaian yang anda simpan sudah sedia, bersama kod early bird 15%.',
   wish_n_done: 'Siap. Kami akan e-mel anda bila pakaian yang anda simpan dilancarkan.',
   few_left: 'Tinggal {n} sahaja', few_badge: 'Hampir habis', sold_badge: 'Habis dijual',
+  set_hint: 'Beli mana-mana atasan dengan mana-mana bawahan dan jimat 10%.',
+  code_l: 'Kod senarai menunggu', code_ph: 'cth. REVA-7K2M9P', code_apply: 'Guna', code_rm: 'Buang',
+  code_ok: 'Diskaun 15% senarai menunggu anda sudah aktif.', code_need_email: 'Taip dahulu e-mel yang anda guna untuk senarai menunggu.',
+  code_bad: 'Kod ini tidak dijumpai. Semak semula, dan guna e-mel yang anda daftar untuk senarai menunggu.', code_used: 'Kod ini sudah digunakan.', code_email: 'Kod ini milik e-mel lain. Guna e-mel yang anda daftar untuk senarai menunggu.',
+  disc_set: 'Atasan + bawahan 10%', disc_code: 'Senarai menunggu 15%', disc_best: 'Diskaun atasan + bawahan 10% lebih jimat, jadi kami guna yang itu.',
   back_t: 'Habis dijual untuk pilihan ini', back_d: 'Tinggalkan e-mel anda dan kami akan beritahu sebaik sahaja ia ada semula.', back_btn: 'Beritahu saya bila ada semula', back_done: 'Siap. Kami akan e-mel anda bila stok ada semula.',
 }
 
@@ -257,6 +268,11 @@ const id: LPlus = {
   wish_n_t: 'Kabari saya saat ini rilis', wish_n_d: 'Tinggalkan emailmu dan kami kabari saat produk yang kamu simpan siap, beserta kode early bird 15%.',
   wish_n_done: 'Beres. Kami akan email kamu saat produk yang kamu simpan rilis.',
   few_left: 'Sisa {n} lagi', few_badge: 'Hampir habis', sold_badge: 'Habis',
+  set_hint: 'Beli atasan apa saja dengan bawahan apa saja dan hemat 10%.',
+  code_l: 'Kode daftar tunggu', code_ph: 'mis. REVA-7K2M9P', code_apply: 'Pakai', code_rm: 'Hapus',
+  code_ok: 'Diskon 15% daftar tunggu kamu sudah aktif.', code_need_email: 'Ketik dulu email yang kamu pakai untuk daftar tunggu.',
+  code_bad: 'Kode ini tidak ditemukan. Cek lagi, dan pakai email yang kamu daftarkan di daftar tunggu.', code_used: 'Kode ini sudah dipakai.', code_email: 'Kode ini milik email lain. Pakai email yang kamu daftarkan di daftar tunggu.',
+  disc_set: 'Atasan + bawahan 10%', disc_code: 'Daftar tunggu 15%', disc_best: 'Diskon atasan + bawahan 10% lebih hemat, jadi kami pakai yang itu.',
   back_t: 'Habis untuk pilihan ini', back_d: 'Tinggalkan emailmu dan kami kabari begitu tersedia lagi.', back_btn: 'Kabari saya saat tersedia', back_done: 'Beres. Kami akan email kamu saat stok tersedia lagi.',
 }
 

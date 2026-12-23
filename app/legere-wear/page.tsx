@@ -3,10 +3,10 @@ import { requireTab } from '@/lib/auth'
 import { can } from '@/lib/perms'
 import Stat from '@/app/_components/Stat'
 import { lwRates } from '@/lib/legere-rates'
-import { COLOURS, COUNTRY_LIST, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
+import { PRE_LAUNCH, COLOURS, COUNTRY_LIST, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
 import { lwBookings, lwOrders, lwProducts, lwWaitlist } from '@/lib/legere-admin'
 import { xenditReady, xenditTestMode } from '@/lib/xendit'
-import { CopyEmails, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
+import { CopyEmails, LwLaunchEmails, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
 import '../online-shop/online-shop.css'
 import './legere-admin.css'
 
@@ -188,12 +188,13 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
           <div className="lwa-filter lwa-sum">
             {COUNTRY_LIST.filter(c => c !== 'INTL').map(c => <span key={c}>{FLAG[c]} {byCountry(c)}</span>)}<span>🌍 Other {byCountry('INTL') + byCountry('OTHER')}</span>
             {canEdit && emails.length > 0 && <CopyEmails emails={emails} />}
+            {canEdit && <LwLaunchEmails open={!PRE_LAUNCH} waiting={waitlist.filter(w => w.meta.email && !w.meta.code_sent && w.meta.marketing_ok !== false).length} />}
           </div>
           {wanted.size > 0 && <p className="small">Most wanted: {[...wanted].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} (${n})`).join(' · ')}</p>}
           {waitlist.length ? (
             <div style={{ overflowX: 'auto' }}>
               <table className="tbl">
-                <thead><tr><th>Joined</th><th>Name</th><th>Email</th><th>Country</th><th>Wants</th><th>Status</th></tr></thead>
+                <thead><tr><th>Joined</th><th>Name</th><th>Email</th><th>Country</th><th>Wants</th><th>15% code</th><th>Status</th></tr></thead>
                 <tbody>{waitlist.map(w => (
                   <tr key={w.id}>
                     <td className="nowrap">{when(w.created)}</td>
@@ -201,13 +202,14 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
                     <td className="small">{w.meta.email}</td>
                     <td>{FLAG[w.meta.country as Country] || w.meta.country || ''}</td>
                     <td className="small">{((w.meta.interests || []) as string[]).join('; ') || '—'}</td>
+                    <td className="small nowrap">{w.meta.code || '—'}{w.meta.code_used ? ' · used' : w.meta.code_sent ? ' · emailed' : ''}</td>
                     <td><span className={`pill ${w.status === 'won' ? 'paid' : 'new'}`}>{w.status === 'won' ? 'Bought' : 'Waiting'}</span></td>
                   </tr>))}
                 </tbody>
               </table>
             </div>
           ) : <p className="empty">Nobody on the waitlist yet.</p>}
-          <p className="muted small">Everyone here also appears in CRM → Pipeline (business: Store). The early-bird 15% is promised to them.</p>
+          <p className="muted small">Everyone here also appears in CRM → Pipeline (business: Store). Each person has their own 15% code (one use, only with their email). It is emailed to them with the launch email.</p>
         </>
       })()}
     </>

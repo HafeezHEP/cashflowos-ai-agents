@@ -7,6 +7,7 @@ import { asLLang } from '@/lib/legere-text'
 import { createSession, xenditReady, type SessionItem } from '@/lib/xendit'
 import { newLwRef } from '@/lib/legere-orders'
 import { clean, countryOf, e164, orderCookie, siteBase } from '@/lib/legere-http'
+import { checkLwCode } from '@/lib/legere-codes'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,10 @@ export async function POST(req: Request) {
   if (country === 'MY' && !MY_STATES.includes(address.state)) return Response.json({ ok: false, error: 'address' }, { status: 400 })
 
   const cart: CartLine[] = Array.isArray(b.cart) ? b.cart.slice(0, 20) : []
-  const q = quoteCart(cart, await lwProducts(), country, MY_EAST_STATES.includes(address.state))
+  const codeRaw = clean(b.code, 20).toUpperCase()
+  const code = codeRaw ? await checkLwCode(codeRaw, email) : null
+  if (code && !code.ok) return Response.json({ ok: false, error: 'code', why: code.why }, { status: 400 })
+  const q = quoteCart(cart, await lwProducts(), country, MY_EAST_STATES.includes(address.state), false, { code: !!code?.ok })
   if (!q.lines.length || q.problems.length) return Response.json({ ok: false, error: 'cart', problems: q.problems }, { status: 409 })
   if (!xenditReady(q.side)) return Response.json({ ok: false, error: 'not_ready' }, { status: 503 })
 
@@ -42,6 +46,7 @@ export async function POST(req: Request) {
   const meta = {
     ref, side: q.side, currency: q.currency, country, lang, business: 'store', customer: name, email, phone, address,
     lines: q.lines, subtotal: q.subtotal, shipping: q.shipping, free_tote: q.freeTote || undefined,
+    discount: q.discount || undefined, discount_kind: q.discountKind, code: q.discountKind === 'code' ? codeRaw : undefined,
   }
   const { data: order, error } = await supabase.from('records').insert({
     category: 'lw_order', title: name, status: 'pending', amount: q.total,
@@ -55,7 +60,8 @@ export async function POST(req: Request) {
   const s = await createSession(q.side, {
     ref, amount: q.total, currency: q.currency, country: q.side === 'id' ? 'ID' : 'MY',
     description: `Légère Wear order ${ref}`, locale: lang === 'id' ? 'id' : 'en',
-    customer: { name, email, phone }, items,
+    // With a discount the item prices no longer add up to the total, so the payment page shows the total only.
+    customer: { name, email, phone }, items: q.discount ? undefined : items,
     successUrl: `${base}/thanks?ref=${ref}`, cancelUrl: `${base}/cart?cancelled=1`,
   })
   if (!s) {
