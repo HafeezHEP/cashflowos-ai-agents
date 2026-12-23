@@ -24,7 +24,7 @@ export const COMPANY = {
   phone: '+60 11-2690 0567', wa: '601126900567',
 }
 /** WhatsApp chat number per seller (digits only). Indonesia: Afrilla's number goes here; until then it uses the Malaysian one. */
-export const WA_ID = ''
+export const WA_ID = '6281262838482' // Afrilla, Indonesia
 export const waFor = (c: Country) => (SELLER[c] === 'id' && WA_ID ? WA_ID : COMPANY.wa)
 /** Sports bra measurements in cm (flat, ±1 cm): front length, back length, strap width. */
 export const BRA_CHART = { sizes: ['S', 'M', 'L', 'XL'], rows: [[28, 29, 30, 31], [27, 28, 29, 30], [4.5, 4.5, 5, 5]] }
