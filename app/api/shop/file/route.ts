@@ -14,6 +14,8 @@ const page = (msg: string, status: number) =>
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
   )
 
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
+
 export async function GET(req: Request) {
   if (!supabaseConfigured) return page('The shop is not connected yet.', 503)
   if (limited('dl:' + ipOf(req), 30)) return page('Too many downloads at once. Please wait a minute and try again.', 429)
@@ -26,12 +28,28 @@ export async function GET(req: Request) {
   if (Number.isFinite(paid) && Date.now() - paid > DOWNLOAD_DAYS * 86_400_000) {
     return page(`This link has expired (links work for ${DOWNLOAD_DAYS} days). Reply through our website with order no. ${ref} and we will send a new one.`, 410)
   }
-  if (o.downloads >= MAX_DOWNLOADS) return page(`This link has been used ${MAX_DOWNLOADS} times. Contact us with order no. ${ref} for a new one.`, 410)
-
   const { data: prod } = await supabase.from('records').select('meta').eq('id', o.productId).eq('category', 'shop_product').maybeSingle()
-  const path = prod?.meta?.file_path
+  // Big bundles come in parts (meta.parts: [{ path, name, label, label_ms }]), because one file may be at most 50 MB.
+  const parts: { path: string; name: string; label: string; label_ms?: string }[] = Array.isArray(prod?.meta?.parts)
+    ? prod.meta.parts.filter((p: { path?: unknown; name?: unknown; label?: unknown }) => typeof p?.path === 'string' && typeof p?.name === 'string' && typeof p?.label === 'string')
+    : []
+  const limit = MAX_DOWNLOADS * Math.max(1, parts.length)
+  if (o.downloads >= limit) return page(`This link has been used ${limit} times. Contact us with order no. ${ref} for a new one.`, 410)
+
+  let path = prod?.meta?.file_path
+  let name = String(prod?.meta?.file_name || (typeof path === 'string' ? path.split('/').pop() : '') || 'download')
+  if (parts.length > 1) {
+    const p = Number(u.searchParams.get('p'))
+    if (!Number.isInteger(p) || p < 1 || p > parts.length) {
+      const base = `/api/shop/file?o=${encodeURIComponent(ref)}&t=${encodeURIComponent(u.searchParams.get('t') ?? '')}`
+      const btn = (x: (typeof parts)[number], i: number) =>
+        `<a href="${base}&p=${i + 1}" style="display:block;margin:10px 0;padding:14px 18px;border-radius:12px;background:#E3C46B;color:#0E0F12;font-weight:800;text-decoration:none">⬇ ${esc(x.label)}${x.label_ms ? `<br><span style="font-weight:600;font-size:13px">${esc(x.label_ms)}</span>` : ''}</a>`
+      return page(`Your order comes in ${parts.length} files. Tap each one to download it.<br><span style="color:#b9b4a8;font-size:14px">Pesanan anda ada ${parts.length} fail. Tekan setiap satu untuk muat turun.</span>${parts.map(btn).join('')}`, 200)
+    }
+    path = parts[p - 1].path
+    name = parts[p - 1].name
+  }
   if (typeof path !== 'string' || !path) return page(`The file is being updated. Please try again later, or contact us with order no. ${ref}.`, 404)
-  const name = String(prod?.meta?.file_name || path.split('/').pop() || 'download')
   const { data: signed, error } = await supabase.storage.from(FILES_BUCKET).createSignedUrl(path, 120, { download: name })
   if (error || !signed?.signedUrl) return page('Could not prepare your download. Please try again in a moment.', 502)
 
