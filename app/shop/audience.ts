@@ -5,7 +5,7 @@ import type { Text } from '@/lib/shop-text'
 export const AUDIENCES = ['teachers', 'kids', 'planners', 'bundles'] as const
 export type Audience = (typeof AUDIENCES)[number]
 
-const TEACH = /(classroom|bilik-darjah|market-day|pasar-kelas|maths|matematik|english-year)/
+const TEACH = /(classroom|bilik-darjah|market-day|pasar-kelas|maths|matematik|english-year|science|sains|teacher-mega|mega-guru)/
 const PLAN = /(budget|planner|savings|debt|perancang)/
 
 /** The main group a product belongs to (bundles also count in their own group). */
