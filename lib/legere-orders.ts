@@ -132,7 +132,7 @@ async function receipt(r: Row, m: Record<string, any>) {
 <p style="font-family:Arial,sans-serif;font-size:12px;color:#5E5650">${escHtml(t.rc_ref)} ${escHtml(m.ref)}</p>
 <p style="font-style:italic;color:#5F7A68;text-align:center;margin-top:26px">Some weights aren't on the bar.</p></div>`
   const text = `${t.rc_hello} ${m.customer || r.title},\n${isOrder ? t.rc_order : t.rc_booking}\n\n${rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\nTotal: ${total}\n${t.rc_ref} ${m.ref}`
-  await sendEmail(String(m.email), subject, html, text, { fromName: 'Légère Wear' })
+  await sendEmail(String(m.email), subject, html, text, { fromName: 'Légère Wear', replyTo: 'hello@legerewear.com' })
 }
 
 // ---- after the sale: the "on its way" email with the tracking number ----
@@ -158,6 +158,6 @@ ${link ? `<p style="text-align:center"><a href="${escHtml(link)}" style="display
 <p style="font-family:Arial,sans-serif;font-size:12px;color:#5E5650">${escHtml(LTEXT[lang].rc_ref)} ${escHtml(String(m.ref))}</p>
 <p style="font-style:italic;color:#5F7A68;text-align:center;margin-top:26px">Move. Breathe. Grow.</p></div>`
   const text = `${LTEXT[lang].rc_hello} ${m.customer || r.title},\n${t.body}\n${m.tracking}${m.courier ? ` (${m.courier})` : ''}${link ? `\n${link}` : ''}\n${LTEXT[lang].rc_ref} ${m.ref}`
-  const res = await sendEmail(String(m.email), `${t.subject} · ${m.ref}`, html, text, { fromName: 'Légère Wear' }).catch(() => null)
+  const res = await sendEmail(String(m.email), `${t.subject} · ${m.ref}`, html, text, { fromName: 'Légère Wear', replyTo: 'hello@legerewear.com' }).catch(() => null)
   return !!res?.ok
 }

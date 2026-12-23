@@ -52,7 +52,7 @@ ${p.image ? `<p style="text-align:center"><img src="${escHtml(p.image)}" alt="" 
 <p style="text-align:center;margin:24px 0"><a href="${escHtml(link)}" style="display:inline-block;background:#8FA998;color:#fff;text-decoration:none;font-family:Arial,sans-serif;font-size:13px;letter-spacing:1px;padding:12px 26px;border-radius:999px">${escHtml(t.btn)}</a></p>
 <p style="font-family:Arial,sans-serif;font-size:11px;color:#8A817A">${escHtml(t.foot)}</p>
 <p style="font-style:italic;color:#5F7A68;text-align:center;margin-top:22px">Move. Breathe. Grow.</p></div>`
-      const res = await sendEmail(String(m.email), t.subject.replace('{name}', name), html, `${t.hello}\n${body}\n${link}\n\n${t.foot}`, { fromName: 'Légère Wear' }).catch(() => null)
+      const res = await sendEmail(String(m.email), t.subject.replace('{name}', name), html, `${t.hello}\n${body}\n${link}\n\n${t.foot}`, { fromName: 'Légère Wear', replyTo: 'hello@legerewear.com' }).catch(() => null)
       if (res?.ok) { sent++; lines.push(`${p.name.en}${opt ? ` (${opt})` : ''}`) } else keep.push(w)
     }
     if (lines.length) {

@@ -89,6 +89,6 @@ export async function reviewEmail(m: Record<string, any>, fallbackName: string):
 <p style="text-align:center;margin:20px 0"><a href="${escHtml(link)}" style="display:inline-block;background:#8FA998;color:#fff;text-decoration:none;font-family:Arial,sans-serif;font-size:13px;letter-spacing:1px;padding:12px 26px;border-radius:999px">${escHtml(t.btn)}</a></p>
 <p style="font-family:Arial,sans-serif;font-size:12px;color:#8A817A;text-align:center">${escHtml(t.foot)}</p>
 <p style="font-style:italic;color:#5F7A68;text-align:center;margin-top:22px">Move. Breathe. Grow.</p></div>`
-  const res = await sendEmail(String(m.email), t.subject, html, `${t.hello} ${name},\n${t.body}\n${link}\n\n${t.foot}`, { fromName: 'Légère Wear' }).catch(() => null)
+  const res = await sendEmail(String(m.email), t.subject, html, `${t.hello} ${name},\n${t.body}\n${link}\n\n${t.foot}`, { fromName: 'Légère Wear', replyTo: 'hello@legerewear.com' }).catch(() => null)
   return !!res?.ok
 }
