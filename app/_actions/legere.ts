@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { assertTab, Forbidden } from '@/lib/auth'
 import { COVERS_BUCKET, coverUrl } from '@/lib/shop'
 import { COLOURS, KINDS, ORDER_STATUSES, lineParts, stockKey } from '@/lib/legere'
+import { sendRestockEmails } from '@/lib/legere-restock'
 import { fulfilLw, payableByRef, shippedEmail } from '@/lib/legere-orders'
 
 // The dashboard's "Légère Wear" page: products and stock, orders (pack → ship →
@@ -95,7 +96,9 @@ export async function saveLwProduct(input: LwProductInput): Promise<Res> {
     : await supabase.from('records').insert({ category: 'lw_product', ...fields })
   if (error) return { ok: false, message: 'Could not save. Try again.' }
   revalidatePath(PAGE)
-  return { ok: true, message: `Saved “${en}”.` }
+  // Stock may be back: email everyone who asked to be told (never blocks the save).
+  const told = await sendRestockEmails().catch(e => { console.error('[LEGERE] restock emails:', e); return 0 })
+  return { ok: true, message: `Saved “${en}”.${told ? ` ${told} back-in-stock email${told === 1 ? '' : 's'} sent.` : ''}` }
 }
 
 export async function deleteLwProduct(id: number): Promise<Res> {
@@ -159,6 +162,10 @@ export async function setLwOrder(id: number, status: string, ship?: { tracking: 
   let note = ''
   if (status === 'shipped') note = (await shippedEmail({ ...r, meta: m })) ? ' The buyer got the tracking email.' : ' (No email sent: check the buyer’s email or the email setup.)'
   if (status === 'cancelled' && sold.includes(r.status)) note = ' Stock was put back. Refund the money from Xendit (Transactions → Refund).'
+  if (status === 'cancelled' && sold.includes(r.status)) {
+    const told = await sendRestockEmails().catch(() => 0)
+    if (told) note += ` ${told} back-in-stock email${told === 1 ? '' : 's'} sent.`
+  }
   revalidatePath(PAGE)
   return { ok: true, message: `Order ${m.ref} → ${status}.${note}` }
 }

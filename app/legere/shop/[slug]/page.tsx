@@ -1,5 +1,6 @@
 import { langImage, LOOKS, lookSrc } from '@/lib/legere-looks'
 import { attrsOf, SUPPORTS } from '@/lib/legere-attrs'
+import { WishHeart } from '../../LegerePlus'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { legereCtx } from '../../ctx'
@@ -41,6 +42,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
           <div className="lw-pd-b">
             {p.comingSoon && <div className="lw-kicker">{t.coming}</div>}
             <h1 className="lw-h2 lw-pd-n">{p.name[lang]}</h1>
+            <WishHeart slug={p.slug} lang={lang} big />
             <Price p={p} country={country} big />
             {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">{t.rates_by}</a></p>}
             <p className="lw-pd-d">{p.desc[lang]}</p>

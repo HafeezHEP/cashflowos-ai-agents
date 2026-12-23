@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { LTEXT, type LLang } from '@/lib/legere-text'
 
 /** A thin bar at the very top that shows one short message at a time, changing every 5 seconds. */
 export function AnnounceBar({ items, pre, label }: { items: { t: string; href: string }[]; pre: string; label: string }) {
@@ -27,5 +28,132 @@ export function WhatsAppFab({ wa, label }: { wa: string; label: string }) {
         <path fill="#fff" d="M16 3C9 3 3.3 8.7 3.3 15.7c0 2.5.7 4.8 2 6.8L3 29l6.7-2.2c1.9 1 4.1 1.6 6.3 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.1c-2 0-4-.6-5.7-1.6l-.4-.2-4 1.3 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.7-1.7-5.7C5.2 9.8 10 5 16 5s10.8 4.8 10.8 10.7S21.9 26.1 16 26.1zm5.9-8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8 0 1.6 1.2 3.2 1.4 3.4.2.2 2.3 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z" />
       </svg>
     </a>
+  )
+}
+
+/* ---- Wishlist: saved on this device (no account needed) ---- */
+const WISH_KEY = 'lw_wish'
+const WISH_EVT = 'lw-wish'
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export function readWish(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 60) : [] } catch { return [] }
+}
+function writeWish(v: string[]) {
+  try { localStorage.setItem(WISH_KEY, JSON.stringify(v)) } catch { /* private mode */ }
+  window.dispatchEvent(new Event(WISH_EVT))
+}
+function useWish(): [string[], (slug: string) => void] {
+  const [w, setW] = useState<string[]>([])
+  useEffect(() => {
+    const sync = () => setW(readWish())
+    sync()
+    window.addEventListener(WISH_EVT, sync)
+    window.addEventListener('storage', sync)
+    return () => { window.removeEventListener(WISH_EVT, sync); window.removeEventListener('storage', sync) }
+  }, [])
+  const toggle = (slug: string) => { const cur = readWish(); writeWish(cur.includes(slug) ? cur.filter(s => s !== slug) : [...cur, slug]) }
+  return [w, toggle]
+}
+
+const Heart = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.9 1.5-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"
+      fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+)
+
+/** The heart button: on a product card (corner) or on a product page (with words). */
+export function WishHeart({ slug, lang, big }: { slug: string; lang: LLang; big?: boolean }) {
+  const t = LTEXT[lang]
+  const [w, toggle] = useWish()
+  const on = w.includes(slug)
+  return (
+    <button type="button" className={big ? 'lw-wish lw-wish-big' : 'lw-wish'} aria-pressed={on} aria-label={on ? t.wish_rm : t.wish_add} title={on ? t.wish_rm : t.wish_add}
+      onClick={e => { e.preventDefault(); e.stopPropagation(); toggle(slug) }}>
+      <Heart on={on} />{big && <span>{on ? t.wish_nav : t.wish_add}</span>}
+    </button>
+  )
+}
+
+/** Header link to the wishlist, with how many pieces are saved. */
+export function WishNav({ href, lang }: { href: string; lang: LLang }) {
+  const [w] = useWish()
+  const t = LTEXT[lang]
+  return (
+    <Link href={href} className="lw-wishnav" aria-label={`${t.wish_nav} (${w.length})`} title={t.wish_nav}>
+      <Heart on={w.length > 0} />{w.length > 0 && <span className="lw-wishnav-n">{w.length}</span>}
+    </Link>
+  )
+}
+
+export type WishItem = { id: number; slug: string; href: string; name: string; img: string; dots: string[]; coming: boolean }
+
+/** The wishlist page: the saved pieces, and one form to be told when they launch. */
+export function WishList({ items, lang, country, shopHref }: { items: WishItem[]; lang: LLang; country: string; shopHref: string }) {
+  const t = LTEXT[lang]
+  const [w] = useWish()
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
+  const saved = w.map(s => items.find(i => i.slug === s)).filter((x): x is WishItem => !!x)
+  const [f, setF] = useState({ email: '', consent: false, website: '' })
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [err, setErr] = useState('')
+  if (!ready) return null
+  if (!saved.length) return (
+    <div className="lw-wish-empty">
+      <p>{t.wish_empty}</p>
+      <Link href={shopHref} className="lw-btn">{t.wish_browse}</Link>
+    </div>
+  )
+  const coming = saved.filter(i => i.coming)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!EMAIL_OK.test(f.email.trim())) return setErr(t.err_email)
+    if (!f.consent) return setErr(t.err_consent)
+    setErr(''); setState('busy')
+    const res = await fetch('/api/legere/waitlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productIds: coming.map(i => i.id) }),
+    }).catch(() => null)
+    if (res?.ok) return setState('done')
+    setErr(t.err_generic); setState('idle')
+  }
+  return (
+    <>
+      <div className="lw-pgrid">
+        {saved.map(i => (
+          <div key={i.slug} className="lw-pcard-w">
+            <Link href={i.href} className="lw-pcard">
+              <div className="lw-pcard-img">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {i.img && <img src={i.img} alt={i.name} />}
+                {i.coming && <span className="lw-badge">{t.coming}</span>}
+              </div>
+              <div className="lw-pcard-b">
+                <div className="lw-pcard-n">{i.name}</div>
+                {i.dots.length > 1 && <span className="lw-dots" aria-hidden="true">{i.dots.map(h => <i key={h} style={{ background: h }} />)}</span>}
+              </div>
+            </Link>
+            <WishHeart slug={i.slug} lang={lang} />
+          </div>
+        ))}
+      </div>
+      {coming.length > 0 && (state === 'done'
+        ? <div className="lw-done lw-wish-form" role="status"><div className="lw-done-t">{t.wish_n_done}</div></div>
+        : (
+          <form className="lw-notify lw-wish-form" onSubmit={submit} noValidate>
+            <div className="lw-notify-t">{t.wish_n_t}</div>
+            <p>{t.wish_n_d}</p>
+            <input className="lw-in" placeholder={t.f_email} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} maxLength={200} />
+            <label className="lw-consent">
+              <input type="checkbox" checked={f.consent} onChange={e => setF({ ...f, consent: e.target.checked })} />
+              <span>{t.f_consent}</span>
+            </label>
+            <input className="lw-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={e => setF({ ...f, website: e.target.value })} />
+            {err && <p className="lw-err" role="alert">{err}</p>}
+            <button className="lw-btn lw-btn-block" disabled={state === 'busy'}>{state === 'busy' ? t.f_busy : t.notify_btn}</button>
+          </form>
+        ))}
+    </>
   )
 }

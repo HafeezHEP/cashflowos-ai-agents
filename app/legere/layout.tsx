@@ -4,7 +4,7 @@ import { Playfair_Display, Montserrat } from 'next/font/google'
 import { legereCtx } from './ctx'
 import { COMPANY, PRE_LAUNCH, waFor } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
-import { AnnounceBar, WhatsAppFab } from './LegerePlus'
+import { AnnounceBar, WhatsAppFab, WishNav } from './LegerePlus'
 import './legere.css'
 
 const serif = Playfair_Display({ subsets: ['latin'], weight: ['400', '500'], style: ['normal', 'italic'], variable: '--lw-serif' })
@@ -37,6 +37,7 @@ export default async function LegereLayout({ children }: { children: React.React
             <Link href={`${pre}/about`}>{t.nav_about}</Link>
           </nav>
           <div className="lw-top-r">
+            <WishNav href={`${pre}/wishlist`} lang={lang} />
             {!PRE_LAUNCH && <BagLink href={`${pre}/cart`} label={t.bag} />}
             <CountrySwitch country={country} lang={lang} />
             <LangSwitch lang={lang} />

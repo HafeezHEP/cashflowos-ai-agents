@@ -59,6 +59,8 @@ export function priceFor(p: { idr: number; myr: number }, c: Country, rates: Rat
 
 // ---- Before launch: no prices, no bag, no bookings; only "Notify me" (the waitlist). Set to false to open the shop.
 export const PRE_LAUNCH = true
+/** "Only a few left" shows when this many or fewer are in stock. */
+export const FEW_LEFT = 3
 
 // ---- Shipping (flat rates; change here, later from the dashboard) ----------------
 export const SHIPPING = {

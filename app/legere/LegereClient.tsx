@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COUNTRIES, LLANG_COOKIE, LLANGS, LTEXT, type Country as WCountry, type LLang } from '@/lib/legere-text'
-import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, PRE_LAUNCH, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
+import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, PRE_LAUNCH, FEW_LEFT, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax` }
@@ -225,6 +225,9 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
   const [err, setErr] = useState('')
   const [added, setAdded] = useState(false)
   const left = (c: string, s: string) => Number(stock[stockKey(c, s === '-' ? '' : s)] ?? 0)
+  // Sold out in the chosen colour and size: offer "tell me when it's back" instead of the bag.
+  const nowLeft = size ? left(colour, size) : -1
+  const soldOut = !comingSoon && !!size && nowLeft <= 0
   const add = () => {
     if (!size) return setErr(t.pick_size)
     setErr('')
@@ -239,7 +242,7 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
     setState('busy')
     const res = await fetch('/api/legere/waitlist', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size: size === '-' ? '' : size }),
+      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size: size === '-' ? '' : size, restock: soldOut }),
     }).catch(() => null)
     if (res?.ok) return setState('done')
     setErr(t.err_generic)
@@ -264,7 +267,7 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
           <div className="lw-sizes" role="radiogroup" aria-label={t.size}>
             {sizes.map(s => {
               const out = !comingSoon && left(colour, s) <= 0
-              return <button key={s} type="button" role="radio" aria-checked={size === s} className="lw-size" disabled={out} title={out ? t.sold_out : undefined} onClick={() => { setSize(s); setAdded(false) }}>{s}</button>
+              return <button key={s} type="button" role="radio" aria-checked={size === s} className={out ? 'lw-size lw-size-out' : 'lw-size'} title={out ? t.sold_out : undefined} onClick={() => { setSize(s); setAdded(false); setState('idle') }}>{s}</button>
             })}
           </div>
         )}
@@ -276,20 +279,19 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
           <p className="lw-small lw-muted">{t.soon_bag}</p>
         </div>
       )}
-      {!comingSoon ? (
+      {!comingSoon && !soldOut ? (
         <div className="lw-addbag">
-          {size && size !== '-' && left(colour, size) <= 0 || (!sizes.length && left(colour, '-') <= 0)
-            ? <button className="lw-btn lw-btn-block" disabled>{t.sold_out}</button>
-            : <button type="button" className="lw-btn lw-btn-block" onClick={add}>{t.add_to_bag}</button>}
+          {nowLeft > 0 && nowLeft <= FEW_LEFT && <p className="lw-few" role="status">{t.few_left.replace('{n}', String(nowLeft))}</p>}
+          <button type="button" className="lw-btn lw-btn-block" onClick={add}>{t.add_to_bag}</button>
           {err && <p className="lw-err" role="alert">{err}</p>}
           {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}
         </div>
       ) : state === 'done' ? (
-        <div className="lw-done lw-done-left" role="status"><div className="lw-done-t">{t.notify_done}</div></div>
+        <div className="lw-done lw-done-left" role="status"><div className="lw-done-t">{soldOut ? t.back_done : t.notify_done}</div></div>
       ) : (
         <form className="lw-notify" onSubmit={submit} noValidate>
-          <div className="lw-notify-t">{t.notify_t}</div>
-          <p>{t.notify_d}</p>
+          <div className="lw-notify-t">{soldOut ? t.back_t : t.notify_t}</div>
+          <p>{soldOut ? t.back_d : t.notify_d}</p>
           <input className="lw-in" placeholder={t.f_email} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} maxLength={200} />
           <label className="lw-consent">
             <input type="checkbox" checked={f.consent} onChange={e => setF({ ...f, consent: e.target.checked })} />
@@ -297,7 +299,7 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
           </label>
           <input className="lw-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={e => setF({ ...f, website: e.target.value })} />
           {err && <p className="lw-err" role="alert">{err}</p>}
-          <button className="lw-btn lw-btn-block" disabled={state === 'busy'}>{state === 'busy' ? t.f_busy : t.notify_btn}</button>
+          <button className="lw-btn lw-btn-block" disabled={state === 'busy'}>{state === 'busy' ? t.f_busy : soldOut ? t.back_btn : t.notify_btn}</button>
         </form>
       )}
     </div>

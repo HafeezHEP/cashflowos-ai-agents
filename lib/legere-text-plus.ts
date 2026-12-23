@@ -78,6 +78,14 @@ const en = {
     ['Are the leggings see-through?', 'Our Move High-Waist Leggings are squat-proof: thick 250 GSM fabric that stays opaque when you bend.'],
     ['How do I reach you?', 'Chat with us on WhatsApp using the green button, or message us from the waitlist email.'],
   ] as [string, string][],
+  // Wishlist & stock alerts
+  wish_add: 'Save to wishlist', wish_rm: 'Remove from wishlist', wish_nav: 'Saved',
+  wish_t: 'Your wishlist', wish_d: 'Pieces you saved on this device. Tap the heart on any piece to add or remove it.',
+  wish_empty: 'Nothing saved yet. Tap the heart on any piece you like.', wish_browse: 'Browse the shop',
+  wish_n_t: 'Tell me when these launch', wish_n_d: 'Leave your email and we will tell you when your saved pieces are ready, with your 15% early bird code.',
+  wish_n_done: "Done. We will email you when your saved pieces launch.",
+  few_left: 'Only {n} left', few_badge: 'Few left', sold_badge: 'Sold out',
+  back_t: 'Sold out in this choice', back_d: "Leave your email and we will tell you as soon as it is back.", back_btn: "Tell me when it's back", back_done: "Done. We will email you when it is back in stock.",
 }
 
 export type LPlus = typeof en
@@ -158,6 +166,13 @@ const ms: LPlus = {
     ['Adakah legging ini jarang?', 'Legging Move High-Waist kami kalis squat: fabrik tebal 250 GSM yang tetap tidak jarang apabila anda membongkok.'],
     ['Bagaimana mahu menghubungi anda?', 'Hubungi kami di WhatsApp menggunakan butang hijau, atau balas e-mel senarai menunggu.'],
   ],
+  wish_add: 'Simpan ke senarai hajat', wish_rm: 'Buang dari senarai hajat', wish_nav: 'Disimpan',
+  wish_t: 'Senarai hajat anda', wish_d: 'Pakaian yang anda simpan di peranti ini. Tekan ikon hati pada mana-mana pakaian untuk tambah atau buang.',
+  wish_empty: 'Belum ada yang disimpan. Tekan ikon hati pada pakaian yang anda suka.', wish_browse: 'Lihat kedai',
+  wish_n_t: 'Beritahu saya bila ini dilancarkan', wish_n_d: 'Tinggalkan e-mel anda dan kami akan beritahu bila pakaian yang anda simpan sudah sedia, bersama kod early bird 15%.',
+  wish_n_done: 'Siap. Kami akan e-mel anda bila pakaian yang anda simpan dilancarkan.',
+  few_left: 'Tinggal {n} sahaja', few_badge: 'Hampir habis', sold_badge: 'Habis dijual',
+  back_t: 'Habis dijual untuk pilihan ini', back_d: 'Tinggalkan e-mel anda dan kami akan beritahu sebaik sahaja ia ada semula.', back_btn: 'Beritahu saya bila ada semula', back_done: 'Siap. Kami akan e-mel anda bila stok ada semula.',
 }
 
 const id: LPlus = {
@@ -236,6 +251,13 @@ const id: LPlus = {
     ['Apakah leggingnya menerawang?', 'Legging Move High-Waist kami squat-proof: kain tebal 250 GSM yang tetap tidak menerawang saat kamu membungkuk.'],
     ['Bagaimana menghubungi kalian?', 'Chat kami di WhatsApp lewat tombol hijau, atau balas email daftar tunggu.'],
   ],
+  wish_add: 'Simpan ke wishlist', wish_rm: 'Hapus dari wishlist', wish_nav: 'Disimpan',
+  wish_t: 'Wishlist kamu', wish_d: 'Produk yang kamu simpan di perangkat ini. Ketuk ikon hati di produk mana pun untuk menambah atau menghapus.',
+  wish_empty: 'Belum ada yang disimpan. Ketuk ikon hati di produk yang kamu suka.', wish_browse: 'Lihat toko',
+  wish_n_t: 'Kabari saya saat ini rilis', wish_n_d: 'Tinggalkan emailmu dan kami kabari saat produk yang kamu simpan siap, beserta kode early bird 15%.',
+  wish_n_done: 'Beres. Kami akan email kamu saat produk yang kamu simpan rilis.',
+  few_left: 'Sisa {n} lagi', few_badge: 'Hampir habis', sold_badge: 'Habis',
+  back_t: 'Habis untuk pilihan ini', back_d: 'Tinggalkan emailmu dan kami kabari begitu tersedia lagi.', back_btn: 'Kabari saya saat tersedia', back_done: 'Beres. Kami akan email kamu saat stok tersedia lagi.',
 }
 
 export const LPLUS = { en, ms, id }

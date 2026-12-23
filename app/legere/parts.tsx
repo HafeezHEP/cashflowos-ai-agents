@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import { COLOURS, PRE_LAUNCH, priceFor, type Country, type LwProduct, type Shape } from '@/lib/legere'
+import { COLOURS, FEW_LEFT, PRE_LAUNCH, priceFor, SELLER, type Country, type LwProduct, type Shape } from '@/lib/legere'
+import { WishHeart } from './LegerePlus'
 import { lwRates } from '@/lib/legere-rates'
 import { HOME_LOOKS, langImage, lookSrc } from '@/lib/legere-looks'
-import type { LAll, LLang } from '@/lib/legere-text'
+import { LTEXT, type LAll, type LLang } from '@/lib/legere-text'
 
 const GOLD = '#C8A87C'
 
@@ -86,12 +87,17 @@ export async function Price({ p, country, big }: { p: { idr: number; myr: number
 }
 
 export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduct; lang: LLang; country: Country; pre: string; comingText: string }) {
+  const t = LTEXT[lang]
+  const total = Object.values(p.stock[SELLER[country]] || {}).reduce((a, n) => a + Math.max(0, Number(n) || 0), 0)
+  const stockBadge = p.comingSoon || PRE_LAUNCH ? '' : total <= 0 ? t.sold_badge : total <= FEW_LEFT ? t.few_badge : ''
   return (
+    <div className="lw-pcard-w">
     <Link href={`${pre}/shop/${p.slug}`} className="lw-pcard">
       <div className="lw-pcard-img">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
         {p.comingSoon && <span className="lw-badge">{comingText}</span>}
+        {stockBadge && <span className="lw-badge lw-badge-few">{stockBadge}</span>}
       </div>
       <div className="lw-pcard-b">
         <div className="lw-pcard-n">{p.name[lang]}</div>
@@ -103,6 +109,8 @@ export function ProductCard({ p, lang, country, pre, comingText }: { p: LwProduc
         )}
       </div>
     </Link>
+    <WishHeart slug={p.slug} lang={lang} />
+    </div>
   )
 }
 
