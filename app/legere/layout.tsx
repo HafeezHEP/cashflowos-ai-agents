@@ -59,6 +59,7 @@ export default async function LegereLayout({ children }: { children: React.React
             <Link href={`${pre}/help`}>{t.nav_help}</Link>
             <Link href={`${pre}/policies`}>{t.policies}</Link>
             <Link href={`${pre}/terms`}>{t.terms}</Link>
+            <a href="https://www.instagram.com/legerewear/" target="_blank" rel="noopener noreferrer">Instagram</a>
           </nav>
           <span className="lw-muted">© {new Date().getFullYear()} Légère Wear. {t.rights}</span>
           <p className="lw-foot-co">{t.co_brand} <b>{COMPANY.name}</b> ({COMPANY.ssm}) · {COMPANY.address} · {t.wa_l} <a href={`https://wa.me/${COMPANY.wa}`} target="_blank" rel="noopener noreferrer">{COMPANY.phone}</a></p>
