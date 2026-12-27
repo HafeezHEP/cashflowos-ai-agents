@@ -38,6 +38,9 @@
 .lw-card { background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 18px; padding: 32px; box-shadow: 0 30px 60px -42px rgba(107, 78, 61, .45); }
 .lw-offer { font-family: var(--lw-serif), Georgia, serif; font-size: 21px; line-height: 1.4; color: var(--mocha); margin: 0 0 22px; }
 
+.lw-btn.lw-hero-join { display: none; }
+#join { scroll-margin-top: 150px; } /* clears the sticky header */
+
 .lw-form { display: grid; gap: 12px; }
 .lw-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lw-in { width: 100%; font: inherit; font-weight: 400; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px; outline: none; appearance: none; }
@@ -99,7 +102,7 @@ select.lw-in { background-image: linear-gradient(45deg, transparent 50%, var(--i
 
 /* ---- header nav + country ---- */
 .lw-top-in { gap: 20px; }
-.lw-nav { display: flex; gap: 26px; margin-right: auto; margin-left: 28px; }
+.lw-nav { display: flex; gap: 20px; margin-right: auto; margin-left: 10px; }
 .lw-nav a { font-size: 12px; font-weight: 400; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-2); }
 .lw-nav a:hover { color: var(--mocha); }
 .lw-top-r { display: flex; gap: 10px; align-items: center; }
@@ -268,11 +271,13 @@ textarea.lw-in { resize: vertical; }
 
 @media (max-width: 1000px) {
   .lw-pgrid { grid-template-columns: repeat(2, 1fr); }
-  .lw-nav { margin-left: 8px; gap: 16px; }
 }
-@media (max-width: 860px) {
+/* The menu needs its own row below this width, or the header is wider than the page. */
+@media (max-width: 1120px) {
   .lw-top-in { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; row-gap: 8px; }
   .lw-nav { order: 3; width: 100%; margin: 0; justify-content: center; gap: 22px; }
+}
+@media (max-width: 860px) {
   .lw-top-r { gap: 6px; }
   .lw-country { padding: 6px 8px; font-size: 11px; max-width: 130px; }
   .lw-lang button { padding: 5px 8px; }
@@ -285,7 +290,8 @@ textarea.lw-in { resize: vertical; }
   .lw-cline { grid-template-columns: 22px 1fr auto; }
   .lw-cline-p { grid-column: 2 / -1; text-align: left; }
 
-  .lw-hero { padding: 48px 0 64px; }
+  .lw-hero { padding: 32px 0 64px; }
+  .lw-btn.lw-hero-join { display: block; margin-bottom: 22px; }
   .lw-hero-in, .lw-name-in { grid-template-columns: 1fr; gap: 28px; }
   .lw-emblem { max-width: 260px; margin: 0 auto; display: block; }
   .lw-card { padding: 24px 20px; }

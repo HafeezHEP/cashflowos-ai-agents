@@ -1,13 +1,15 @@
 import { lwReviewStats } from '@/lib/legere-reviews'
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
+import { HOME_LOOKS, lookSrc } from '@/lib/legere-looks'
+import { pageMeta } from '../meta'
 import { ComingCollection, ProductCard } from '../parts'
 import { lwLiveProducts } from '@/lib/legere-db'
 import { COLOURS, KINDS, type Kind } from '@/lib/legere'
 import { attrsOf, COVERS, SUPPORTS, type Cover, type Support } from '@/lib/legere-attrs'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Shop' }
+export const generateMetadata = () => pageMeta((t, lang) => ({ title: t.nav_shop, description: t.shop_d, image: lookSrc(HOME_LOOKS[1], lang) }))
 
 type SP = { k?: string; q?: string; sz?: string; c?: string; cv?: string; sp?: string }
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')

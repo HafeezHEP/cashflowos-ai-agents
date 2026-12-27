@@ -1,9 +1,10 @@
 import { legereCtx } from '../ctx'
+import { pageMeta } from '../meta'
 import { COMPANY } from '@/lib/legere'
 import { DETAIL_IMGS, lookSrc } from '@/lib/legere-looks'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'About' }
+export const generateMetadata = () => pageMeta(t => ({ title: t.about_t, description: t.about_p[0] }))
 
 export default async function LegereAbout() {
   const { t, lang } = await legereCtx()

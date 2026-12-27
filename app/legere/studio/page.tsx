@@ -1,11 +1,12 @@
 import { legereCtx } from '../ctx'
+import { pageMeta } from '../meta'
 import { BookingForm, WaitlistForm } from '../LegereClient'
 import { takenPlaces } from '@/lib/legere-db'
 import { xenditReady } from '@/lib/xendit'
 import { OFFERS, PRE_LAUNCH, SLOTS, bookableDates, fmtIDR, slotPassed, wibToday } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Studio' }
+export const generateMetadata = () => pageMeta(t => ({ title: t.studio_t, description: t.studio_d }))
 
 export default async function LegereStudio() {
   const { lang, t } = await legereCtx()

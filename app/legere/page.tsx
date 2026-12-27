@@ -37,6 +37,7 @@ export default async function LegereHome() {
             <div className="lw-kicker">{t.soon}</div>
             <h1 className="lw-h1">{t.hero_title}</h1>
             <p className="lw-tag">{t.hero_tag}</p>
+            <a href="#join" className="lw-btn lw-hero-join">{t.f_join}</a>
             <p className="lw-sub">{t.hero_sub}</p>
           </div>
           <div className="lw-card" id="join">

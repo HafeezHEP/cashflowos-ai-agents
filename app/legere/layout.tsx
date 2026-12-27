@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Playfair_Display, Montserrat } from 'next/font/google'
 import { legereCtx } from './ctx'
+import { SITE } from './meta'
 import { COMPANY, PRE_LAUNCH, waFor } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
 import { AnnounceBar, WhatsAppFab, WishNav } from './LegerePlus'
@@ -12,6 +13,7 @@ const serif = Playfair_Display({ subsets: ['latin'], weight: ['400', '500'], sty
 const sans = Montserrat({ subsets: ['latin'], weight: ['300', '400', '500'], variable: '--lw-sans' })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: 'Légère Wear — House of REVA', template: '%s · Légère Wear' },
   description: 'Soft, flattering activewear made for women, with modest pieces for full coverage. Coming soon: join the waitlist for an early-bird offer.',
   manifest: null,

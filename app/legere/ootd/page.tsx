@@ -1,10 +1,12 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
+import { pageMeta } from '../meta'
 import { lwLiveProducts } from '@/lib/legere-db'
-import { LOOK_GROUPS, LOOKS, lookSrc, type LookGroup } from '@/lib/legere-looks'
+import { HOME_LOOKS, LOOK_GROUPS, LOOKS, lookSrc, type LookGroup } from '@/lib/legere-looks'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'OOTD Gym' }
+export const generateMetadata = () => pageMeta((t, lang) => ({ title: t.ootd_t, description: t.ootd_d, image: lookSrc(HOME_LOOKS[0], lang) }))
 
 export default async function LegereOotd({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
   const { lang, t, pre } = await legereCtx()
@@ -32,8 +34,8 @@ export default async function LegereOotd({ searchParams }: { searchParams: Promi
             return (
               <figure key={l.img} className="lw-look">
                 <a href={lookSrc(l.img, lang)} target="_blank" rel="noopener">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={lookSrc(l.img, lang)} alt={items.map(p => p.name[lang]).join(', ')} loading="lazy" />
+                  {/* Every look is square, so the space is kept while it loads. */}
+                  <Image src={lookSrc(l.img, lang)} alt={items.map(p => p.name[lang]).join(', ') || t.ootd_t} width={1600} height={1600} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 360px" />
                 </a>
                 {items.length > 0 && (
                   <figcaption>

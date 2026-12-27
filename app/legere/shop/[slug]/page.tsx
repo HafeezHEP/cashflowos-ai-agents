@@ -5,6 +5,7 @@ import { lwProductReviews } from '@/lib/legere-reviews'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { legereCtx } from '../../ctx'
+import { pageMeta } from '../../meta'
 import { Cover, Price, ProductCard } from '../../parts'
 import { MixPicker, ProductPicker } from '../../LegereClient'
 import { lwLiveProducts, lwProductBySlug } from '@/lib/legere-db'
@@ -14,7 +15,8 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const p = await lwProductBySlug((await params).slug)
-  return { title: p ? p.name.en : 'Not found' }
+  if (!p) return { title: '404' }
+  return pageMeta((_, lang) => ({ title: p.name[lang], description: p.desc[lang], image: p.image && langImage(p.image, lang) }))
 }
 
 export default async function LegereProduct({ params }: { params: Promise<{ slug: string }> }) {

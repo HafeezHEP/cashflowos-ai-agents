@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
+import { pageMeta } from '../meta'
 import { BRA_CHART } from '@/lib/legere'
 import { SUPPORTS } from '@/lib/legere-attrs'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Size, fit & help' }
+export const generateMetadata = () => pageMeta(t => ({ title: t.help_t, description: t.help_d }))
 
 export default async function LegereHelp() {
   const { t, pre } = await legereCtx()

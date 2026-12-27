@@ -9,6 +9,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 
 const nextConfig: NextConfig = {
   turbopack: { root: here },
+  // Lets next/image shrink the Légère lookbook pictures.
+  images: { remotePatterns: [new URL('https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/legere/**')] },
 }
 
 export default nextConfig

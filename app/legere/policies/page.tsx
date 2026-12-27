@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
+import { pageMeta } from '../meta'
 import { COMPANY } from '@/lib/legere'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Shipping & returns' }
+export const generateMetadata = () => pageMeta(t => ({ title: t.pol_t, description: t.pol_ship[0] }))
 
 export default async function LegerePolicies() {
   const { t, pre } = await legereCtx()
