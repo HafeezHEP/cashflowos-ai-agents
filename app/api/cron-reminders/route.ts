@@ -9,6 +9,7 @@ import { appointmentEmail, emailReady, isEmail, sendEmail } from '@/lib/email'
 import { isBusinessKey } from '@/lib/business-names'
 import { socialNudge } from '@/lib/social'
 import { weeklyReport } from '@/lib/weekly-report'
+import { sampleFollowups } from '@/lib/sample-followup'
 
 // Every 5 minutes (Supabase pg_cron job "hep-reminders", see supabase/round1-reminders.sql).
 //  (a) Reminders whose date + time (Malaysia) has passed and that were not sent yet:
@@ -189,5 +190,13 @@ export async function GET(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, sends, ...out, social_nudge, weekly_report })
+  // ---------- (e) shop: one follow-up email 3 days after a free sample (lib/sample-followup.ts) ----------
+  let sample_followups: unknown = 'error'
+  try {
+    sample_followups = await sampleFollowups()
+  } catch (e) {
+    console.error('[SHOP] sample follow-ups threw:', e)
+  }
+
+  return Response.json({ ok: true, sends, ...out, social_nudge, weekly_report, sample_followups })
 }

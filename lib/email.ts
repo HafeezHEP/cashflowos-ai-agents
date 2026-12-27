@@ -10,7 +10,7 @@ export const emailReady = () => !!process.env.RESEND_API_KEY?.trim() && !!proces
 
 export type EmailResult = { ok: boolean; skipped?: boolean; error?: string }
 
-export async function sendEmail(to: string, subject: string, html: string, text: string, opts: { fromName?: string; replyTo?: string } = {}): Promise<EmailResult> {
+export async function sendEmail(to: string, subject: string, html: string, text: string, opts: { fromName?: string; replyTo?: string; headers?: Record<string, string> } = {}): Promise<EmailResult> {
   const key = process.env.RESEND_API_KEY?.trim()
   const envFrom = process.env.EMAIL_FROM?.trim()
   if (!key || !envFrom) return { ok: false, skipped: true }
@@ -22,7 +22,7 @@ export async function sendEmail(to: string, subject: string, html: string, text:
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject: subject.replace(/[\r\n]+/g, ' ').slice(0, 200), html, text, ...(opts.replyTo && isEmail(opts.replyTo) ? { reply_to: opts.replyTo } : {}) }),
+      body: JSON.stringify({ from, to: [to], subject: subject.replace(/[\r\n]+/g, ' ').slice(0, 200), html, text, ...(opts.replyTo && isEmail(opts.replyTo) ? { reply_to: opts.replyTo } : {}), ...(opts.headers ? { headers: opts.headers } : {}) }),
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {

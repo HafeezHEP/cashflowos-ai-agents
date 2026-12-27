@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   const siteId = await shopSiteId()
   await supabase.from('records').insert({
     category: 'lead', title: name, status: 'new', amount: 0, notes: `Downloaded the free sample of "${p.title}" (RM${p.price}) from the shop.`,
-    meta: { source: `Website: ${SHOP_SITE_TITLE} (free sample)`, email, interest: p.title, business: 'digital', website_id: siteId ?? undefined, marketing_ok: b.marketing === true || undefined, lang },
+    meta: { source: `Website: ${SHOP_SITE_TITLE} (free sample)`, email, interest: p.title, product_id: p.id, business: 'digital', website_id: siteId ?? undefined, marketing_ok: b.marketing === true || undefined, lang },
   })
   const owner = process.env.OWNER_CHAT_ID?.trim()
   if (owner) {
