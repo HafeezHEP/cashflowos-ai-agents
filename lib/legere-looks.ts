@@ -27,6 +27,14 @@ export function langImage(url: string, lang: LLang): string {
   return url
 }
 
+/** Products with pictures from every side: shop-covers/legere/turn/<file>-<side>.jpg. `all` keeps the main picture (every colour) first. */
+export type TurnSide = 'front' | 'side' | 'back'
+export const TURN: Record<string, { file: string; sides: TurnSide[]; all: boolean }> = {
+  'breathe-racerback-bra': { file: 'racerback', sides: ['front', 'back'], all: false },
+  'legere-trucker-cap': { file: 'cap', sides: ['front', 'side', 'back'], all: true },
+}
+export const turnSrc = (file: string, side: TurnSide) => `${COVERS}turn/${file}-${side}.jpg`
+
 export const LOOK_GROUPS = ['modest', 'pants', 'tops', 'cap'] as const
 export type LookGroup = (typeof LOOK_GROUPS)[number]
 export type Look = { img: string; group: LookGroup; items: string[] }

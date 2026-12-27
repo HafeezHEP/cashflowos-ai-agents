@@ -31,6 +31,25 @@ export function WhatsAppFab({ wa, label }: { wa: string; label: string }) {
   )
 }
 
+/** The product picture from each side: tap it, or the buttons, to turn the piece around. */
+export function TurnView({ views, name, lang }: { views: { k: 'all' | 'front' | 'side' | 'back'; src: string }[]; name: string; lang: LLang }) {
+  const t = LTEXT[lang]
+  const [i, setI] = useState(0)
+  return (
+    <div>
+      <button type="button" className="lw-pd-img lw-turn" onClick={() => setI((i + 1) % views.length)} aria-label={`${name}, ${t.tv[views[i].k]}. ${t.tv_turn}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {views.map((v, n) => <img key={v.k} src={v.src} alt="" className={n === i ? 'is-on' : ''} />)}
+        <span className="lw-turn-h" aria-hidden="true">↻ {t.tv_turn}</span>
+      </button>
+      <div className="lw-turn-b" role="group" aria-label={t.tv_turn}>
+        {views.map((v, n) => <button type="button" key={v.k} aria-pressed={n === i} onClick={() => setI(n)}>{t.tv[v.k]}</button>)}
+      </div>
+      <p className="lw-turn-c lw-small lw-muted" aria-live="polite">{views[i].k === 'all' ? '\u00a0' : t.tv_sage}</p>
+    </div>
+  )
+}
+
 /* ---- Wishlist: saved on this device, and on the account when logged in ---- */
 const WISH_KEY = 'lw_wish'
 const WISH_EVT = 'lw-wish'

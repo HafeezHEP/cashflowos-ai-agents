@@ -1,6 +1,6 @@
-import { langImage, LOOKS, lookSrc } from '@/lib/legere-looks'
+import { langImage, LOOKS, lookSrc, TURN, turnSrc } from '@/lib/legere-looks'
 import { attrsOf, SUPPORTS } from '@/lib/legere-attrs'
-import { Stars, WishHeart } from '../../LegerePlus'
+import { Stars, TurnView, WishHeart } from '../../LegerePlus'
 import { lwProductReviews } from '@/lib/legere-reviews'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -23,6 +23,8 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
   if (!p) notFound()
   const [all, rv] = await Promise.all([lwLiveProducts(), lwProductReviews(p.id)])
   const a = attrsOf(p.slug)
+  const turn = TURN[p.slug]
+  const views = turn ? [...(turn.all && p.image ? [{ k: 'all' as const, src: langImage(p.image, lang) }] : []), ...turn.sides.map(k => ({ k, src: turnSrc(turn.file, k) }))] : null
   // Complete the look: pieces worn with this one in the OOTD lookbook (live ones only).
   const looks = LOOKS.filter(l => l.items.includes(p.slug))
   const withSlugs = [...new Set(looks.flatMap(l => l.items))].filter(s => s !== p.slug)
@@ -36,10 +38,12 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
       <div className="lw-wrap">
         <p className="lw-crumb"><Link href={`${pre}/shop`} className="lw-link">← {t.back_shop}</Link></p>
         <div className="lw-pd">
-          <div className="lw-pd-img">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
-          </div>
+          {views ? <TurnView views={views} name={p.name[lang]} lang={lang} /> : (
+            <div className="lw-pd-img">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
+            </div>
+          )}
           <div className="lw-pd-b">
             {p.comingSoon && <div className="lw-kicker">{t.coming}</div>}
             <h1 className="lw-h2 lw-pd-n">{p.name[lang]}</h1>

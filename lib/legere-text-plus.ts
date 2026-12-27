@@ -18,6 +18,7 @@ const en = {
     relaxed: 'Cut loose on purpose. Take your usual size, or one size down for a less roomy look.',
   },
   fit_name: { snug: 'Snug', regular: 'Regular', relaxed: 'Relaxed' },
+  tv: { all: 'Colours', front: 'Front', side: 'Side', back: 'Back' }, tv_turn: 'Tap to turn', tv_sage: 'Shown in Sage',
   sup_t: 'Support',
   sup: { low: 'Low', medium: 'Medium', high: 'High' },
   sup_d: {
@@ -129,6 +130,7 @@ const ms: LPlus = {
     relaxed: 'Potongan longgar dan santai. Ambil saiz biasa anda, atau satu saiz lebih kecil jika mahu kurang longgar.',
   },
   fit_name: { snug: 'Rapat', regular: 'Biasa', relaxed: 'Longgar' },
+  tv: { all: 'Warna', front: 'Depan', side: 'Sisi', back: 'Belakang' }, tv_turn: 'Tekan untuk pusing', tv_sage: 'Warna dalam gambar: Sage',
   sup_t: 'Sokongan',
   sup: { low: 'Rendah', medium: 'Sederhana', high: 'Tinggi' },
   sup_d: {
@@ -235,6 +237,7 @@ const id: LPlus = {
     relaxed: 'Potongan longgar dan santai. Pilih ukuran biasamu, atau turun satu ukuran kalau mau tidak terlalu longgar.',
   },
   fit_name: { snug: 'Pas badan', regular: 'Reguler', relaxed: 'Longgar' },
+  tv: { all: 'Warna', front: 'Depan', side: 'Samping', back: 'Belakang' }, tv_turn: 'Ketuk untuk memutar', tv_sage: 'Warna di foto: Sage',
   sup_t: 'Topangan',
   sup: { low: 'Ringan', medium: 'Sedang', high: 'Tinggi' },
   sup_d: {
