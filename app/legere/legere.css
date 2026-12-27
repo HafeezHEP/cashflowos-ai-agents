@@ -248,8 +248,6 @@ textarea.lw-in { resize: vertical; }
 .lw-space-go { display: inline-block; margin-top: 16px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mocha); }
 
 /* ---- bag + checkout ---- */
-.lw-bag { position: relative; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); padding: 7px 4px; }
-.lw-bag span { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 5px; border-radius: 999px; background: var(--peach); color: #fff; font-size: 10px; letter-spacing: 0; }
 .lw-addbag { display: grid; gap: 10px; }
 .lw-ok { color: var(--sage-d); font-size: 14px; margin: 0; }
 .lw-size:disabled { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
@@ -279,7 +277,7 @@ textarea.lw-in { resize: vertical; }
 }
 @media (max-width: 860px) {
   .lw-top-r { gap: 6px; }
-  .lw-country { padding: 6px 8px; font-size: 11px; max-width: 130px; }
+  .lw-country { padding: 6px 8px; font-size: 11px; max-width: 165px; }
   .lw-lang button { padding: 5px 8px; }
   .lw-pd, .lw-studio, .lw-about { grid-template-columns: 1fr; gap: 28px; }
   .lw-pgrid-3 { grid-template-columns: repeat(2, 1fr); }
@@ -300,6 +298,16 @@ textarea.lw-in { resize: vertical; }
   .lw-name, .lw-spaces, .lw-promise, .lw-faq { padding: 64px 0; }
   .lw-logo img { height: 34px; }
 }
+/* Phones: logo + icons, then country + language, then the menu. */
+@media (max-width: 640px) {
+  .lw-top-in { column-gap: 4px; }
+  .lw-top-r { display: contents; }
+  .lw-logo { margin-right: auto; }
+  .lw-top-in::after { content: ''; order: 1; width: 100%; margin-top: -8px; }
+  .lw-country, .lw-lang { order: 2; }
+  .lw-country { max-width: 54%; }
+}
+@media (max-width: 359px) { .lw-logo img { height: 28px; } }
 
 /* ---- Announcement bar, WhatsApp button ---- */
 .lw-ann { background: var(--mocha); color: #fff; text-align: center; font-size: 12px; letter-spacing: .08em; padding: 8px 16px; min-height: 34px; }

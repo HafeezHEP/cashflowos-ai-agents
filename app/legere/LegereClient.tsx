@@ -33,7 +33,12 @@ export function BagLink({ href, label }: { href: string; label: string }) {
     window.addEventListener('storage', up)
     return () => { window.removeEventListener('lw-cart', up); window.removeEventListener('storage', up) }
   }, [])
-  return <a href={href} className="lw-bag" aria-label={`${label} (${n})`}>{label}{n > 0 && <span>{n}</span>}</a>
+  return (
+    <a href={href} className="lw-wishnav" aria-label={`${label} (${n})`} title={label}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4" /></svg>
+      {n > 0 && <span className="lw-wishnav-n">{n}</span>}
+    </a>
+  )
 }
 
 export function LangSwitch({ lang }: { lang: LLang }) {
