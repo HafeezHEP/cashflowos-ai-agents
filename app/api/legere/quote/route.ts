@@ -1,6 +1,8 @@
 import { lwProducts } from '@/lib/legere-db'
-import { PRE_LAUNCH, quoteCart, type CartLine } from '@/lib/legere'
+import { PRE_LAUNCH, myrFromIdr, quoteCart, type CartLine } from '@/lib/legere'
 import { countryOf } from '@/lib/legere-http'
+import { lwRates } from '@/lib/legere-rates'
+import { payAccount } from '@/lib/xendit'
 import { checkLwCode } from '@/lib/legere-codes'
 
 export const dynamic = 'force-dynamic'
@@ -14,5 +16,6 @@ export async function POST(req: Request) {
   // The waitlist code is checked against the email typed in the bag.
   const code = b.code ? await checkLwCode(b.code, String(b.email || '')) : null
   const q = quoteCart(cart, await lwProducts(), countryOf(req), !!b.myEast, true, { code: !!code?.ok })
-  return Response.json({ ...q, codeState: code ? (code.ok ? 'ok' : code.why) : null })
+  const charge = payAccount(q.side) === q.side ? undefined : myrFromIdr(q.total, await lwRates()) // what the card pays, in RM
+  return Response.json({ ...q, charge, codeState: code ? (code.ok ? 'ok' : code.why) : null })
 }

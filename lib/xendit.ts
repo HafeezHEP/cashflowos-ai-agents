@@ -5,6 +5,7 @@ import { timingSafeEqual } from 'crypto'
 // Two accounts, one per side of the Légère partnership:
 //   'id' = Indonesia (Afrilla): XENDIT_ID_SECRET_KEY + XENDIT_ID_CALLBACK_TOKEN — Rupiah, Indonesian buyers + the studio
 //   'my' = Malaysia (you):      XENDIT_MY_SECRET_KEY + XENDIT_MY_CALLBACK_TOKEN — RM, Malaysian + Singapore buyers
+// Until the 'id' keys exist, Indonesian shop orders are paid by card on 'my' (see payAccount).
 // Test keys start with xnd_development_ (no real money moves). Docs: https://docs.xendit.co/apidocs/create-session.md
 // LEGERE_XENDIT_MOCK=1 (only on this computer, never on Vercel) fakes a paid session for testing.
 
@@ -12,6 +13,8 @@ export type Side = 'id' | 'my'
 const env = (side: Side, k: 'SECRET_KEY' | 'CALLBACK_TOKEN') => process.env[`XENDIT_${side.toUpperCase()}_${k}`]?.trim() || ''
 const mock = () => process.env.LEGERE_XENDIT_MOCK === '1'
 export const xenditReady = (side: Side) => mock() || !!env(side, 'SECRET_KEY')
+/** The account that takes the money for a seller. Adding the Indonesian keys switches Indonesia back by itself. */
+export const payAccount = (side: Side): Side => (side === 'id' && !xenditReady('id') ? 'my' : side)
 export const xenditTestMode = (side: Side) => mock() || env(side, 'SECRET_KEY').startsWith('xnd_development_')
 
 const auth = (side: Side) => 'Basic ' + Buffer.from(env(side, 'SECRET_KEY') + ':').toString('base64')
@@ -25,7 +28,7 @@ const httpsOnly = (u: string) => u.replace(/^http:\/\/(localhost|127\.0\.0\.1)\b
 /** Create a hosted payment page. Returns its id and link, or null on failure. */
 export async function createSession(side: Side, s: {
   ref: string; amount: number; currency: 'IDR' | 'MYR'; country: 'ID' | 'MY'; description: string; locale: string
-  customer: { name: string; email?: string; phone?: string }; items?: SessionItem[]; successUrl: string; cancelUrl: string
+  customer: { name: string; email?: string; phone?: string }; items?: SessionItem[]; channels?: string[]; successUrl: string; cancelUrl: string
 }): Promise<{ id: string; url: string } | null> {
   if (mock()) return { id: 'ps-mock' + s.ref.toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(20, '0').slice(0, 20), url: s.successUrl }
   const [given, ...rest] = s.customer.name.trim().split(/\s+/)
@@ -39,7 +42,7 @@ export async function createSession(side: Side, s: {
       mobile_number: s.customer.phone && /^\+[1-9]\d{7,14}$/.test(s.customer.phone) ? s.customer.phone : undefined,
       individual_detail: { given_names: given || 'Customer', surname: rest.join(' ') || undefined },
     },
-    items: s.items,
+    items: s.items, allowed_payment_channels: s.channels,
     success_return_url: httpsOnly(s.successUrl), cancel_return_url: httpsOnly(s.cancelUrl),
     expires_at: new Date(Date.now() + 60 * 60_000).toISOString(),
   }

@@ -163,7 +163,7 @@ export async function setLwOrder(id: number, status: string, ship?: { tracking: 
   if (error) return { ok: false, message: 'Could not save. Try again.' }
   let note = ''
   if (status === 'shipped') note = (await shippedEmail({ ...r, meta: m })) ? ' The buyer got the tracking email.' : ' (No email sent: check the buyer’s email or the email setup.)'
-  if (status === 'cancelled' && sold.includes(r.status)) note = ' Stock was put back. Refund the money from Xendit (Transactions → Refund).'
+  if (status === 'cancelled' && sold.includes(r.status)) note = ` Stock was put back. Refund ${m.charge ? `RM ${Number(m.charge.amount).toFixed(2)} from the Malaysian Xendit` : 'the money from Xendit'} (Transactions → Refund).`
   if (status === 'cancelled' && sold.includes(r.status)) {
     const told = await sendRestockEmails().catch(() => 0)
     if (told) note += ` ${told} back-in-stock email${told === 1 ? '' : 's'} sent.`

@@ -2,9 +2,10 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { isEmail } from '@/lib/email'
 import { ipOf, limited } from '@/lib/shop'
 import { lwProducts } from '@/lib/legere-db'
-import { MY_EAST_STATES, MY_STATES, PRE_LAUNCH, needsState, quoteCart, type CartLine } from '@/lib/legere'
+import { MY_EAST_STATES, MY_STATES, PRE_LAUNCH, myrFromIdr, needsState, quoteCart, type CartLine } from '@/lib/legere'
 import { asLLang } from '@/lib/legere-text'
-import { createSession, xenditReady, type SessionItem } from '@/lib/xendit'
+import { lwRates } from '@/lib/legere-rates'
+import { createSession, payAccount, xenditReady, type SessionItem } from '@/lib/xendit'
 import { newLwRef } from '@/lib/legere-orders'
 import { clean, cookieOf, countryOf, e164, orderCookie, siteBase } from '@/lib/legere-http'
 import { checkLwCode } from '@/lib/legere-codes'
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic'
 
 // POST /api/legere/checkout — bag + contact + address → a pending 'lw_order' and a Xendit
 // payment page on the right side's account (Indonesia: Rupiah; Malaysia/Singapore: RM).
+// While Indonesia has no account of its own, its orders stay in Rupiah but the card is charged
+// the same amount in RM on the Malaysian account (which cannot charge Rupiah): meta.charge.
 export async function POST(req: Request) {
   if (PRE_LAUNCH) return Response.json({ ok: false, error: 'not_ready' }, { status: 403 })
   if (!supabaseConfigured) return Response.json({ ok: false }, { status: 503 })
@@ -40,14 +43,16 @@ export async function POST(req: Request) {
   if (code && !code.ok) return Response.json({ ok: false, error: 'code', why: code.why }, { status: 400 })
   const q = quoteCart(cart, await lwProducts(), country, MY_EAST_STATES.includes(address.state), false, { code: !!code?.ok })
   if (!q.lines.length || q.problems.length) return Response.json({ ok: false, error: 'cart', problems: q.problems }, { status: 409 })
-  if (!xenditReady(q.side)) return Response.json({ ok: false, error: 'not_ready' }, { status: 503 })
+  const account = payAccount(q.side)
+  if (!xenditReady(account)) return Response.json({ ok: false, error: 'not_ready' }, { status: 503 })
 
   const ref = newLwRef('LW')
   const phone = e164(phoneRaw, country)
+  const charge = account === q.side ? undefined : { side: account, currency: 'MYR' as const, amount: myrFromIdr(q.total, await lwRates()) }
   const meta = {
     ref, side: q.side, currency: q.currency, country, lang, business: 'store', customer: name, email, phone, address,
     lines: q.lines, subtotal: q.subtotal, shipping: q.shipping, free_tote: q.freeTote || undefined,
-    discount: q.discount || undefined, discount_kind: q.discountKind, code: q.discountKind === 'code' ? codeRaw : undefined,
+    discount: q.discount || undefined, discount_kind: q.discountKind, code: q.discountKind === 'code' ? codeRaw : undefined, charge,
   }
   const { data: order, error } = await supabase.from('records').insert({
     category: 'lw_order', title: name, status: 'pending', amount: q.total,
@@ -58,11 +63,11 @@ export async function POST(req: Request) {
   const base = siteBase(req)
   const items: SessionItem[] = q.lines.map(l => ({ reference_id: `${l.slug}-${l.colour}-${l.size}`.slice(0, 64), type: 'PHYSICAL_PRODUCT' as const, name: `${l.name}${l.size ? ' ' + l.size : ''}`.slice(0, 100), net_unit_amount: l.unit, quantity: l.qty, category: 'Activewear' }))
   if (q.shipping > 0) items.push({ reference_id: 'shipping', type: 'FEE' as const, name: 'Shipping', net_unit_amount: q.shipping, quantity: 1, category: 'Shipping' })
-  const s = await createSession(q.side, {
-    ref, amount: q.total, currency: q.currency, country: q.side === 'id' ? 'ID' : 'MY',
+  const s = await createSession(account, {
+    ref, amount: charge?.amount ?? q.total, currency: charge?.currency ?? q.currency, country: account === 'id' ? 'ID' : 'MY',
     description: `Légère Wear order ${ref}`, locale: lang === 'id' ? 'id' : 'en',
-    // With a discount the item prices no longer add up to the total, so the payment page shows the total only.
-    customer: { name, email, phone }, items: q.discount ? undefined : items,
+    // With a discount, or Rupiah prices charged in RM, the item prices don't add up to the total: show the total only.
+    customer: { name, email, phone }, items: q.discount || charge ? undefined : items, channels: charge ? ['CARDS'] : undefined,
     successUrl: `${base}/thanks?ref=${ref}`, cancelUrl: `${base}/cart?cancelled=1`,
   })
   if (!s) {

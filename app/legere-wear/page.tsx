@@ -5,7 +5,7 @@ import Stat from '@/app/_components/Stat'
 import { lwRates } from '@/lib/legere-rates'
 import { PRE_LAUNCH, COLOURS, COUNTRY_LIST, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
 import { lwBookings, lwOrders, lwProducts, lwWaitlist } from '@/lib/legere-admin'
-import { xenditReady, xenditTestMode } from '@/lib/xendit'
+import { payAccount, xenditReady, xenditTestMode } from '@/lib/xendit'
 import { lwAllReviews } from '@/lib/legere-reviews'
 import { CopyEmails, LwLaunchEmails, LwReviewActions, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
 import '../online-shop/online-shop.css'
@@ -33,7 +33,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
 
   const since = Date.now() - 30 * 86_400_000
   const sold = ['paid', 'packed', 'shipped', 'delivered']
-  const rm = (o: { amount: number; meta: Record<string, any> }) => (o.meta.currency === 'IDR' ? myrFromIdr(o.amount, rates) : o.amount)
+  const rm = (o: { amount: number; meta: Record<string, any> }) => (o.meta.charge ? Number(o.meta.charge.amount) : o.meta.currency === 'IDR' ? myrFromIdr(o.amount, rates) : o.amount)
   const sales30 = [...orders, ...bookings].filter(o => sold.includes(o.status) && Date.parse(o.meta.paid_at || o.created) >= since)
   const toShip = orders.filter(o => o.status === 'paid' || o.status === 'packed')
   const today = wibToday()
@@ -53,7 +53,9 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
 
       {(['id', 'my'] as const).some(s => !xenditReady(s) || xenditTestMode(s)) && (
         <div className="os-warn">
-          {(['id', 'my'] as const).map(s => !xenditReady(s)
+          {(['id', 'my'] as const).map(s => !xenditReady(s) && payAccount(s) !== s && xenditReady('my')
+            ? <p key={s}>💳 <strong>🇮🇩 Indonesia pays by card through your Malaysian Xendit</strong>, charged in RM, until Afrilla&apos;s Xendit is added. Studio bookings come in as requests you confirm on WhatsApp.</p>
+            : !xenditReady(s)
             ? <p key={s}>💳 <strong>{s === 'id' ? '🇮🇩 Indonesia' : '🇲🇾 Malaysia'} payments are not switched on yet</strong> — the Xendit keys still need to be added. {s === 'id' ? 'Studio bookings come in as requests you confirm on WhatsApp.' : 'Buyers can browse but not pay.'}</p>
             : xenditTestMode(s) ? <p key={s}>🧪 {s === 'id' ? '🇮🇩 Indonesia' : '🇲🇾 Malaysia'} Xendit is in <strong>test mode</strong>: no real money moves.</p> : null)}
         </div>
@@ -89,7 +91,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
                       <td className="nowrap small">{FLAG[m.country as Country] || ''} {m.ref}</td>
                       <td>{o.title}<br /><span className="muted small">{m.email}<br />{m.phone}</span></td>
                       <td className="small lwa-items">{(m.lines || []).map((l: any, i: number) => <div key={i}>{l.qty} × {l.name}{l.opt ? ` · ${l.opt.en}` : <>{l.colour ? ` · ${COLOURS[l.colour]?.name.en || l.colour}` : ''}{l.size ? ` · ${l.size}` : ''}</>}</div>)}{m.free_tote && <div>+ free tote</div>}</td>
-                      <td className="nowrap">{money(o.amount, m.currency)}<br /><span className="muted small">ship {m.shipping ? money(m.shipping, m.currency) : 'free'}</span></td>
+                      <td className="nowrap">{money(o.amount, m.currency)}<br /><span className="muted small">ship {m.shipping ? money(m.shipping, m.currency) : 'free'}{m.charge && <><br />card paid {fmtMYR(m.charge.amount)}</>}</span></td>
                       <td className="small">{[a.line1, a.line2, a.postcode, a.city, a.state].filter(Boolean).join(', ')}</td>
                       <td><span className={`pill ${pillFor(o.status)}`}>{ORDER_LABEL[o.status] || o.status}</span>{m.tracking && <div className="small muted">{m.courier ? m.courier + ' · ' : ''}{m.tracking}</div>}</td>
                       <td><LwOrderActions id={o.id} status={o.status} canEdit={canEdit} /></td>

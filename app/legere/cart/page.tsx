@@ -2,7 +2,7 @@ import { legereCtx } from '../ctx'
 import { CartCheckout } from '../LegereClient'
 import { redirect } from 'next/navigation'
 import { MY_STATES, PRE_LAUNCH, SELLER } from '@/lib/legere'
-import { xenditReady, xenditTestMode } from '@/lib/xendit'
+import { payAccount, xenditReady, xenditTestMode } from '@/lib/xendit'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Bag' }
@@ -10,7 +10,7 @@ export const metadata = { title: 'Bag' }
 export default async function LegereCart() {
   const { lang, t, country, pre } = await legereCtx()
   if (PRE_LAUNCH) redirect(`${pre}/shop`)
-  const side = SELLER[country]
+  const side = payAccount(SELLER[country])
   return (
     <section className="lw-page">
       <div className="lw-wrap">

@@ -486,6 +486,7 @@ export function CartCheckout({ lang, country, myStates, testMode, ready, account
             {q.freeTote && <div><span>{t.ck_tote}</span><span>{t.free}</span></div>}
             <div className="lw-total"><span>{t.total}</span><span>{fmt(q.total)}</span></div>
             {isAbroad(country) && <p className="lw-small lw-muted">{t.sg_note}</p>}
+            {q.charge > 0 && <p className="lw-small"><b>{t.ck_charge} RM {q.charge.toFixed(2)}.</b> {t.ck_charge_note}</p>}
             <div className="lw-code">
               <label className="lw-opt-l" htmlFor="lw-code">{t.code_l}</label>
               {code && q?.codeState === 'ok' ? (
@@ -528,7 +529,7 @@ export function CartCheckout({ lang, country, myStates, testMode, ready, account
         ) : country === 'INTL' ? (
           <input className="lw-in" placeholder={t.f_country} autoComplete="country-name" value={f.state} onChange={e => setF({ ...f, state: e.target.value })} maxLength={80} />
         ) : null}
-        <p className="lw-small lw-muted">{country === 'ID' ? t.ck_methods_id : t.ck_methods_my}{testMode && <> · <b>{t.ck_test}</b></>}</p>
+        <p className="lw-small lw-muted">{q?.charge ? t.ck_methods_card : country === 'ID' ? t.ck_methods_id : t.ck_methods_my}{testMode && <> · <b>{t.ck_test}</b></>}</p>
         {q?.soon ? <p className="lw-small lw-muted">{t.ck_soon}</p> : !ready && <p className="lw-small lw-muted">{t.ck_not_ready}</p>}
         {err && <p className="lw-err" role="alert">{err}</p>}
         <button className="lw-btn" disabled={busy || !q?.lines?.length || !ready || !!q?.soon}>{q?.soon ? t.ck_soon_btn : busy ? t.ck_paying : `${t.ck_pay}${q?.total ? ' · ' + fmt(q.total) : ''}`}</button>

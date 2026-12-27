@@ -28,10 +28,11 @@ export async function settleLw(ref: string): Promise<string | null> {
   const r = await payableByRef(ref)
   if (!r) return null
   if (r.status !== 'pending' || !r.meta.session_id) return r.status
-  const s = await sessionStatus(r.meta.side as Side, r.meta.session_id)
+  const s = await sessionStatus((r.meta.charge?.side ?? r.meta.side) as Side, r.meta.session_id)
   if (s.status === 'COMPLETED') {
-    if (s.amount !== undefined && Math.abs(s.amount - Number(r.amount)) > 0.01) {
-      console.error('[LEGERE] amount mismatch on', ref, s.amount, r.amount)
+    const due = Number(r.meta.charge?.amount ?? r.amount)
+    if (s.amount !== undefined && Math.abs(s.amount - due) > 0.01) {
+      console.error('[LEGERE] amount mismatch on', ref, s.amount, due)
       return r.status
     }
     await fulfilLw(r)
@@ -70,7 +71,7 @@ export async function fulfilLw(r: Row) {
   if (isOrder && m.code && m.discount_kind === 'code') await markLwCodeUsed(String(m.code), String(m.ref)).catch(e => console.error('[LEGERE] code:', e))
 
   // Money: Cash In in RM (Rupiah converted at today's rate; the real amount stays on the row).
-  const rm = cur === 'IDR' ? myrFromIdr(Number(r.amount), await lwRates()) : Number(r.amount)
+  const rm = m.charge ? Number(m.charge.amount) : cur === 'IDR' ? myrFromIdr(Number(r.amount), await lwRates()) : Number(r.amount)
   const what = isOrder ? `order ${m.ref}` : `studio ${offerOf(m.offer)?.key || ''} ${m.ref}`
   const { error } = await supabase.from('records').insert({
     category: 'cash_in', title: `Légère Wear: ${what}`.slice(0, 300), amount: rm, status: 'paid', due_date: day,
@@ -98,7 +99,7 @@ export async function fulfilLw(r: Row) {
 
   const owner = process.env.OWNER_CHAT_ID?.trim()
   if (owner) {
-    const head = isOrder ? `🛍️ Légère Wear order PAID: ${money(Number(r.amount), cur)}` : `🧘‍♀️ Légère studio PAID: ${money(Number(r.amount), cur)}`
+    const head = isOrder ? `🛍️ Légère Wear order PAID: ${money(Number(r.amount), cur)}${m.charge ? ` (${fmtMYR(m.charge.amount)} to your Malaysian Xendit)` : ''}` : `🧘‍♀️ Légère studio PAID: ${money(Number(r.amount), cur)}`
     const detail = isOrder
       ? (m.lines || []).map((l: any) => `• ${escHtml(l.name)} ${l.opt ? escHtml(l.opt.en) : `${l.colour ? COLOURS[l.colour]?.name.en : ''} ${l.size || ''}`} ×${l.qty}`).join('\n') + `\nShip from ${m.side === 'id' ? 'Indonesia' : 'Malaysia'} to ${m.country}${m.free_tote ? ' (+ free tote)' : ''}`
       : `${offerOf(m.offer)?.key}${m.date ? ` · ${m.date} ${m.slot} WIB` : ''}`
@@ -121,6 +122,7 @@ async function receipt(r: Row, m: Record<string, any>) {
   if (isOrder) rows.push([t.ship_rates_t, money(Number(m.shipping || 0), cur)])
   if (m.free_tote) rows.push([t.ck_tote, money(0, cur)])
   const total = money(Number(r.amount), cur)
+  const charged = m.charge ? `${t.ck_charge} ${fmtMYR(m.charge.amount)}.` : ''
   const subject = `${t.rc_subject} ${m.ref}`
   const html = `<div style="font-family:Georgia,serif;max-width:520px;margin:auto;color:#1A1A1A;background:#F5F1EB;padding:28px">
 <div style="text-align:center;color:#C8A87C;letter-spacing:4px;font-size:20px">LÉGÈRE WEAR</div>
@@ -129,9 +131,10 @@ async function receipt(r: Row, m: Record<string, any>) {
 <p style="font-family:Arial,sans-serif;font-size:14px;color:#5E5650">${escHtml(isOrder ? t.rc_order : t.rc_booking)}</p>
 <table style="width:100%;font-family:Arial,sans-serif;font-size:14px;border-collapse:collapse">${rows.map(([a, b]) => `<tr><td style="padding:6px 0;border-bottom:1px solid #E3D9CC">${escHtml(a)}</td><td style="padding:6px 0;border-bottom:1px solid #E3D9CC;text-align:right">${escHtml(b)}</td></tr>`).join('')}
 <tr><td style="padding:10px 0;font-weight:bold">Total</td><td style="padding:10px 0;text-align:right;font-weight:bold">${escHtml(total)}</td></tr></table>
-<p style="font-family:Arial,sans-serif;font-size:12px;color:#5E5650">${escHtml(t.rc_ref)} ${escHtml(m.ref)}</p>
+${charged ? `<p style="font-family:Arial,sans-serif;font-size:12px;color:#5E5650">${escHtml(charged)}</p>
+` : ''}<p style="font-family:Arial,sans-serif;font-size:12px;color:#5E5650">${escHtml(t.rc_ref)} ${escHtml(m.ref)}</p>
 <p style="font-style:italic;color:#5F7A68;text-align:center;margin-top:26px">Some weights aren't on the bar.</p></div>`
-  const text = `${t.rc_hello} ${m.customer || r.title},\n${isOrder ? t.rc_order : t.rc_booking}\n\n${rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\nTotal: ${total}\n${t.rc_ref} ${m.ref}`
+  const text = `${t.rc_hello} ${m.customer || r.title},\n${isOrder ? t.rc_order : t.rc_booking}\n\n${rows.map(([a, b]) => `${a}: ${b}`).join('\n')}\nTotal: ${total}\n${charged ? charged + '\n' : ''}${t.rc_ref} ${m.ref}`
   await sendEmail(String(m.email), subject, html, text, { fromName: 'Légère Wear', replyTo: 'hello@legerewear.com' })
 }
 
