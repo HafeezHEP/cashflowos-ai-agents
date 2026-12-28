@@ -139,6 +139,10 @@ textarea.s-in { resize: vertical; }
 .s-price-big .s-price { font-size: 30px; }
 .s-buy { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-top: 6px; }
 .s-buy-h { font-weight: 700; }
+.s-tng { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--gold2); border-radius: 14px; background: rgba(227, 196, 107, .08); font-size: 13px; line-height: 1.45; }
+.s-tng-i { font-size: 26px; line-height: 1; }
+.s-tng b { font-size: 16px; color: var(--gold); }
+.s-tng p { margin: 4px 0 0; }
 .s-trust { margin: 0; text-align: center; color: var(--muted); font-size: 13px; }
 .s-ticks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
 .s-prod-more { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 48px; margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }

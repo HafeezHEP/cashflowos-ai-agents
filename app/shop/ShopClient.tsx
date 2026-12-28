@@ -87,6 +87,17 @@ export function BuyForm({ productId, lang, free, ready, needPhone = false, price
       </label>
       {err && <p className="s-err" role="alert">{err}</p>}
       <button className="s-btn s-btn-gold s-btn-block" disabled={busy}>{busy ? t.paying : free ? t.get_free : t.buy_now}</button>
+      {/* needPhone = ToyyibPay takes the payment; this wording is about CHIP's QR page. */}
+      {!free && !needPhone && (
+        <div className="s-tng">
+          <span className="s-tng-i" aria-hidden="true">📲</span>
+          <div>
+            <b>{t.tng_title}</b>
+            <p>{t.tng_steps}</p>
+            <p className="s-muted">{t.tng_note}</p>
+          </div>
+        </div>
+      )}
       {!free && <p className="s-trust">🔒 {t.secure}</p>}
     </form>
   )
