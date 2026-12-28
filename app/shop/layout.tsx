@@ -4,6 +4,7 @@ import { shopCtx } from './ctx'
 import { LangSwitch, VisitBeacon } from './ShopClient'
 import { GlowTracker } from './Hero3D'
 import { MetaPixel } from './Pixel'
+import { COMPANY } from '@/lib/legere'
 import './shop.css'
 
 export const metadata: Metadata = {
@@ -55,7 +56,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           <div className="s-foot-links">
             <Link href={`${pre}/products`}>{t.nav_products}</Link>
             <Link href={`${pre}/policies`}>{t.policies}</Link>
-            <span className="s-muted">© {new Date().getFullYear()} High End Point</span>
+            <span className="s-muted">© {new Date().getFullYear()} {COMPANY.name} · SSM {COMPANY.ssm}</span>
           </div>
         </div>
       </footer>

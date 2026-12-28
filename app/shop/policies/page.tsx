@@ -1,9 +1,10 @@
 import { shopCtx } from '../ctx'
+import { COMPANY } from '@/lib/legere'
 
 export const metadata = { title: 'Privacy & refund policy' }
 
 const EN = [
-  ['Who we are', 'HEP Digital is the online shop of High End Point (HEP), Malaysia. We sell digital products: printable kits, templates, planners and guides.'],
+  ['Who we are', `HEP Digital is the online shop of ${COMPANY.name}, SSM ${COMPANY.ssm}, Malaysia. We sell digital products: printable kits, templates, planners and guides.`],
   ['What we collect', 'When you buy or send us a message we keep your name, email and phone number, what you bought and when. We use them only to deliver your purchase, send your receipt and download link, and answer you. We never sell or share them.'],
   ['Email updates', 'Only if you tick the box when you buy or download, we may also email you new worksheets, teaching tips and news about new products. You can stop these at any time by sending us a message through the form on our home page, and we will remove you from the list.'],
   ['Payments', 'Payments are handled by our payment gateways, CHIP (chip-in.asia) and ToyyibPay: FPX online banking, DuitNow QR and cards. Your bank and card details go straight to the gateway and your bank; we never see or store them.'],
@@ -14,7 +15,7 @@ const EN = [
   ['Your rights', 'You can ask us at any time what we hold about you, or ask us to delete it, by sending a message through the form on our home page.'],
 ]
 const MS = [
-  ['Siapa kami', 'HEP Digital ialah kedai dalam talian High End Point (HEP), Malaysia. Kami menjual produk digital: kit boleh cetak, templat, perancang dan panduan.'],
+  ['Siapa kami', `HEP Digital ialah kedai dalam talian ${COMPANY.name}, SSM ${COMPANY.ssm}, Malaysia. Kami menjual produk digital: kit boleh cetak, templat, perancang dan panduan.`],
   ['Maklumat yang kami simpan', 'Apabila anda membeli atau menghantar mesej, kami menyimpan nama, e-mel dan nombor telefon anda, apa yang dibeli dan bila. Ia hanya digunakan untuk menghantar pembelian, resit dan pautan muat turun, serta menjawab anda. Kami tidak sekali-kali menjual atau berkongsinya.'],
   ['E-mel berita', 'Hanya jika anda menanda kotak semasa membeli atau memuat turun, kami mungkin juga menghantar lembaran kerja baharu, tip mengajar dan berita produk baharu melalui e-mel. Anda boleh berhenti bila-bila masa dengan menghantar mesej melalui borang di halaman utama kami, dan kami akan keluarkan anda dari senarai.'],
   ['Pembayaran', 'Pembayaran dikendalikan oleh gerbang pembayaran kami, CHIP (chip-in.asia) dan ToyyibPay: FPX, DuitNow QR dan kad. Butiran bank dan kad anda terus ke gerbang pembayaran dan bank anda; kami tidak melihat atau menyimpannya.'],
