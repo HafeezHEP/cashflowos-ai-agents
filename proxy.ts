@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { LANG_COOKIE } from '@/lib/shop-text'
 
 // 🔒 The front-door check. If there's no session cookie, go to /login.
 // This is only the quick first check: every page and every change then looks the
@@ -29,6 +30,15 @@ export function proxy(req: NextRequest) {
     return NextResponse.next({ request: { headers } })
   }
   if (shopHost || isShopPath) {
+    // A link ending in ?lang=ms (used in BM posts) opens the shop in BM. The redirect drops it so the EN | BM switch still works.
+    const lang = req.nextUrl.searchParams.get('lang')
+    if (lang === 'ms' || lang === 'en') {
+      const url = req.nextUrl.clone()
+      url.searchParams.delete('lang')
+      const res = NextResponse.redirect(url)
+      res.cookies.set(LANG_COOKIE, lang, { path: '/', maxAge: 31536000, sameSite: 'lax' })
+      return res
+    }
     const headers = new Headers(req.headers)
     headers.set('x-hep-shop', '1')
     if (shopHost && !isShopPath) {
