@@ -97,8 +97,8 @@ export function followupEmail(o: { name: string; product: string; lang: Lang; pr
     ? 'Tak pasti pakej mana yang sesuai? Balas dengan tahun anak atau murid anda dan saya akan cadangkan satu.'
     : "Not sure which pack fits? Reply with your child's or pupils' year and I will suggest one."
   const why = ms
-    ? 'Anda menerima e-mel ini kerana anda menanda kotak untuk menerima lembaran kerja baharu dan tip mengajar. Balas STOP dan kami tidak akan menghantar e-mel lagi.'
-    : 'You get this email because you ticked “Email me new worksheets and teaching tips”. Reply STOP and we will not email you again.'
+    ? 'Anda menerima e-mel ini kerana anda menanda kotak untuk menerima e-mel daripada kami. Balas STOP dan kami tidak akan menghantar e-mel lagi.'
+    : 'You get this email because you ticked the box to get emails from us. Reply STOP and we will not email you again.'
   const stop = ms ? 'Berhenti melanggan' : 'Unsubscribe'
   const para = (s: string) => `<p style="margin:0 0 16px;color:#C9C5BB;font-size:15px;line-height:1.55">${s}</p>`
   const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#0E0F12;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">

@@ -29,7 +29,7 @@ function check(req: Request): number | Response {
 export async function GET(req: Request) {
   const id = check(req)
   if (id instanceof Response) return id
-  return page(msg('Stop emails about new worksheets and teaching tips?', 'Berhenti menerima e-mel lembaran kerja dan tip mengajar?') +
+  return page(msg('Stop emails about new products and tips?', 'Berhenti menerima e-mel tentang produk baharu dan tip?') +
     `<form method="post"><button style="border:0;cursor:pointer;background:#E3C46B;color:#17181C;font:800 16px inherit;font-family:inherit;padding:14px 28px;border-radius:999px">Unsubscribe · Berhenti</button></form>`)
 }
 
