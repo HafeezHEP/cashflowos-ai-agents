@@ -10,15 +10,17 @@ import { PixelEvent } from '../../Pixel'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const p = await productBySlug((await params).slug)
+  const [{ lang }, p] = await Promise.all([shopCtx(), params.then(x => productBySlug(x.slug))])
   if (!p) return { title: 'Not found' }
+  const title = titleOf(p, lang)
+  const description = shortOf(p, lang)
   // What WhatsApp, Facebook and LinkedIn show when someone shares the link.
-  const images = p.coverUrl ? [{ url: p.coverUrl, width: 1200, height: 900, alt: p.title }] : undefined
+  const images = p.coverUrl ? [{ url: p.coverUrl, width: 1200, height: 900, alt: title }] : undefined
   return {
-    title: p.title,
-    description: p.short,
-    openGraph: { type: 'website', title: p.title, description: p.short, siteName: 'High End Point', images },
-    twitter: { card: 'summary_large_image', title: p.title, description: p.short, images: p.coverUrl ? [p.coverUrl] : undefined },
+    title,
+    description,
+    openGraph: { type: 'website', title, description, siteName: 'High End Point', images },
+    twitter: { card: 'summary_large_image', title, description, images: p.coverUrl ? [p.coverUrl] : undefined },
   }
 }
 

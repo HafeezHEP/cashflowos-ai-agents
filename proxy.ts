@@ -32,7 +32,9 @@ export function proxy(req: NextRequest) {
   if (shopHost || isShopPath) {
     // A link ending in ?lang=ms (used in BM posts) opens the shop in BM. The redirect drops it so the EN | BM switch still works.
     const lang = req.nextUrl.searchParams.get('lang')
-    if (lang === 'ms' || lang === 'en') {
+    // WhatsApp, Facebook etc. keep no cookies when they read a link for its preview, so they get the page straight away.
+    const previewBot = /whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|linkedinbot/i.test(req.headers.get('user-agent') || '')
+    if ((lang === 'ms' || lang === 'en') && !previewBot) {
       const url = req.nextUrl.clone()
       url.searchParams.delete('lang')
       const res = NextResponse.redirect(url)
@@ -41,6 +43,7 @@ export function proxy(req: NextRequest) {
     }
     const headers = new Headers(req.headers)
     headers.set('x-hep-shop', '1')
+    if (lang === 'ms' || lang === 'en') headers.set('cookie', `${LANG_COOKIE}=${lang}`)
     if (shopHost && !isShopPath) {
       const url = req.nextUrl.clone()
       url.pathname = '/shop' + (path === '/' ? '' : path)
