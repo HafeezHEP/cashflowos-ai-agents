@@ -6,7 +6,7 @@ export const AUDIENCES = ['teachers', 'kids', 'planners', 'bundles'] as const
 export type Audience = (typeof AUDIENCES)[number]
 
 const TEACH = /(classroom|bilik-darjah|market-day|pasar-kelas|maths|matematik|english-year|science|sains|teacher-mega|mega-guru)/
-const PLAN = /(budget|planner|savings|debt|perancang)/
+const PLAN = /(budget|planner|savings|debt|perancang|mohon-kerja|tuntut-bayaran)/
 
 /** The main group a product belongs to (bundles also count in their own group). */
 export function audienceOf(p: Pick<Product, 'slug'>): Exclude<Audience, 'bundles'> {
