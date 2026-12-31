@@ -103,6 +103,24 @@ export function BuyForm({ productId, lang, free, ready, needPhone = false, price
   )
 }
 
+/** Phone only: price + buy button stuck to the bottom of the screen, hidden while the form itself is on screen. */
+export function BuyBar({ price, label }: { price: string; label: string }) {
+  const [hide, setHide] = useState(false)
+  useEffect(() => {
+    const form = document.getElementById('beli')
+    if (!form) return
+    const io = new IntersectionObserver(([e]) => setHide(e.isIntersecting))
+    io.observe(form)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <div className="s-buybar" hidden={hide}>
+      <b>{price}</b>
+      <a href="#beli" className="s-btn s-btn-gold">{label}</a>
+    </div>
+  )
+}
+
 /** "Free sample pages" box under the buy form: name + email → a lead, an email with the link, and the PDF opens. */
 export function SampleForm({ productId, lang, name = '' }: { productId: number; lang: Lang; name?: string }) {
   const t = TEXT[lang]

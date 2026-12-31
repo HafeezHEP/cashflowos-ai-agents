@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import { liveProducts, type Product } from '@/lib/shop'
 import { shopCtx } from './ctx'
-import { AudienceIcon, kindText, priceText, ProductCard, titleOf } from './parts'
-import { AUDIENCES, audienceOf, audienceText, inAudience } from './audience'
+import { Cover, ProductCard } from './parts'
+import { AUDIENCES, audienceOf, audienceText, type Audience } from './audience'
 import { EnquiryForm } from './ShopClient'
-import { Hero3D } from './Hero3D'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,42 +12,57 @@ export default async function ShopHome() {
   const freebie = products.find(p => p.price <= 0)
   const paid = products.filter(p => p !== freebie)
 
-  // One spotlight per group: its featured product first, otherwise its first product.
-  const spot = (['teachers', 'kids', 'planners'] as const)
-    .map(a => paid.find(p => audienceOf(p) === a && p.featured) ?? paid.find(p => audienceOf(p) === a))
-    .filter((p): p is Product => !!p)
-  const more = paid.filter(p => !spot.includes(p)).slice(0, 6)
-
-  // Stats bar: real numbers, counted live from the shop.
-  const stats: [string, string, string][] = [
-    ['products', String(products.length), t.st_products],
-    ['classroom', String(products.filter(p => audienceOf(p) === 'teachers').length), t.st_classroom],
-    ['lang', t.st_lang_v, t.st_lang],
-    ['instant', t.st_instant_v, t.st_instant],
+  const group = (a: Audience) => paid.filter(p => audienceOf(p) === a)
+  const newest = (a: Audience, n: number) => group(a).sort((x, y) => y.id - x.id).slice(0, n)
+  const money = newest('planners', 8)
+  const rows: [string, Audience, Product[]][] = [
+    [t.home_money, 'planners', money],
+    [t.home_business, 'business', newest('business', 4)],
+    [t.home_kids, 'kids', [...group('kids').slice(0, 2), ...group('teachers').slice(0, 2)]],
   ]
 
   return (
     <>
-      <section className="s-hero s-hero2">
-        <Hero3D />
-        <div className="s-wrap s-hero2-in">
-          <p className="s-pill">{t.hero2_kicker}</p>
-          <h1>
-            <span>{t.hero2_title_a}</span>
-            <span className="s-goldtext">{t.hero2_title_b}</span>
-          </h1>
-          <p className="s-lead">{t.hero2_sub}</p>
-          <div className="s-hero-btns">
-            <Link href={`${pre}/products`} className="s-btn s-btn-gold">{t.hero_cta} →</Link>
-            <a href="#how" className="s-btn s-btn-line">{t.hero_cta2}</a>
+      <section className="s-hero">
+        <div className="s-wrap s-hero-kits">
+          <div>
+            <h1>
+              <span>{t.hero2_title_a}</span> <span className="s-goldtext">{t.hero2_title_b}</span>
+            </h1>
+            <p className="s-lead">{t.hero2_sub}</p>
+            <div className="s-hero-btns">
+              <Link href={`${pre}/products`} className="s-btn s-btn-gold">{t.hero_cta}</Link>
+              <a href="#how" className="s-btn s-btn-line">{t.hero_cta2}</a>
+            </div>
           </div>
-          <form className="s-search" action={`${pre}/products`} method="get" role="search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            <input name="q" type="search" placeholder={t.search_ph} aria-label={t.search_ph} autoComplete="off" />
-            <button type="submit" className="s-btn s-btn-gold">{t.search_go}</button>
-          </form>
+          <div className="s-stack">
+            {money.slice(0, 3).map(p => (
+              <Link key={p.id} href={`${pre}/p/${p.slug}`}><Cover p={p} lang={lang} t={t} big /></Link>
+            ))}
+          </div>
         </div>
       </section>
+
+      <div className="s-wrap s-finder">
+        <nav className="s-filter" aria-label={t.nav_products}>
+          {AUDIENCES.map(a => <Link key={a} href={`${pre}/products?a=${a}`}>{audienceText(a, t)[0]}</Link>)}
+        </nav>
+        <form className="s-search" action={`${pre}/products`} method="get" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input name="q" type="search" placeholder={t.search_ph} aria-label={t.search_ph} autoComplete="off" />
+          <button type="submit" className="s-btn s-btn-gold">{t.search_go}</button>
+        </form>
+      </div>
+
+      {rows.map(([title, a, list]) => list.length > 0 && (
+        <section key={a} className="s-wrap s-sec s-row">
+          <div className="s-sec-h">
+            <h2>{title}</h2>
+            <Link href={`${pre}/products?a=${a}`} className="s-link">{t.view_all}</Link>
+          </div>
+          <div className="s-grid">{list.map(p => <ProductCard key={p.id} p={p} lang={lang} t={t} pre={pre} />)}</div>
+        </section>
+      ))}
 
       {freebie && (
         <section className="s-wrap s-sec-free">
@@ -64,81 +78,6 @@ export default async function ShopHome() {
               <span className="s-btn s-btn-gold">{t.free_cta} →</span>
             </div>
           </Link>
-        </section>
-      )}
-
-      {spot.length > 0 && (
-        <section className="s-wrap s-sec">
-          <div className="s-sec-h">
-            <div>
-              <p className="s-kicker">{t.spot_kicker}</p>
-              <h2>{t.spot_title}</h2>
-            </div>
-            <Link href={`${pre}/products`} className="s-btn s-btn-line s-btn-sm">{t.view_all} →</Link>
-          </div>
-          <div className="s-spot">
-            {spot.map(p => (
-              <Link key={p.id} href={`${pre}/p/${p.slug}`} className="s-spot-c s-glow">
-                {p.coverUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.coverUrl} alt="" aria-hidden="true" loading="lazy" />
-                )}
-                <div className="s-spot-b">
-                  <span className="s-chip">{kindText(p.kind, t)}</span>
-                  <h3>{titleOf(p, lang)}</h3>
-                  <span className="s-price-row">
-                    <span className="s-price">{priceText(p.price, t)}</span>
-                    {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="s-wrap s-sec">
-        <div className="s-sec-h">
-          <div>
-            <p className="s-kicker">HEP</p>
-            <h2>{t.aud_title}</h2>
-          </div>
-          <p className="s-muted s-sec-note">{t.aud_sub}</p>
-        </div>
-        <div className="s-aud">
-          {AUDIENCES.map(a => {
-            const [name, desc] = audienceText(a, t)
-            const n = products.filter(p => inAudience(p, a)).length
-            return (
-              <Link key={a} href={`${pre}/products?a=${a}`} className="s-aud-c s-glass s-glow">
-                <AudienceIcon a={a} />
-                <h3>{name}</h3>
-                <p className="s-muted">{desc}</p>
-                <span className="s-aud-f"><span>{n} {t.items}</span><span className="s-arrow" aria-hidden="true">→</span></span>
-              </Link>
-            )
-          })}
-        </div>
-      </section>
-
-      <section className="s-wrap">
-        <div className="s-stats s-glass">
-          {stats.map(([k, v, l]) => (
-            <div key={k} className="s-stat">
-              <StatIcon k={k} />
-              <div><b>{v}</b><span>{l}</span></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {more.length > 0 && (
-        <section className="s-wrap s-sec">
-          <div className="s-sec-h">
-            <h2>{t.more_title}</h2>
-            <Link href={`${pre}/products`} className="s-link">{t.view_all} →</Link>
-          </div>
-          <div className="s-grid">{more.map(p => <ProductCard key={p.id} p={p} lang={lang} t={t} pre={pre} />)}</div>
         </section>
       )}
 
@@ -198,19 +137,5 @@ export default async function ShopHome() {
         </div>
       </section>
     </>
-  )
-}
-
-function StatIcon({ k }: { k: string }) {
-  const d: Record<string, React.ReactNode> = {
-    products: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
-    classroom: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M7 21l2-4M17 21l-2-4M7 9h7M7 13h10" /></>,
-    lang: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
-    instant: <path d="M13 2L5 13h6l-1 9 8-11h-6z" />,
-  }
-  return (
-    <span className="s-stat-i" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d[k]}</svg>
-    </span>
   )
 }
