@@ -191,17 +191,23 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
           <div className="lwa-filter lwa-sum"><span>{total} visits in the last {visits.length} days with visitors</span></div>
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
-              <thead><tr><th>Came from</th><th>Visits</th><th>Joined the waitlist (all time)</th></tr></thead>
-              <tbody>{rows.map(r => <tr key={r.f}><td>{FROM_LABEL[r.f]}</td><td>{r.seen}</td><td>{r.joined}</td></tr>)}</tbody>
+              <thead><tr><th>Came from</th><th>Visits</th><th>Share</th><th>Joined the waitlist (all time)</th></tr></thead>
+              <tbody>{rows.map(r => <tr key={r.f}><td>{FROM_LABEL[r.f]}</td><td>{r.seen}</td><td>{total ? Math.round(r.seen / total * 100) : 0}%</td><td>{r.joined}</td></tr>)}</tbody>
             </table>
           </div>
           <div style={{ overflowX: 'auto', marginTop: 18 }}>
             <table className="tbl">
-              <thead><tr><th>Day</th><th>Visits</th></tr></thead>
-              <tbody>{visits.map(v => <tr key={v.id}><td className="nowrap">{v.due ? day(v.due) : ''}</td><td>{Number(v.meta.visitors) || 0}</td></tr>)}</tbody>
+              <thead><tr><th>Day</th><th>Visits</th><th>Came from</th></tr></thead>
+              <tbody>{visits.map(v => <tr key={v.id}><td className="nowrap">{v.due ? day(v.due) : ''}</td><td>{Number(v.meta.visitors) || 0}</td><td className="small">{FROM.filter(f => v.meta.from?.[f]).map(f => `${FROM_LABEL[f]} ${v.meta.from[f]}`).join(' · ')}</td></tr>)}</tbody>
             </table>
           </div>
-          <p className="muted small">One visit per browser per day, including your own. WhatsApp usually hides itself and shows as Direct, so share this link there: www.legerewear.com/?utm_source=whatsapp</p>
+          <div style={{ overflowX: 'auto', marginTop: 18 }}>
+            <table className="tbl">
+              <thead><tr><th>When you share on</th><th>Use this link</th></tr></thead>
+              <tbody>{(['whatsapp', 'tiktok', 'facebook', 'email'] as const).map(f => <tr key={f}><td>{FROM_LABEL[f]}</td><td style={{ userSelect: 'all' }}>https://www.legerewear.com/?utm_source={f}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <p className="muted small">One visit per browser per day, including your own. Instagram adds its own label, so its bio link needs no change. The other apps can hide themselves and show as Direct, so use the links above.</p>
         </> : <p className="empty">No visits counted yet. They show here from the day the counter goes live.</p>
       })()}
 

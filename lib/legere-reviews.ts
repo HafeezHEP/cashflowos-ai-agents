@@ -79,7 +79,7 @@ export async function reviewEmail(m: Record<string, any>, fallbackName: string):
   if (!isEmail(m.email) || !isRefLW(m.ref)) return false
   const t = TXT[asLLang(m.lang)]
   const name = String(m.customer || fallbackName).split(' ')[0]
-  const link = reviewLink(m.ref)
+  const link = `${reviewLink(m.ref)}&utm_source=email`
   const html = `<div style="font-family:Georgia,serif;max-width:520px;margin:auto;color:#1A1A1A;background:#F5F1EB;padding:28px">
 <div style="text-align:center;color:#C8A87C;letter-spacing:4px;font-size:20px">LÉGÈRE WEAR</div>
 <div style="text-align:center;color:#8FA998;letter-spacing:2px;font-size:11px;margin-bottom:22px">House of REVA</div>

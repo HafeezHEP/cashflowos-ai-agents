@@ -42,7 +42,7 @@ export async function sendRestockEmails(): Promise<number> {
       const name = p.name[lang] || p.name.en
       const opt = [w.colour ? COLOURS[w.colour]?.name[lang] : '', w.size].filter(Boolean).join(', ')
       const body = t.body.replace('{name}', name).replace('{opt}', opt ? ` (${opt})` : '')
-      const link = `${SITE}/shop/${p.slug}`
+      const link = `${SITE}/shop/${p.slug}?utm_source=email`
       const html = `<div style="font-family:Georgia,serif;max-width:520px;margin:auto;color:#1A1A1A;background:#F5F1EB;padding:28px">
 <div style="text-align:center;color:#C8A87C;letter-spacing:4px;font-size:20px">LÉGÈRE WEAR</div>
 <div style="text-align:center;color:#8FA998;letter-spacing:2px;font-size:11px;margin-bottom:22px">House of REVA</div>
