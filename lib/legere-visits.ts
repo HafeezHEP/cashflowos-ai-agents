@@ -6,9 +6,10 @@ export const FROM_LABEL: Record<From, string> = {
 }
 export const asFrom = (v: unknown): From | null => FROM.find(f => f === v) ?? null
 
+// The com.… names are Android apps (android-app://com.whatsapp/).
 const SITES: [From, RegExp][] = [
-  ['instagram', /(^|\.)instagram\.com$/], ['facebook', /(^|\.)(facebook\.com|fb\.me)$/], ['tiktok', /(^|\.)tiktok\.com$/],
-  ['whatsapp', /(^|\.)(whatsapp\.com|wa\.me)$/], ['google', /(^|\.)google\.[a-z.]+$/],
+  ['instagram', /(^|\.)instagram\.com$|^com\.instagram\./], ['facebook', /(^|\.)(facebook\.com|fb\.me)$|^com\.facebook\./], ['tiktok', /(^|\.)tiktok\.com$|^com\.(zhiliaoapp\.musically|ss\.android\.ugc)/],
+  ['whatsapp', /(^|\.)(whatsapp\.com|wa\.me)$|^com\.whatsapp(\.|$)/], ['email', /^mail\.google\.com$|^com\.google\.android\.gm$/], ['google', /(^|\.)google\.[a-z.]+$/],
 ]
 const APPS: [From, RegExp][] = [['instagram', /Instagram/], ['facebook', /FBAN|FBAV/], ['tiktok', /TikTok|musical_ly|Bytedance/i]]
 
