@@ -61,6 +61,12 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
               <span>HIGH END POINT</span>
             </div>
             <p className="s-muted">{t.footer_tag}</p>
+            <p className="s-foot-me">
+              <a href="mailto:hello@highendpoint.com">hello@highendpoint.com</a>
+              <a href="https://www.instagram.com/feezzleahha/" target="_blank" rel="noreferrer">Instagram</a>
+              <a href="https://www.tiktok.com/@hafeezhep" target="_blank" rel="noreferrer">TikTok</a>
+              <a href="https://www.facebook.com/people/High-End-Point-Sdn-Bhd/61574464120061/" target="_blank" rel="noreferrer">Facebook</a>
+            </p>
           </div>
           <div className="s-foot-links">
             <Link href={`${pre}/products`}>{t.nav_products}</Link>
