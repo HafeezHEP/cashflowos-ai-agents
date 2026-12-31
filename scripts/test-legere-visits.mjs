@@ -3,6 +3,9 @@ import assert from 'node:assert'
 import { asFrom, fromOf } from '../lib/legere-visits.ts'
 const own = 'www.legerewear.com'
 assert.equal(fromOf('WhatsApp', 'https://l.instagram.com/', '', own), 'whatsapp') // a tagged link wins
+assert.equal(fromOf('ig', '', '', own), 'instagram')
+assert.equal(fromOf('fb', '', '', own), 'facebook')
+assert.equal(fromOf('promo', 'https://l.instagram.com/', '', own), 'instagram') // unknown tag: look at the site
 assert.equal(fromOf('newsletter7', '', '', own), 'other')
 assert.equal(fromOf(null, 'https://l.instagram.com/x', '', own), 'instagram')
 assert.equal(fromOf(null, 'https://www.google.com.my/', '', own), 'google')

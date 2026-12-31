@@ -13,11 +13,16 @@ const SITES: [From, RegExp][] = [
 ]
 const APPS: [From, RegExp][] = [['instagram', /Instagram/], ['facebook', /FBAN|FBAV/], ['tiktok', /TikTok|musical_ly|Bytedance/i]]
 
-/** ?utm_source= wins, then the site that linked here, then the app whose built-in browser is open. */
+// Instagram and Facebook add their own short tags to links.
+const TAGS: Record<string, From> = { ig: 'instagram', fb: 'facebook' }
+
+/** A ?utm_source= we know wins, then the site that linked here, then the app whose built-in browser is open. */
 export function fromOf(utm: string | null, referrer: string, ua: string, ownHost: string): From {
-  if (utm) return asFrom(utm.trim().toLowerCase()) ?? 'other'
+  const tag = utm?.trim().toLowerCase() ?? ''
+  const known = TAGS[tag] ?? asFrom(tag)
+  if (known) return known
   let host = ''
   try { host = new URL(referrer).hostname.toLowerCase() } catch { /* no referrer */ }
   if (host && host !== ownHost) return SITES.find(([, re]) => re.test(host))?.[0] ?? 'other'
-  return APPS.find(([, re]) => re.test(ua))?.[0] ?? 'direct'
+  return APPS.find(([, re]) => re.test(ua))?.[0] ?? (tag ? 'other' : 'direct')
 }
