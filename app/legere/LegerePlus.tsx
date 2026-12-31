@@ -1,11 +1,16 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { LTEXT, type LLang } from '@/lib/legere-text'
+import { LTEXT, shareHref, type LLang } from '@/lib/legere-text'
 import { asFrom, fromOf } from '@/lib/legere-visits'
 
 /** Where this browser first came from, sent along with a waitlist sign-up. */
 export const cameFrom = () => { try { return localStorage.getItem('lw_from') } catch { return null } }
+
+/** After she joins the waitlist: pass it on by WhatsApp. */
+export function ShareFriend({ lang }: { lang: LLang }) {
+  return <a className="lw-btn lw-btn-ghost lw-share" href={shareHref(lang)} target="_blank" rel="noopener noreferrer">{LTEXT[lang].share_btn}</a>
+}
 
 /** Counts one visit per browser per day. */
 export function VisitBeacon() {
@@ -180,7 +185,7 @@ export function WishList({ items, lang, country, shopHref }: { items: WishItem[]
         ))}
       </div>
       {coming.length > 0 && (state === 'done'
-        ? <div className="lw-done lw-wish-form" role="status"><div className="lw-done-t">{t.wish_n_done}</div></div>
+        ? <div className="lw-done lw-wish-form" role="status"><div className="lw-done-t">{t.wish_n_done}</div><ShareFriend lang={lang} /></div>
         : (
           <form className="lw-notify lw-wish-form" onSubmit={submit} noValidate>
             <div className="lw-notify-t">{t.wish_n_t}</div>

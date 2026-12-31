@@ -5,7 +5,7 @@ import { sendMessage } from '@/lib/telegram'
 import { ipOf, limited } from '@/lib/shop'
 import { asCountry, COLOURS, SELLER } from '@/lib/legere'
 import type { RestockWish } from '@/lib/legere-restock'
-import { newLwCode } from '@/lib/legere-codes'
+import { newLwCode, sendLwWelcome } from '@/lib/legere-codes'
 import { asFrom } from '@/lib/legere-visits'
 import { asLLang, COUNTRIES } from '@/lib/legere-text'
 
@@ -63,20 +63,21 @@ export async function POST(req: Request) {
     const r = restock
     const newRestock = r && !list.some(x => x.id === r.id && x.colour === r.colour && x.size === r.size && x.side === r.side)
     if (fresh.length || newRestock || !m.code) {
-      await supabase.from('records').update({ meta: { ...m, code: m.code || newLwCode(), interests: [...(m.interests || []), ...fresh].slice(-30), restock: newRestock && r ? [...list, r].slice(-20) : m.restock } }).eq('id', already[0].id)
+      await supabase.from('records').update({ meta: { ...m, code: m.code || await newLwCode(), interests: [...(m.interests || []), ...fresh].slice(-30), restock: newRestock && r ? [...list, r].slice(-20) : m.restock } }).eq('id', already[0].id)
     }
     return Response.json({ ok: true })
   }
 
   const { error } = await supabase.from('records').insert({
     category: 'lead', title: name || email, status: 'new', amount: 0, notes: interest ? `Wants: ${interest}` : null,
-    meta: { source: WAITLIST_SOURCE, list: 'legere_waitlist', email, phone: phone || undefined, country, lang, from: asFrom(b.from) ?? undefined, business: 'store', marketing_ok: true, early_bird: true, code: newLwCode(), interests: wanted.length ? wanted : undefined, restock: restock ? [restock] : undefined },
+    meta: { source: WAITLIST_SOURCE, list: 'legere_waitlist', email, phone: phone || undefined, country, lang, from: asFrom(b.from) ?? undefined, business: 'store', marketing_ok: true, early_bird: true, code: await newLwCode(), interests: wanted.length ? wanted : undefined, restock: restock ? [restock] : undefined },
   })
   if (error) return Response.json({ ok: false }, { status: 500 })
+  const welcomed = await sendLwWelcome(email, lang) // still on the list even if this email fails
   const owner = process.env.OWNER_CHAT_ID?.trim()
   if (owner) {
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    await sendMessage(owner, `👟 New Légère Wear waitlist sign-up: ${esc(name || email)} (${country})${interest ? `\nWants: ${esc(interest)}` : ''}`).catch(() => undefined)
+    await sendMessage(owner, `👟 New Légère Wear waitlist sign-up: ${esc(name || email)} (${country})${interest ? `\nWants: ${esc(interest)}` : ''}${welcomed ? '' : '\n⚠️ The welcome email did not send.'}`).catch(() => undefined)
   }
   revalidatePath('/leads')
   return Response.json({ ok: true })

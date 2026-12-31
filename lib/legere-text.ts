@@ -27,7 +27,9 @@ const en = {
   f_join: 'Get early access',
   f_busy: 'Joining…',
   f_done_t: "You're on the list.",
-  f_done_d: `We'll email you before launch with your ${EARLY_BIRD_PCT}% early-bird code.`,
+  share_btn: 'Send to a friend',
+  share_msg: `I just joined the Légère Wear waitlist: light activewear for women, with ${EARLY_BIRD_PCT}% off the first order. I thought of you 🤍`,
+  f_done_d: `We'll email your ${EARLY_BIRD_PCT}% early-bird code when we open.`,
   err_email: 'Please enter a valid email address.',
   err_consent: 'Please tick the box so we can email you.',
   err_generic: 'Something went wrong. Please try again in a moment.',
@@ -83,7 +85,9 @@ const ms: LText = {
   f_join: 'Dapatkan akses awal',
   f_busy: 'Sedang mendaftar…',
   f_done_t: 'Anda sudah dalam senarai.',
-  f_done_d: `Kami akan e-mel anda sebelum pelancaran bersama kod diskaun awal ${EARLY_BIRD_PCT}%.`,
+  share_btn: 'Hantar kepada kawan',
+  share_msg: `Saya baru sertai senarai menunggu Légère Wear: pakaian sukan wanita yang ringan, dengan diskaun ${EARLY_BIRD_PCT}% untuk pesanan pertama. Teringat awak 🤍`,
+  f_done_d: `Kami akan e-mel kod diskaun awal ${EARLY_BIRD_PCT}% anda apabila kami buka.`,
   err_email: 'Sila masukkan alamat e-mel yang sah.',
   err_consent: 'Sila tandakan kotak supaya kami boleh e-mel anda.',
   err_generic: 'Ada masalah. Sila cuba semula sebentar lagi.',
@@ -138,7 +142,9 @@ const id: LText = {
   f_join: 'Dapatkan akses awal',
   f_busy: 'Mendaftarkan…',
   f_done_t: 'Kamu sudah masuk daftar.',
-  f_done_d: `Kami akan mengirim email sebelum peluncuran beserta kode diskon early-bird ${EARLY_BIRD_PCT}%.`,
+  share_btn: 'Kirim ke teman',
+  share_msg: `Aku baru gabung daftar tunggu Légère Wear: baju olahraga wanita yang ringan, dengan diskon ${EARLY_BIRD_PCT}% untuk pesanan pertama. Jadi ingat kamu 🤍`,
+  f_done_d: `Kami akan mengirim kode diskon early-bird ${EARLY_BIRD_PCT}% kamu lewat email saat kami buka.`,
   err_email: 'Masukkan alamat email yang valid.',
   err_consent: 'Centang kotaknya agar kami bisa mengirim email.',
   err_generic: 'Terjadi kesalahan. Coba lagi sebentar lagi.',
@@ -182,3 +188,7 @@ import { LMORE, type LMore } from './legere-text-more'
 import { LPLUS, type LPlus } from './legere-text-plus'
 export type LAll = LText & LMore & LPlus
 export const LTEXT: Record<LLang, LAll> = { en: { ...en, ...LMORE.en, ...LPLUS.en }, ms: { ...ms, ...LMORE.ms, ...LPLUS.ms }, id: { ...id, ...LMORE.id, ...LPLUS.id } }
+
+/** Opens WhatsApp with a short message and the site link ready; she picks who gets it. */
+export const shareHref = (lang: LLang) =>
+  `https://wa.me/?text=${encodeURIComponent(`${LTEXT[lang].share_msg}\nhttps://www.legerewear.com/${lang}?utm_source=whatsapp`)}`

@@ -73,6 +73,7 @@ select.lw-in { background-image: linear-gradient(45deg, transparent 50%, var(--i
 .lw-done { text-align: center; padding: 18px 4px; }
 .lw-done-t { font-family: var(--lw-serif), Georgia, serif; font-size: 30px; color: var(--mocha); }
 .lw-done p { color: var(--ink-2); margin: 8px 0 0; }
+.lw-share { margin-top: 18px; }
 
 .lw-name { padding: 88px 0; background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .lw-name-in { display: grid; grid-template-columns: 340px 1fr; gap: 64px; align-items: center; }

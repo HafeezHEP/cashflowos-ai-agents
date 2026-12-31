@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COUNTRIES, LLANG_COOKIE, LLANGS, LTEXT, type Country as WCountry, type LLang } from '@/lib/legere-text'
 import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, PRE_LAUNCH, FEW_LEFT, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
-import { cameFrom } from './LegerePlus'
+import { cameFrom, ShareFriend } from './LegerePlus'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax` }
@@ -94,6 +94,7 @@ export function WaitlistForm({ lang, country }: { lang: LLang; country?: Country
       <div className="lw-done" role="status">
         <div className="lw-done-t">{t.f_done_t}</div>
         <p>{t.f_done_d}</p>
+        <ShareFriend lang={lang} />
       </div>
     )
   }
@@ -205,7 +206,7 @@ export function MixPicker({ lang, country, productId, tops, bottom, comingSoon, 
           {added && <p className="lw-ok" role="status">✓ {t.added} · <a href={bagHref} className="lw-link">{t.view_bag}</a></p>}
         </div>
       ) : state === 'done' ? (
-        <div className="lw-done lw-done-left" role="status"><div className="lw-done-t">{t.notify_done}</div></div>
+        <div className="lw-done lw-done-left" role="status"><div className="lw-done-t">{t.notify_done}</div><ShareFriend lang={lang} /></div>
       ) : (
         <form className="lw-notify" onSubmit={submit} noValidate>
           <div className="lw-notify-t">{t.notify_t}</div>
