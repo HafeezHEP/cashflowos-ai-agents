@@ -1,11 +1,11 @@
 import 'server-only'
-import { cookies, headers } from 'next/headers'
-import { asLang, LANG_COOKIE, TEXT, type Lang, type Text } from '@/lib/shop-text'
+import { headers } from 'next/headers'
+import { asLang, TEXT, type Lang, type Text } from '@/lib/shop-text'
 
-/** Language (the visitor's pick, else their browser's) and link prefix for shop pages: '' on shop.*, '/shop' elsewhere. */
-export async function shopCtx(): Promise<{ lang: Lang; t: Text; pre: string }> {
-  const [c, h] = await Promise.all([cookies(), headers()])
-  const lang = asLang(c.get(LANG_COOKIE)?.value ?? (h.get('accept-language') || '').slice(0, 2).toLowerCase())
-  const pre = (h.get('host') || '').toLowerCase().startsWith('shop.') ? '' : '/shop'
-  return { lang, t: TEXT[lang], pre }
+/** Language (worked out in proxy.ts), link prefix ('' on shop.*, '/shop' elsewhere, plus '/ms' in BM) and the page's path without either. */
+export async function shopCtx(): Promise<{ lang: Lang; t: Text; pre: string; path: string }> {
+  const h = await headers()
+  const lang = asLang(h.get('x-lw-lang'))
+  const base = (h.get('host') || '').toLowerCase().startsWith('shop.') ? '' : '/shop'
+  return { lang, t: TEXT[lang], pre: lang === 'ms' ? `${base}/ms` : base, path: h.get('x-hep-path') || '' }
 }

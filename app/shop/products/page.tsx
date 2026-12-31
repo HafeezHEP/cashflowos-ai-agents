@@ -5,7 +5,7 @@ import { kindText, ProductCard } from '../parts'
 import { AUDIENCES, audienceText, inAudience, matchesQuery, type Audience } from '../audience'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Products' }
+export const generateMetadata = async () => ({ title: (await shopCtx()).t.all_products })
 
 export default async function ShopProducts({ searchParams }: { searchParams: Promise<{ k?: string; a?: string; q?: string }> }) {
   const [{ lang, t, pre }, products, sp] = await Promise.all([shopCtx(), liveProducts(), searchParams])

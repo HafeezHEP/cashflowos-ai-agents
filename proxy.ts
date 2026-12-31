@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { LANG_COOKIE } from '@/lib/shop-text'
+import { asLang, LANG_COOKIE } from '@/lib/shop-text'
 
 // 🔒 The front-door check. If there's no session cookie, go to /login.
 // This is only the quick first check: every page and every change then looks the
@@ -35,23 +35,29 @@ export function proxy(req: NextRequest) {
     return NextResponse.next({ request: { headers } })
   }
   if (shopHost || isShopPath) {
-    // A link ending in ?lang=ms (used in BM posts) opens the shop in BM. The redirect drops it so the EN | BM switch still works.
+    // /ms/… is the same page in BM, so Google can list it. Other addresses follow the visitor's pick, else their browser.
+    const [, ms, rest] = /^(?:\/shop(?=\/|$))?(?:\/(ms)(?=\/|$))?(.*)$/.exec(path)!
+    const page = rest === '/' ? '' : rest
+    // A link ending in ?lang=ms (used in BM posts) goes to the BM address; ?lang=en to the plain one.
     const lang = req.nextUrl.searchParams.get('lang')
     // WhatsApp, Facebook etc. keep no cookies when they read a link for its preview, so they get the page straight away.
     const previewBot = /whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|linkedinbot/i.test(req.headers.get('user-agent') || '')
     if ((lang === 'ms' || lang === 'en') && !previewBot) {
       const url = req.nextUrl.clone()
       url.searchParams.delete('lang')
+      url.pathname = `${isShopPath ? '/shop' : ''}${lang === 'ms' ? '/ms' : ''}${page}` || '/'
       const res = NextResponse.redirect(url)
       res.cookies.set(LANG_COOKIE, lang, { path: '/', maxAge: 31536000, sameSite: 'lax' })
       return res
     }
     const headers = new Headers(req.headers)
     headers.set('x-hep-shop', '1')
-    if (lang === 'ms' || lang === 'en') headers.set('cookie', `${LANG_COOKIE}=${lang}`)
-    if (shopHost && !isShopPath) {
+    const want = ms || lang || req.cookies.get(LANG_COOKIE)?.value || (req.headers.get('accept-language') || '').slice(0, 2).toLowerCase()
+    headers.set('x-lw-lang', asLang(want)) // the root layout's <html lang> and app/shop/ctx.ts read this
+    headers.set('x-hep-path', page)
+    if (ms || !isShopPath) {
       const url = req.nextUrl.clone()
-      url.pathname = '/shop' + (path === '/' ? '' : path)
+      url.pathname = '/shop' + page
       return NextResponse.rewrite(url, { request: { headers } })
     }
     return NextResponse.next({ request: { headers } })

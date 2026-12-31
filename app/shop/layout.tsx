@@ -7,19 +7,28 @@ import { MetaPixel } from './Pixel'
 import { COMPANY } from '@/lib/legere'
 import './shop.css'
 
-export const metadata: Metadata = {
-  title: { default: 'HEP Digital — High End Point', template: '%s · HEP Digital' },
-  description: 'Printable kits, planners and guides by High End Point, in English and BM. Pay with FPX or DuitNow QR and download instantly.',
-  manifest: null,
-  metadataBase: new URL('https://shop.highendpoint.com'),
-  openGraph: {
-    type: 'website',
-    title: 'HEP Digital — High End Point',
-    description: 'Printable tools for good money habits, from kids to grown-ups. Instant download.',
-    siteName: 'High End Point',
-    images: [{ url: '/brand/shop-share.jpg', width: 1200, height: 900, alt: 'High End Point digital products' }],
-  },
-  twitter: { card: 'summary_large_image', images: ['/brand/shop-share.jpg'] },
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t, path } = await shopCtx()
+  const title = `${t.hero2_title_a} ${t.hero2_title_b}`.replace(/\.$/, '') + ' · HEP Digital'
+  return {
+    title: { default: title, template: '%s · HEP Digital' },
+    description: t.hero2_sub,
+    manifest: null,
+    metadataBase: new URL('https://shop.highendpoint.com'),
+    // One address per language, so Google lists the BM page to people who search in BM.
+    alternates: {
+      canonical: (lang === 'ms' ? '/ms' : '') + path || '/',
+      languages: { en: path || '/', ms: `/ms${path}`, 'x-default': path || '/' },
+    },
+    openGraph: {
+      type: 'website',
+      title,
+      description: t.hero2_sub,
+      siteName: 'High End Point',
+      images: [{ url: '/brand/shop-share.jpg', width: 1200, height: 900, alt: 'High End Point digital products' }],
+    },
+    twitter: { card: 'summary_large_image', images: ['/brand/shop-share.jpg'] },
+  }
 }
 export const viewport: Viewport = { themeColor: '#0E0F12' }
 

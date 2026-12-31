@@ -46,6 +46,7 @@ export async function POST(req: Request) {
 
   const ref = newRef()
   const base = shopBase(req.url)
+  const thanks = `${base}${lang === 'ms' ? '/ms' : ''}/thanks?o=${ref}`
   const { data: order, error } = await supabase.from('records').insert({
     category: 'shop_order', title: p.title, status: 'pending', amount: p.price,
     due_date: new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10),
@@ -56,13 +57,13 @@ export async function POST(req: Request) {
   let url: string
   if (free) {
     await fulfilOrder(order.id, base)
-    url = `${base}/thanks?o=${ref}`
+    url = thanks
   } else {
     const meta = { ref, product_id: p.id, product_slug: p.slug, customer: name, email, phone, lang, business: 'digital', marketing_ok: marketingOk || undefined }
     if (gateway === 'chip') {
       const chip = await createPurchase({
         ref, product: p.title, amount: p.price, name, email,
-        returnUrl: `${base}/thanks?o=${ref}`, callbackUrl: `${apiBase(base)}/api/shop/chip-callback`,
+        returnUrl: thanks, callbackUrl: `${apiBase(base)}/api/shop/chip-callback`,
       })
       if (!chip) {
         await supabase.from('records').update({ status: 'failed' }).eq('id', order.id)

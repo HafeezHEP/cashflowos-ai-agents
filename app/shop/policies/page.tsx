@@ -1,7 +1,7 @@
 import { shopCtx } from '../ctx'
 import { COMPANY } from '@/lib/legere'
 
-export const metadata = { title: 'Privacy & refund policy' }
+export const generateMetadata = async () => ({ title: (await shopCtx()).t.policies })
 
 const EN = [
   ['Who we are', `HEP Digital is the online shop of ${COMPANY.name}, SSM ${COMPANY.ssm}, Malaysia. We sell digital products: printable kits, templates, planners and guides.`],

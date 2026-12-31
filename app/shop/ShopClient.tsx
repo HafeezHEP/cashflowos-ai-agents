@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation'
 import { LANG_COOKIE, TEXT, type Lang } from '@/lib/shop-text'
 import { fbqTrack } from './Pixel'
 
-/** EN | BM switch: remembers the choice for a year and redraws the page. */
+/** EN | BM switch: remembers the choice for a year and opens the same page at that language's address. */
 export function LangSwitch({ lang }: { lang: Lang }) {
-  const router = useRouter()
   const pick = (l: Lang) => {
     document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`
-    router.refresh()
+    const [, shop = '', page] = /^(\/shop(?=\/|$))?(?:\/ms(?=\/|$))?(.*)$/.exec(location.pathname)!
+    location.assign((`${shop}${l === 'ms' ? '/ms' : ''}${page}` || '/') + location.search)
   }
   return (
     <span className="s-lang" role="group" aria-label="Language">

@@ -37,8 +37,19 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const up = p.upsell ? await productBySlug(p.upsell) : null
   const save = up?.bundleSave ?? 0
   const related = all.filter(x => x.price > 0 && x.id !== p.id && x.id !== up?.id && audienceOf(x) === audienceOf(p)).sort((a, b) => b.id - a.id).slice(0, 4)
+  // Price and picture in Google's results. No reviews here until real ones exist.
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'Product', name: titleOf(p, lang), description: shortOf(p, lang), sku: String(p.id),
+    image: [p.coverUrl, ...p.gallery].filter(Boolean), brand: { '@type': 'Brand', name: 'High End Point' },
+    offers: {
+      '@type': 'Offer', price: p.price, priceCurrency: 'MYR', priceValidUntil: p.promoUntil ?? undefined,
+      availability: `https://schema.org/${ready ? 'InStock' : 'OutOfStock'}`,
+      url: `https://shop.highendpoint.com${lang === 'ms' ? '/ms' : ''}/p/${p.slug}`,
+    },
+  }
   return (
     <section className="s-wrap s-sec s-sec-top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <Link href={`${pre}/products`} className="s-link s-back">← {t.back}</Link>
       <div className="s-prod s-prod2">
         <div className="s-col">

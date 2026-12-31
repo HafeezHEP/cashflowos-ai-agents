@@ -1,1 +1,1 @@
-export const GET = () => new Response('User-agent: *\nDisallow: /api/\nDisallow: /thanks\n\nSitemap: https://shop.highendpoint.com/sitemap.xml\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } })
+export const GET = () => new Response('User-agent: *\nDisallow: /api/\nDisallow: /thanks\nDisallow: /ms/thanks\n\nSitemap: https://shop.highendpoint.com/sitemap.xml\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } })
