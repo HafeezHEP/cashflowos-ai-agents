@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { legereCtx } from '../ctx'
 import { pageMeta } from '../meta'
 import { COMPANY } from '@/lib/legere'
@@ -7,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export const generateMetadata = () => pageMeta(t => ({ title: t.about_t, description: t.about_p[0] }))
 
 export default async function LegereAbout() {
-  const { t, lang } = await legereCtx()
+  const { t, lang, pre } = await legereCtx()
   return (
     <section className="lw-page">
       <div className="lw-wrap lw-about">
@@ -42,7 +43,7 @@ export default async function LegereAbout() {
             <figure key={k} className={i === 0 ? 'lw-det-big' : undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={lookSrc(k, lang)} alt={t.det_items[i]?.t || ''} loading="lazy" />
-              <figcaption><b>{t.det_items[i]?.t}</b>{t.det_items[i]?.d}</figcaption>
+              <figcaption><b>{t.det_items[i]?.t}</b>{t.det_items[i]?.d}{i === 0 && <><br /><Link href={`${pre}/shop/full-gym-set`} className="lw-link">{t.det_set} →</Link></>}</figcaption>
             </figure>
           ))}
         </div>

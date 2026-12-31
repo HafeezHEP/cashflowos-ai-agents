@@ -4,8 +4,8 @@ import { EARLY_BIRD_PCT } from './legere-early'
 
 const en = {
   ann: [
-    { t: `Join the waitlist for ${EARLY_BIRD_PCT}% off your first order`, href: '#join' },
-    { t: 'New: the OOTD Gym lookbook, 55 ways to wear the collection', href: '/ootd' },
+    { t: 'Private early access to our first collection', href: '#join' },
+    { t: 'New: the OOTD Gym lookbook, 12 ways to wear the collection', href: '/ootd' },
     { t: 'Not sure about your size? Read our fit guide', href: '/help' },
   ],
   ann_l: 'News',
@@ -45,7 +45,7 @@ const en = {
   s_cover: 'Coverage',
   s_support: 'Support',
   s_any: 'Any',
-  s_apply: 'Show results',
+  s_apply: 'Show results', s_more: 'Filters',
   s_clear: 'Clear all',
   s_count: '{n} pieces',
   s_none: 'Nothing matches yet. Try fewer filters, or clear them all.',
@@ -118,8 +118,8 @@ export type LPlus = typeof en
 
 const ms: LPlus = {
   ann: [
-    { t: `Sertai senarai menunggu untuk diskaun ${EARLY_BIRD_PCT}% pesanan pertama`, href: '#join' },
-    { t: 'Baharu: lookbook OOTD Gym, 55 cara memakai koleksi ini', href: '/ootd' },
+    { t: 'Akses awal khas ke koleksi pertama kami', href: '#join' },
+    { t: 'Baharu: lookbook OOTD Gym, 12 cara memakai koleksi ini', href: '/ootd' },
     { t: 'Tidak pasti saiz anda? Baca panduan saiz kami', href: '/help' },
   ],
   ann_l: 'Berita',
@@ -159,7 +159,7 @@ const ms: LPlus = {
   s_cover: 'Litupan',
   s_support: 'Sokongan',
   s_any: 'Semua',
-  s_apply: 'Tunjuk hasil',
+  s_apply: 'Tunjuk hasil', s_more: 'Tapis',
   s_clear: 'Kosongkan',
   s_count: '{n} helai',
   s_none: 'Tiada yang sepadan lagi. Cuba kurangkan penapis, atau kosongkan semuanya.',
@@ -227,8 +227,8 @@ const ms: LPlus = {
 
 const id: LPlus = {
   ann: [
-    { t: `Gabung daftar tunggu untuk diskon ${EARLY_BIRD_PCT}% pesanan pertama`, href: '#join' },
-    { t: 'Baru: lookbook OOTD Gym, 55 cara memakai koleksi ini', href: '/ootd' },
+    { t: 'Akses awal khusus ke koleksi pertama kami', href: '#join' },
+    { t: 'Baru: lookbook OOTD Gym, 12 cara memakai koleksi ini', href: '/ootd' },
     { t: 'Ragu soal ukuran? Baca panduan ukuran kami', href: '/help' },
   ],
   ann_l: 'Info',
@@ -268,7 +268,7 @@ const id: LPlus = {
   s_cover: 'Tertutup',
   s_support: 'Topangan',
   s_any: 'Semua',
-  s_apply: 'Tampilkan',
+  s_apply: 'Tampilkan', s_more: 'Filter',
   s_clear: 'Hapus semua',
   s_count: '{n} produk',
   s_none: 'Belum ada yang cocok. Coba kurangi filter, atau hapus semuanya.',

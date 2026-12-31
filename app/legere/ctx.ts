@@ -9,13 +9,14 @@ export const isLegereHost = (host: string) => /(^|\.)legerewear\.|^legere\./.tes
 /**
  * Language, country and link prefix for Légère pages.
  * Country: the visitor's pick (cookie), else where they are (Vercel's IP country), else Malaysia.
- * Language: the visitor's pick, else the country's language (ID → Indonesian, MY/BN → Malay, others → English).
+ * Language: the one in the address (/en, /ms, /id; links then keep it), else the visitor's pick, else the country's language (ID → Indonesian, MY/BN → Malay, others → English).
  */
 export async function legereCtx(): Promise<{ lang: LLang; t: LAll; pre: string; country: Country }> {
   const [c, h] = await Promise.all([cookies(), headers()])
   const country = asCountry(c.get(COUNTRY_COOKIE)?.value) ?? countryFromIp(h.get('x-vercel-ip-country')) ?? 'MY'
-  const picked = c.get(LLANG_COOKIE)?.value
+  const fixed = h.get('x-lw-lang')
+  const picked = fixed || c.get(LLANG_COOKIE)?.value
   const lang = picked ? asLLang(picked) : COUNTRY_LANG[country]
-  const pre = isLegereHost(h.get('host') || '') ? '' : '/legere'
+  const pre = (isLegereHost(h.get('host') || '') ? '' : '/legere') + (fixed ? `/${lang}` : '')
   return { lang, t: LTEXT[lang], pre, country }
 }

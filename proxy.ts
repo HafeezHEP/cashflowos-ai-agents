@@ -22,9 +22,14 @@ export function proxy(req: NextRequest) {
   if (legereHost || isLegerePath) {
     const headers = new Headers(req.headers)
     headers.set('x-hep-shop', '1')
-    if (legereHost && !isLegerePath) {
+    // /en/…, /ms/… and /id/… are the same pages in a fixed language, one address each for Google.
+    const [, lang, rest] = /^(?:\/legere)?(?:\/(en|ms|id)(?=\/|$))?(.*)$/.exec(path)!
+    headers.delete('x-lw-lang')
+    if (lang) headers.set('x-lw-lang', lang)
+    headers.set('x-lw-path', rest === '/' ? '' : rest)
+    if (lang || !isLegerePath) {
       const url = req.nextUrl.clone()
-      url.pathname = '/legere' + (path === '/' ? '' : path)
+      url.pathname = '/legere' + (rest === '/' ? '' : rest)
       return NextResponse.rewrite(url, { request: { headers } })
     }
     return NextResponse.next({ request: { headers } })

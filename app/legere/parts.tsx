@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { COLOURS, FEW_LEFT, PRE_LAUNCH, priceFor, SELLER, type Country, type LwProduct, type Shape } from '@/lib/legere'
 import { Stars, WishHeart } from './LegerePlus'
 import { lwRates } from '@/lib/legere-rates'
-import { HOME_LOOKS, langImage, lookSrc } from '@/lib/legere-looks'
+import { langImage } from '@/lib/legere-looks'
 import { LTEXT, type LAll, type LLang } from '@/lib/legere-text'
 
 const GOLD = '#C8A87C'
@@ -116,12 +116,12 @@ export function ProductCard({ p, lang, country, pre, comingText, rating }: { p: 
 }
 
 /** The coming OOTD Gym collection: four looks, and links to the lookbook and the waitlist. Not for sale yet. */
-export function ComingCollection({ t, pre, lang }: { t: LAll; pre: string; lang: LLang }) {
+export function ComingCollection({ t, pre }: { t: LAll; pre: string }) {
   return (
     <div className="lw-coll">
       <Link href={`${pre}/ootd`} className="lw-coll-grid" aria-label={t.col_all}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {HOME_LOOKS.map(k => <img key={k} src={lookSrc(k, lang)} alt="" loading="lazy" />)}
+        {['flare', 'tunic', 'halfzip', 'cap'].map(k => <img key={k} src={`/legere/home/${k}.jpg`} alt="" loading="lazy" />)}
       </Link>
       <div>
         <div className="lw-kicker">{t.col_k}</div>

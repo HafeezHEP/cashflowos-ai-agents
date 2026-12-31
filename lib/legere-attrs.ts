@@ -16,6 +16,8 @@ const A: Record<string, Attrs> = {
   'ruang-wear-set': { fit: 'snug', support: 'medium', cover: ['full'], care: 'stretch' },
   'breathe-sports-bra': { fit: 'snug', support: 'medium', care: 'stretch' },
   'breathe-racerback-bra': { fit: 'snug', support: 'medium', care: 'stretch' },
+  'breathe-front-zip-bra': { fit: 'snug', support: 'medium', care: 'stretch' },
+  'full-gym-set': { fit: 'snug', support: 'medium', cover: ['full'], care: 'stretch' },
   'move-high-waist-leggings': { fit: 'snug', cover: ['full'], care: 'stretch' },
   'peach-yoga-mat': { care: 'mat' },
   'legere-bottle': { care: 'bottle' },

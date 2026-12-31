@@ -1,4 +1,4 @@
-import { langImage, LOOKS, lookSrc, TURN, turnSrc } from '@/lib/legere-looks'
+import { langImage, lookPhoto, LOOKS, TURN, turnSrc } from '@/lib/legere-looks'
 import { attrsOf, SUPPORTS } from '@/lib/legere-attrs'
 import { Stars, TurnView, WishHeart } from '../../LegerePlus'
 import { lwProductReviews } from '@/lib/legere-reviews'
@@ -35,15 +35,25 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
   const piece = (id: number, name?: string) => { const x = all.find(y => y.id === id); return x ? { id, name: name || x.name[lang], colours: x.colours, sizes: x.sizes, stock: x.stock[SELLER[country]] || {} } : null }
   const tops = p.mix ? p.mix.tops.map(t => piece(t.id, t.name[lang])).filter(x => !!x) : []
   const bottom = p.mix ? piece(p.mix.bottom) : null
+  const mixPics = p.mix ? [...p.mix.tops.map(x => x.id), p.mix.bottom].map(id => all.find(y => y.id === id)).filter(x => !!x?.image) : []
   return (
     <section className="lw-page">
       <div className="lw-wrap">
         <p className="lw-crumb"><Link href={`${pre}/shop`} className="lw-link">← {t.back_shop}</Link></p>
         <div className="lw-pd">
           {views ? <TurnView views={views} name={p.name[lang]} lang={lang} /> : (
-            <div className="lw-pd-img">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
+            <div>
+              <div className="lw-pd-img">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.image ? <img src={langImage(p.image, lang)} alt={p.name[lang]} /> : <Cover shape={p.shape} colour={p.colours[0] || 'sage'} label={p.name[lang]} />}
+              </div>
+              {mixPics.length > 0 && (
+                <div className="lw-mix-ph">
+                  <p>{t.mix_shown}</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <div>{mixPics.map(x => <Link key={x!.id} href={`${pre}/shop/${x!.slug}`}><img src={langImage(x!.image!, lang)} alt="" loading="lazy" />{x!.name[lang]}</Link>)}</div>
+                </div>
+              )}
             </div>
           )}
           <div className="lw-pd-b">
@@ -125,7 +135,7 @@ export default async function LegereProduct({ params }: { params: Promise<{ slug
               </div>
               <Link href={`${pre}/ootd`} className="lw-ctl-look">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={lookSrc(looks[0].img, lang)} alt="" loading="lazy" />
+                <img src={lookPhoto(looks[0].img)} alt="" loading="lazy" />
                 <span className="lw-link">{t.ctl_see} →</span>
               </Link>
             </div>

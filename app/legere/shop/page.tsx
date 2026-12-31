@@ -1,7 +1,6 @@
 import { lwReviewStats } from '@/lib/legere-reviews'
 import Link from 'next/link'
 import { legereCtx } from '../ctx'
-import { HOME_LOOKS, lookSrc } from '@/lib/legere-looks'
 import { pageMeta } from '../meta'
 import { ComingCollection, ProductCard } from '../parts'
 import { lwLiveProducts } from '@/lib/legere-db'
@@ -9,7 +8,7 @@ import { COLOURS, KINDS, type Kind } from '@/lib/legere'
 import { attrsOf, COVERS, SUPPORTS, type Cover, type Support } from '@/lib/legere-attrs'
 
 export const dynamic = 'force-dynamic'
-export const generateMetadata = () => pageMeta((t, lang) => ({ title: t.nav_shop, description: t.shop_d, image: lookSrc(HOME_LOOKS[1], lang) }))
+export const generateMetadata = () => pageMeta(t => ({ title: t.nav_shop, description: t.shop_d }))
 
 type SP = { k?: string; q?: string; sz?: string; c?: string; cv?: string; sp?: string }
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -73,6 +72,9 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
         <form className="lw-filt" action={`${pre}/shop`} method="get" role="search">
           {kind && <input type="hidden" name="k" value={kind} />}
           <input className="lw-filt-q" type="search" name="q" defaultValue={q} placeholder={t.s_ph} aria-label={t.s_ph} maxLength={60} />
+          <details className="lw-filt-more" open={!!(size || colour || cover || support)}>
+          <summary>{t.s_more}</summary>
+          <div>
           {sizes.length > 0 && (
             <label><span>{t.s_size}</span>
               <select name="sz" defaultValue={size}><option value="">{t.s_any}</option>{sizes.map(s => <option key={s} value={s}>{s}</option>)}</select>
@@ -91,6 +93,8 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
               <select name="sp" defaultValue={support}><option value="">{t.s_any}</option>{supports.map(s => <option key={s} value={s}>{t.sup[s]}</option>)}</select>
             </label>
           )}
+          </div>
+          </details>
           <button type="submit" className="lw-btn lw-filt-go">{t.s_apply}</button>
         </form>
         <p className="lw-filt-n lw-small lw-muted">
@@ -103,7 +107,7 @@ export default async function LegereShop({ searchParams }: { searchParams: Promi
           </div>
         ) : <p className="lw-center lw-muted">{t.s_none}</p>}
         {items.some(p => p.sample) && <p className="lw-center lw-small lw-muted">{t.sample_note}</p>}
-        <ComingCollection t={t} pre={pre} lang={lang} />
+        <ComingCollection t={t} pre={pre} />
         <div className="lw-band">
           <div>
             <div className="lw-band-t">{t.shop_cta_t}</div>

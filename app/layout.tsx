@@ -29,9 +29,10 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The public shop draws its own page (app/shop/layout.tsx): no dashboard menus.
-  if ((await headers()).get('x-hep-shop') === '1') {
+  const h = await headers()
+  if (h.get('x-hep-shop') === '1') {
     return (
-      <html lang="en">
+      <html lang={h.get('x-lw-lang') || 'en'}>
         <body>{children}</body>
       </html>
     )

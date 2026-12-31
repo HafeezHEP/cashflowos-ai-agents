@@ -42,8 +42,11 @@ export function BagLink({ href, label }: { href: string; label: string }) {
 }
 
 export function LangSwitch({ lang }: { lang: LLang }) {
-  const router = useRouter()
-  const pick = (l: LLang) => { setCookie(LLANG_COOKIE, l); router.refresh() }
+  // A full load, so the header and footer change language too.
+  const pick = (l: LLang) => {
+    setCookie(LLANG_COOKIE, l)
+    window.location.assign(window.location.pathname.replace(/^(\/legere)?(\/(en|ms|id)(?=\/|$))?\/?/, `$1/${l}/`).replace(/\/$/, '') + window.location.search)
+  }
   return (
     <span className="lw-lang" role="group" aria-label="Language">
       {LLANGS.map(l => (

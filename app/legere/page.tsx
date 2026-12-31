@@ -1,10 +1,16 @@
 import { legereCtx } from './ctx'
+import { pageMeta } from './meta'
 import Link from 'next/link'
 import { WaitlistForm } from './LegereClient'
 import { ComingCollection, ProductCard } from './parts'
 import { lwLiveProducts } from '@/lib/legere-db'
 
 export const dynamic = 'force-dynamic'
+
+export const generateMetadata = async () => ({
+  ...await pageMeta(t => ({ title: t.hero_title, description: t.hero_sub, image: '/legere/home/share.jpg' })),
+  title: 'Légère Wear — House of REVA',
+})
 
 /** A small sage sprig with a terracotta flower, after the brand pattern. */
 function Sprig() {
@@ -37,13 +43,18 @@ export default async function LegereHome() {
             <div className="lw-kicker">{t.soon}</div>
             <h1 className="lw-h1">{t.hero_title}</h1>
             <p className="lw-tag">{t.hero_tag}</p>
-            <a href="#join" className="lw-btn lw-hero-join">{t.f_join}</a>
             <p className="lw-sub">{t.hero_sub}</p>
+            <a href="#join" className="lw-btn lw-hero-join">{t.f_join}</a>
           </div>
-          <div className="lw-card" id="join">
-            <p className="lw-offer">{t.hero_offer}</p>
-            <WaitlistForm lang={lang} country={country} />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="lw-hero-ph" src="/legere/home/hero.jpg" alt="" width={1300} height={1188} fetchPriority="high" />
+        </div>
+      </section>
+
+      <section className="lw-join">
+        <div className="lw-wrap lw-join-in" id="join">
+          <p className="lw-offer">{t.hero_offer}</p>
+          <div className="lw-card"><WaitlistForm lang={lang} country={country} /></div>
         </div>
       </section>
 
@@ -75,7 +86,20 @@ export default async function LegereHome() {
       )}
 
       <section className="lw-home-coll">
-        <div className="lw-wrap"><ComingCollection t={t} pre={pre} lang={lang} /></div>
+        <div className="lw-wrap"><ComingCollection t={t} pre={pre} /></div>
+      </section>
+
+      <section className="lw-gift">
+        <div className="lw-wrap lw-gift-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/legere/home/gift-box.jpg" alt={t.det_items[1].t} width={900} height={796} loading="lazy" />
+          <div>
+            <div className="lw-kicker">{t.det_items[1].t}</div>
+            <h2 className="lw-h2">{t.det_t}</h2>
+            <p className="lw-lead">{t.det_items[1].d}</p>
+            <p><Link href={`${pre}/about`} className="lw-link">{t.det_k} →</Link></p>
+          </div>
+        </div>
       </section>
 
       <section className="lw-spaces">

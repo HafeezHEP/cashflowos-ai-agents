@@ -245,8 +245,9 @@ export function quoteCart(cart: CartLine[], products: LwProduct[], country: Coun
     const p = products.find(x => x.id === c.id && x.status === 'live')
     const qty = Math.max(1, Math.min(10, Math.floor(Number(c.qty) || 1)))
     if (!p) { problems.push('gone'); continue }
-    if (p.comingSoon && !preview) { problems.push(`soon:${p.slug}`); continue }
-    if (p.comingSoon) soon = true
+    const notYet = p.comingSoon || !p.myr // no price set yet: never sell it for 0
+    if (notYet && !preview) { problems.push(`soon:${p.slug}`); continue }
+    if (notYet) soon = true
     let opt: L3 | undefined
     if (p.mix) {
       const x = parseMix(c.colour, c.size); const top = x && products.find(y => y.id === x.top); const bottom = products.find(y => y.id === p.mix!.bottom)
