@@ -50,6 +50,53 @@ export default async function ShopHome() {
         </div>
       </section>
 
+      {freebie && (
+        <section className="s-wrap s-sec-free">
+          <Link href={`${pre}/p/${freebie.slug}`} className="s-free s-glass s-glow">
+            {freebie.coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={freebie.coverUrl} alt="" aria-hidden="true" />
+            )}
+            <div>
+              <p className="s-kicker">{t.free_kicker}</p>
+              <h2>{t.free_title}</h2>
+              <p className="s-muted">{t.free_sub}</p>
+              <span className="s-btn s-btn-gold">{t.free_cta} →</span>
+            </div>
+          </Link>
+        </section>
+      )}
+
+      {spot.length > 0 && (
+        <section className="s-wrap s-sec">
+          <div className="s-sec-h">
+            <div>
+              <p className="s-kicker">{t.spot_kicker}</p>
+              <h2>{t.spot_title}</h2>
+            </div>
+            <Link href={`${pre}/products`} className="s-btn s-btn-line s-btn-sm">{t.view_all} →</Link>
+          </div>
+          <div className="s-spot">
+            {spot.map(p => (
+              <Link key={p.id} href={`${pre}/p/${p.slug}`} className="s-spot-c s-glow">
+                {p.coverUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.coverUrl} alt="" aria-hidden="true" loading="lazy" />
+                )}
+                <div className="s-spot-b">
+                  <span className="s-chip">{kindText(p.kind, t)}</span>
+                  <h3>{titleOf(p, lang)}</h3>
+                  <span className="s-price-row">
+                    <span className="s-price">{priceText(p.price, t)}</span>
+                    {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="s-wrap s-sec">
         <div className="s-sec-h">
           <div>
@@ -84,53 +131,6 @@ export default async function ShopHome() {
           ))}
         </div>
       </section>
-
-      {spot.length > 0 && (
-        <section className="s-wrap s-sec">
-          <div className="s-sec-h">
-            <div>
-              <p className="s-kicker">{t.spot_kicker}</p>
-              <h2>{t.spot_title}</h2>
-            </div>
-            <Link href={`${pre}/products`} className="s-btn s-btn-line s-btn-sm">{t.view_all} →</Link>
-          </div>
-          <div className="s-spot">
-            {spot.map(p => (
-              <Link key={p.id} href={`${pre}/p/${p.slug}`} className="s-spot-c s-glow">
-                {p.coverUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.coverUrl} alt="" aria-hidden="true" loading="lazy" />
-                )}
-                <div className="s-spot-b">
-                  <span className="s-chip">{kindText(p.kind, t)}</span>
-                  <h3>{titleOf(p, lang)}</h3>
-                  <span className="s-price-row">
-                    <span className="s-price">{priceText(p.price, t)}</span>
-                    {p.oldPrice && <s className="s-old">{priceText(p.oldPrice, t)}</s>}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {freebie && (
-        <section className="s-wrap s-sec s-sec-tight">
-          <Link href={`${pre}/p/${freebie.slug}`} className="s-free s-glass s-glow">
-            {freebie.coverUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={freebie.coverUrl} alt="" aria-hidden="true" />
-            )}
-            <div>
-              <p className="s-kicker">{t.free_kicker}</p>
-              <h2>{t.free_title}</h2>
-              <p className="s-muted">{t.free_sub}</p>
-              <span className="s-btn s-btn-gold">{t.free_cta} →</span>
-            </div>
-          </Link>
-        </section>
-      )}
 
       {more.length > 0 && (
         <section className="s-wrap s-sec">

@@ -5,7 +5,7 @@ import { legereCtx } from './ctx'
 import { SITE } from './meta'
 import { COMPANY, PRE_LAUNCH, waFor } from '@/lib/legere'
 import { BagLink, CountrySwitch, LangSwitch } from './LegereClient'
-import { AnnounceBar, WhatsAppFab, WishNav } from './LegerePlus'
+import { AnnounceBar, VisitBeacon, WhatsAppFab, WishNav } from './LegerePlus'
 import { AccountNav, WishSync } from './LegereAccount'
 import './legere.css'
 
@@ -71,6 +71,7 @@ export default async function LegereLayout({ children }: { children: React.React
       </footer>
       <WhatsAppFab wa={waFor(country)} label={t.wa_chat} />
       <WishSync />
+      <VisitBeacon />
     </div>
   )
 }

@@ -4,7 +4,8 @@ import { can } from '@/lib/perms'
 import Stat from '@/app/_components/Stat'
 import { lwRates } from '@/lib/legere-rates'
 import { PRE_LAUNCH, COLOURS, COUNTRY_LIST, FLAG, myrFromIdr, OFFERS, SLOTS, bookableDates, fmtIDR, fmtMYR, wibToday, type Country } from '@/lib/legere'
-import { lwBookings, lwOrders, lwProducts, lwWaitlist } from '@/lib/legere-admin'
+import { lwBookings, lwOrders, lwProducts, lwVisits, lwWaitlist } from '@/lib/legere-admin'
+import { asFrom, FROM, FROM_LABEL } from '@/lib/legere-visits'
 import { payAccount, xenditReady, xenditTestMode } from '@/lib/xendit'
 import { lwAllReviews } from '@/lib/legere-reviews'
 import { CopyEmails, LwLaunchEmails, LwReviewActions, LwBookingActions, LwOrderActions, LwProductEditor, type EditLw } from './LegereAdmin'
@@ -13,7 +14,7 @@ import './legere-admin.css'
 
 export const dynamic = 'force-dynamic'
 
-const VIEWS = [['orders', 'Orders'], ['products', 'Products & stock'], ['studio', 'Studio'], ['waitlist', 'Waitlist'], ['reviews', 'Reviews']] as const
+const VIEWS = [['orders', 'Orders'], ['products', 'Products & stock'], ['studio', 'Studio'], ['waitlist', 'Waitlist'], ['visitors', 'Visitors'], ['reviews', 'Reviews']] as const
 type View = (typeof VIEWS)[number][0]
 const money = (n: number, cur: string) => (cur === 'IDR' ? fmtIDR(n) : fmtMYR(n))
 const when = (iso: string) => new Date(iso).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' })
@@ -29,7 +30,7 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const view: View = (VIEWS.map(v => v[0]) as string[]).includes(sp.v || '') ? (sp.v as View) : 'orders'
   const side = sp.s === 'id' || sp.s === 'my' ? sp.s : 'all'
-  const [orders, bookings, products, waitlist, rates, reviews] = await Promise.all([lwOrders(), lwBookings(), lwProducts(), lwWaitlist(), lwRates(), lwAllReviews()])
+  const [orders, bookings, products, waitlist, rates, reviews, visits] = await Promise.all([lwOrders(), lwBookings(), lwProducts(), lwWaitlist(), lwRates(), lwAllReviews(), lwVisits()])
 
   const since = Date.now() - 30 * 86_400_000
   const sold = ['paid', 'packed', 'shipped', 'delivered']
@@ -182,6 +183,28 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
         </>
       })()}
 
+      {view === 'visitors' && (() => {
+        const total = visits.reduce((a, v) => a + (Number(v.meta.visitors) || 0), 0)
+        const joined = (f: string) => waitlist.filter(w => w.meta.from === f).length
+        const rows = FROM.map(f => ({ f, seen: visits.reduce((a, v) => a + (Number(v.meta.from?.[f]) || 0), 0), joined: joined(f) })).filter(r => r.seen || r.joined).sort((a, b) => b.seen - a.seen)
+        return visits.length || rows.length ? <>
+          <div className="lwa-filter lwa-sum"><span>{total} visits in the last {visits.length} days with visitors</span></div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead><tr><th>Came from</th><th>Visits</th><th>Joined the waitlist (all time)</th></tr></thead>
+              <tbody>{rows.map(r => <tr key={r.f}><td>{FROM_LABEL[r.f]}</td><td>{r.seen}</td><td>{r.joined}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div style={{ overflowX: 'auto', marginTop: 18 }}>
+            <table className="tbl">
+              <thead><tr><th>Day</th><th>Visits</th></tr></thead>
+              <tbody>{visits.map(v => <tr key={v.id}><td className="nowrap">{v.due ? day(v.due) : ''}</td><td>{Number(v.meta.visitors) || 0}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <p className="muted small">One visit per browser per day, including your own. WhatsApp usually hides itself and shows as Direct, so share this link there: www.legerewear.com/?utm_source=whatsapp</p>
+        </> : <p className="empty">No visits counted yet. They show here from the day the counter goes live.</p>
+      })()}
+
       {view === 'waitlist' && (() => {
         const wanted = new Map<string, number>()
         for (const w of waitlist) for (const i of (w.meta.interests || []) as string[]) { const k = i.split(' · ')[0]; wanted.set(k, (wanted.get(k) || 0) + 1) }
@@ -197,13 +220,14 @@ export default async function LegereWear({ searchParams }: { searchParams: Promi
           {waitlist.length ? (
             <div style={{ overflowX: 'auto' }}>
               <table className="tbl">
-                <thead><tr><th>Joined</th><th>Name</th><th>Email</th><th>Country</th><th>Wants</th><th>15% code</th><th>Status</th></tr></thead>
+                <thead><tr><th>Joined</th><th>Name</th><th>Email</th><th>Country</th><th>Came from</th><th>Wants</th><th>15% code</th><th>Status</th></tr></thead>
                 <tbody>{waitlist.map(w => (
                   <tr key={w.id}>
                     <td className="nowrap">{when(w.created)}</td>
                     <td>{w.name}</td>
                     <td className="small">{w.meta.email}</td>
                     <td>{FLAG[w.meta.country as Country] || w.meta.country || ''}</td>
+                    <td className="small nowrap">{FROM_LABEL[asFrom(w.meta.from)!] || '—'}</td>
                     <td className="small">{((w.meta.interests || []) as string[]).join('; ') || '—'}</td>
                     <td className="small nowrap">{w.meta.code || '—'}{w.meta.code_used ? ' · used' : w.meta.code_sent ? ' · emailed' : ''}</td>
                     <td><span className={`pill ${w.status === 'won' ? 'paid' : 'new'}`}>{w.status === 'won' ? 'Bought' : 'Waiting'}</span></td>

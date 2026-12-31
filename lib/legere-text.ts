@@ -59,7 +59,8 @@ const en = {
   privacy_t: 'Privacy',
   privacy_body: [
     'When you join the waitlist we keep your name, email address, country and, if you give it, your WhatsApp number.',
-    'We use them only to tell you about the Légère Wear launch and offers. We never sell or share them with other companies.',
+    'We also count how many people visit each day and where they come from, such as Instagram or Google. The count holds no names or contact details. If you join the waitlist, we keep where you came from with your sign-up.',
+    'We use your details only to tell you about the Légère Wear launch and offers. We never sell or share them with other companies.',
     'You can unsubscribe at any time from any email, or ask us to delete your details by replying to one of our emails.',
   ],
   back: 'Back',
@@ -114,7 +115,8 @@ const ms: LText = {
   privacy_t: 'Privasi',
   privacy_body: [
     'Apabila anda menyertai senarai menunggu, kami menyimpan nama, alamat e-mel, negara dan, jika diberi, nombor WhatsApp anda.',
-    'Kami menggunakannya hanya untuk memberitahu anda tentang pelancaran dan tawaran Légère Wear. Kami tidak sekali-kali menjual atau berkongsinya dengan syarikat lain.',
+    'Kami juga mengira jumlah pelawat setiap hari dan dari mana mereka datang, contohnya Instagram atau Google. Kiraan ini tidak mengandungi nama atau maklumat hubungan. Jika anda menyertai senarai menunggu, kami menyimpan dari mana anda datang bersama pendaftaran anda.',
+    'Kami menggunakan butiran anda hanya untuk memberitahu anda tentang pelancaran dan tawaran Légère Wear. Kami tidak sekali-kali menjual atau berkongsinya dengan syarikat lain.',
     'Anda boleh berhenti melanggan bila-bila masa melalui mana-mana e-mel, atau minta kami memadam butiran anda dengan membalas salah satu e-mel kami.',
   ],
   back: 'Kembali',
@@ -168,7 +170,8 @@ const id: LText = {
   privacy_t: 'Privasi',
   privacy_body: [
     'Saat kamu bergabung dengan daftar tunggu, kami menyimpan nama, alamat email, negara dan, jika diisi, nomor WhatsApp kamu.',
-    'Data ini hanya kami gunakan untuk mengabarkan peluncuran dan promo Légère Wear. Kami tidak pernah menjual atau membagikannya ke perusahaan lain.',
+    'Kami juga menghitung jumlah pengunjung setiap hari dan dari mana mereka datang, misalnya Instagram atau Google. Hitungan ini tidak berisi nama atau kontak. Jika kamu bergabung dengan daftar tunggu, kami menyimpan dari mana kamu datang bersama pendaftaranmu.',
+    'Data kamu hanya kami gunakan untuk mengabarkan peluncuran dan promo Légère Wear. Kami tidak pernah menjual atau membagikannya ke perusahaan lain.',
     'Kamu bisa berhenti berlangganan kapan saja dari email mana pun, atau minta kami menghapus datamu dengan membalas salah satu email kami.',
   ],
   back: 'Kembali',

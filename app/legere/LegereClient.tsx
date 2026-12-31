@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { COUNTRIES, LLANG_COOKIE, LLANGS, LTEXT, type Country as WCountry, type LLang } from '@/lib/legere-text'
 import { CART_KEY, COLOURS, COUNTRY_COOKIE, COUNTRY_LIST, FLAG, OFFERS, SLOTS, fmtIDR, isAbroad, mixColour, PRE_LAUNCH, FEW_LEFT, needsState, stockKey, type CartLine, type Country, type OfferKey } from '@/lib/legere'
+import { cameFrom } from './LegerePlus'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const setCookie = (k: string, v: string) => { document.cookie = `${k}=${v}; path=/; max-age=31536000; samesite=lax` }
@@ -82,7 +83,7 @@ export function WaitlistForm({ lang, country }: { lang: LLang; country?: Country
     setState('busy')
     const res = await fetch('/api/legere/waitlist', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...f, lang }),
+      body: JSON.stringify({ ...f, lang, from: cameFrom() }),
     }).catch(() => null)
     if (res?.ok) return setState('done')
     setErr(t.err_generic)
@@ -154,7 +155,7 @@ export function MixPicker({ lang, country, productId, tops, bottom, comingSoon, 
     setState('busy')
     const res = await fetch('/api/legere/waitlist', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size }),
+      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size, from: cameFrom() }),
     }).catch(() => null)
     if (res?.ok) return setState('done')
     setErr(t.err_generic)
@@ -250,7 +251,7 @@ export function ProductPicker({ lang, country, productId, colours, sizes, coming
     setState('busy')
     const res = await fetch('/api/legere/waitlist', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size: size === '-' ? '' : size, restock: soldOut }),
+      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productId, colour, size: size === '-' ? '' : size, restock: soldOut, from: cameFrom() }),
     }).catch(() => null)
     if (res?.ok) return setState('done')
     setErr(t.err_generic)

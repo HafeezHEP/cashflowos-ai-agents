@@ -22,4 +22,9 @@ export async function lwWaitlist(limit = 500) {
     .eq('category', 'lead').eq('meta->>list', 'legere_waitlist').order('created_at', { ascending: false }).limit(limit)
   return (data || []).map((r: any) => ({ id: r.id, name: r.title as string, status: r.status as string, created: r.created_at as string, meta: (r.meta || {}) as Record<string, any> }))
 }
+/** Daily visit counts, newest first (meta: visitors, from). */
+export async function lwVisits(limit = 30) {
+  const { data } = await supabase.from('records').select(cols).eq('category', 'traffic').eq('meta->>list', 'legere_visits').order('due_date', { ascending: false }).limit(limit)
+  return (data || []).map(row)
+}
 export { lwProducts }

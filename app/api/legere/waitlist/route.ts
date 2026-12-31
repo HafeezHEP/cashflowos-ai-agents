@@ -6,6 +6,7 @@ import { ipOf, limited } from '@/lib/shop'
 import { asCountry, COLOURS, SELLER } from '@/lib/legere'
 import type { RestockWish } from '@/lib/legere-restock'
 import { newLwCode } from '@/lib/legere-codes'
+import { asFrom } from '@/lib/legere-visits'
 import { asLLang, COUNTRIES } from '@/lib/legere-text'
 
 export const dynamic = 'force-dynamic'
@@ -69,7 +70,7 @@ export async function POST(req: Request) {
 
   const { error } = await supabase.from('records').insert({
     category: 'lead', title: name || email, status: 'new', amount: 0, notes: interest ? `Wants: ${interest}` : null,
-    meta: { source: WAITLIST_SOURCE, list: 'legere_waitlist', email, phone: phone || undefined, country, lang, business: 'store', marketing_ok: true, early_bird: true, code: newLwCode(), interests: wanted.length ? wanted : undefined, restock: restock ? [restock] : undefined },
+    meta: { source: WAITLIST_SOURCE, list: 'legere_waitlist', email, phone: phone || undefined, country, lang, from: asFrom(b.from) ?? undefined, business: 'store', marketing_ok: true, early_bird: true, code: newLwCode(), interests: wanted.length ? wanted : undefined, restock: restock ? [restock] : undefined },
   })
   if (error) return Response.json({ ok: false }, { status: 500 })
   const owner = process.env.OWNER_CHAT_ID?.trim()

@@ -2,6 +2,26 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { LTEXT, type LLang } from '@/lib/legere-text'
+import { asFrom, fromOf } from '@/lib/legere-visits'
+
+/** Where this browser first came from, sent along with a waitlist sign-up. */
+export const cameFrom = () => { try { return localStorage.getItem('lw_from') } catch { return null } }
+
+/** Counts one visit per browser per day. */
+export function VisitBeacon() {
+  useEffect(() => {
+    try {
+      const from = fromOf(new URLSearchParams(location.search).get('utm_source'), document.referrer, navigator.userAgent, location.hostname)
+      const before = asFrom(cameFrom())
+      if (!before || (before === 'direct' && from !== 'direct')) localStorage.setItem('lw_from', from)
+      const day = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)
+      if (localStorage.getItem('lw_sv') === day) return
+      localStorage.setItem('lw_sv', day)
+      fetch('/api/legere/visit', { method: 'POST', body: from, keepalive: true }).catch(() => undefined)
+    } catch { /* private mode: skip */ }
+  }, [])
+  return null
+}
 
 /** A thin bar at the very top that shows one short message at a time, changing every 5 seconds. */
 export function AnnounceBar({ items, pre, label }: { items: { t: string; href: string }[]; pre: string; label: string }) {
@@ -134,7 +154,7 @@ export function WishList({ items, lang, country, shopHref }: { items: WishItem[]
     setErr(''); setState('busy')
     const res = await fetch('/api/legere/waitlist', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productIds: coming.map(i => i.id) }),
+      body: JSON.stringify({ email: f.email, consent: f.consent, website: f.website, country, lang, productIds: coming.map(i => i.id), from: cameFrom() }),
     }).catch(() => null)
     if (res?.ok) return setState('done')
     setErr(t.err_generic); setState('idle')
