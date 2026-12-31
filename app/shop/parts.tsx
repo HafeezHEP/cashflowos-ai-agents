@@ -1,3 +1,4 @@
+import { getImageProps } from 'next/image'
 import Link from 'next/link'
 import type { Product } from '@/lib/shop'
 import type { Lang, Text } from '@/lib/shop-text'
@@ -22,11 +23,17 @@ export function splitTitle(title: string): [string, string] {
 }
 export const shortOf = (p: Product, lang: Lang) => (lang === 'ms' ? p.shortMs : p.short)
 
+/** Smaller copies of a picture for <img>: the browser picks one by `sizes`. `src` stays the original. */
+export const pic = (src: string, sizes: string) => {
+  const { srcSet } = getImageProps({ src, alt: '', width: 1200, height: 900, sizes }).props
+  return { srcSet, sizes, src }
+}
+
 /** The uploaded cover, or a drawn one in the brand colours when there is none yet. */
-export function Cover({ p, lang, t, big = false }: { p: Product; lang: Lang; t: Text; big?: boolean }) {
+export function Cover({ p, lang, t, big = false, sizes = big ? '(max-width: 900px) 92vw, 600px' : '(max-width: 900px) 46vw, 290px' }: { p: Product; lang: Lang; t: Text; big?: boolean; sizes?: string }) {
   if (p.coverUrl) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className={`s-cover${big ? ' s-cover-big' : ''}`} src={p.coverUrl} alt={titleOf(p, lang)} loading={big ? 'eager' : 'lazy'} />
+    return <img className={`s-cover${big ? ' s-cover-big' : ''}`} {...pic(p.coverUrl, sizes)} alt={titleOf(p, lang)} loading={big ? 'eager' : 'lazy'} />
   }
   return (
     <div className={`s-cover s-cover-gen s-k-${p.kind}${big ? ' s-cover-big' : ''}`} aria-hidden="true">

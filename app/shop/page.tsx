@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { liveProducts, type Product } from '@/lib/shop'
 import { shopCtx } from './ctx'
-import { Cover, ProductCard } from './parts'
+import { Cover, pic, ProductCard } from './parts'
 import { AUDIENCES, audienceOf, audienceText, type Audience } from './audience'
 import { EnquiryForm } from './ShopClient'
 
@@ -37,7 +37,7 @@ export default async function ShopHome() {
           </div>
           <div className="s-stack">
             {money.slice(0, 3).map(p => (
-              <Link key={p.id} href={`${pre}/p/${p.slug}`}><Cover p={p} lang={lang} t={t} big /></Link>
+              <Link key={p.id} href={`${pre}/p/${p.slug}`}><Cover p={p} lang={lang} t={t} big sizes="(max-width: 900px) 52vw, 320px" /></Link>
             ))}
           </div>
         </div>
@@ -69,7 +69,7 @@ export default async function ShopHome() {
           <Link href={`${pre}/p/${freebie.slug}`} className="s-free s-glass s-glow">
             {freebie.coverUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={freebie.coverUrl} alt="" aria-hidden="true" />
+              <img {...pic(freebie.coverUrl, '(max-width: 700px) 120px, 460px')} loading="lazy" alt="" aria-hidden="true" />
             )}
             <div>
               <p className="s-kicker">{t.free_kicker}</p>

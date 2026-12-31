@@ -4,7 +4,7 @@ import { liveProducts, payReady, productBySlug, toyyibReady } from '@/lib/shop'
 import { activeGateway } from '@/lib/chip'
 import { shopCtx } from '../../ctx'
 import { audienceOf } from '../../audience'
-import { Cover, priceText, ProductCard, promoText, shortOf, splitTitle, titleOf } from '../../parts'
+import { Cover, pic, priceText, ProductCard, promoText, shortOf, splitTitle, titleOf } from '../../parts'
 import { BuyBar, BuyForm, SampleForm } from '../../ShopClient'
 import { PixelEvent } from '../../Pixel'
 
@@ -62,7 +62,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 {p.gallery.map((src, i) => (
                   <a key={src} href={src} target="_blank" rel="noreferrer" className="s-gal-item">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={`${titleOf(p, lang)} — ${i + 1}`} loading="lazy" />
+                    <img {...pic(src, '(max-width: 900px) 270px, 200px')} alt={`${titleOf(p, lang)} — ${i + 1}`} loading="lazy" />
                   </a>
                 ))}
               </div>
@@ -96,7 +96,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <Link href={`${pre}/p/${up.slug}`} className="s-upsell">
                 {up.coverUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={up.coverUrl} alt="" loading="lazy" />
+                  <img {...pic(up.coverUrl, '112px')} alt="" loading="lazy" />
                 )}
                 <span className="s-upsell-text">
                   <b>{lang === 'ms' ? 'Ajar Matematik juga?' : 'Teach Maths too?'}</b>
