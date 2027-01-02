@@ -9,12 +9,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 
 const nextConfig: NextConfig = {
   turbopack: { root: here },
-  images: {
-    // Lets next/image shrink the shop covers, inside pages and the Légère lookbook pictures.
-    remotePatterns: [new URL('https://kvmbcalpbqjxyztjkgbv.supabase.co/storage/v1/object/public/shop-covers/**')],
-    // Keep each small copy 31 days: the free plan makes 5,000 a month. A changed picture needs a new file name.
-    minimumCacheTTL: 2678400,
-  },
+  // Vercel's free plan resizes 5,000 pictures a month, then new ones fail. The shop uses ready-made copies (scripts/small-pics.mjs).
+  images: { unoptimized: true },
 }
 
 export default nextConfig

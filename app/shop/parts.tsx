@@ -1,6 +1,6 @@
-import { getImageProps } from 'next/image'
 import Link from 'next/link'
-import type { Product } from '@/lib/shop'
+import { coverUrl, type Product } from '@/lib/shop'
+import smallPics from '@/lib/small-pics.json'
 import type { Lang, Text } from '@/lib/shop-text'
 
 /** "Launch price until 31 Jan 2027" / "Harga pelancaran sehingga 31 Jan 2027". */
@@ -23,10 +23,12 @@ export function splitTitle(title: string): [string, string] {
 }
 export const shortOf = (p: Product, lang: Lang) => (lang === 'ms' ? p.shortMs : p.short)
 
-/** Smaller copies of a picture for <img>: the browser picks one by `sizes`. `src` stays the original. */
+const SMALL = new Map(smallPics.map(path => [coverUrl(path), path]))
+
+/** Smaller copies of a picture for <img>, made by scripts/small-pics.mjs: the browser picks one by `sizes`. None yet = the original. */
 export const pic = (src: string, sizes: string) => {
-  const { srcSet } = getImageProps({ src, alt: '', width: 1200, height: 900, sizes }).props
-  return { srcSet, sizes, src }
+  const path = SMALL.get(src)
+  return path ? { srcSet: [640, 1200].map(w => `${coverUrl(`small/${w}/${path}.webp`)} ${w}w`).join(', '), sizes, src } : { src }
 }
 
 /** The uploaded cover, or a drawn one in the brand colours when there is none yet. */
